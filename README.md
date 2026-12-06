@@ -4,6 +4,27 @@ A native macOS menu bar app for comparing time zones and converting meeting time
 
 ![macOS 13.5+](https://img.shields.io/badge/macOS-13.5%2B-blue) ![Swift](https://img.shields.io/badge/Swift-5.9-orange)
 
+## Where are we? (project tracking)
+
+This project runs on the **Project Ledger** discipline:
+
+- **Contract** — [`CHRONOBAR-CONTRACT.md`](./CHRONOBAR-CONTRACT.md): the rules of engagement for any agent working here. Read first.
+- **Scoreboard** — [`docs/CHRONOBAR_BUILD_STATUS.md`](./docs/CHRONOBAR_BUILD_STATUS.md): every capability, its honest status (Live / Current / Planned), and live operational state. **Start here.**
+- **Work queue** — [`CHRONOBAR_OPEN_ITEMS.md`](./CHRONOBAR_OPEN_ITEMS.md): open items (CB-#) + resolved trail.
+- **Variance log** — [`CHRONOBAR_VARIANCE_LOG.md`](./CHRONOBAR_VARIANCE_LOG.md): what diverged (V-# / VAR-#).
+- **Bugs log** — [`docs/bugs/bugs_log.md`](./docs/bugs/bugs_log.md): defects found → fixed (BUG-#).
+- **Runbook** — [`docs/deploy/deploy_runbook.md`](./docs/deploy/deploy_runbook.md): deploy, access, roll back, troubleshoot.
+- **Testing** — [`docs/testing/testing_procedure.md`](./docs/testing/testing_procedure.md): how to run the tests + pass/fail.
+- **Research** — [`docs/research/`](./docs/research/): deep-dives, comparisons, explorations.
+- **Briefs** — [`docs/briefs/`](./docs/briefs/): per-session intent (`BRIEF-session-NN`) + outcome (`SESSION-NN-close-out`).
+- **Frame** — [`CHRONOBAR-OVERVIEW.md`](./CHRONOBAR-OVERVIEW.md): what we're building and why.
+
+Maintained with `/ledger` — `open` a session, `close` to reconcile (and publish if a
+mirror adapter is configured).
+
+This project is **local-only** — no mirror adapter configured; the
+files in this repo are the whole ledger.
+
 ## Install
 
 ### Option A — One-line Terminal install (recommended)
