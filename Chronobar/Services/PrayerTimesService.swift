@@ -47,23 +47,18 @@ enum PrayerTimesService {
         PrayerTimes(coordinates: coordinates, date: day, calculationParameters: parameters(for: settings, at: coordinates))
     }
 
-    /// The calendar day `date` falls on in `zone`: the location's "today".
+    /// The calendar day `date` falls on in `zone`: the location's "today". It uses Adhan's own calendar
+    /// helper, `Calendar.gregorian(in:)`, so the day the app hands Adhan is read the way Adhan reads it.
     static func day(of date: Date, in zone: TimeZone) -> DateComponents {
-        calendar(in: zone).dateComponents([.year, .month, .day], from: date)
+        Calendar.gregorian(in: zone).dateComponents([.year, .month, .day], from: date)
     }
 
     /// The day after `day`, in `zone`'s calendar.
     static func day(after day: DateComponents, in zone: TimeZone) -> DateComponents? {
-        let calendar = calendar(in: zone)
+        let calendar = Calendar.gregorian(in: zone)
         guard let start = calendar.date(from: day),
               let next = calendar.date(byAdding: .day, value: 1, to: start) else { return nil }
         return calendar.dateComponents([.year, .month, .day], from: next)
-    }
-
-    private static func calendar(in zone: TimeZone) -> Calendar {
-        var calendar = Calendar(identifier: .gregorian)
-        calendar.timeZone = zone
-        return calendar
     }
 
     /// Today's six times in order, and the next after `date`. `tomorrow` is asked for only after Isha.
