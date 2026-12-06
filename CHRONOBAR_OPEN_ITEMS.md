@@ -10,7 +10,7 @@ but keep their ID and a one-line resolution. `CB-1` to `CB-6` are the PRD's task
 `CHRONOBAR_VARIANCE_LOG.md` (what diverged) · `CHRONOBAR-OVERVIEW.md` (frame) ·
 `docs/briefs/` (per-session intent + close-out).
 
-**Last reconciled:** 7 December 2026 (session 13).
+**Last reconciled:** 7 December 2026 (session 14).
 
 ---
 
@@ -58,8 +58,9 @@ Decided by the coordinator, 6 December 2026 (Zeroe decision 32): no code change 
 
 ## Resolved (carried for the resolution trail)
 
-### CB-21 — A notice in the window when the saved list could not be read — RESOLVED (session 13, once PR #16 merges)
+### CB-21 — A notice in the window when the saved list could not be read — RESOLVED (merged 7 December 2026, India time, PR #16, `74a3f4b`)
 Built in session 13. When a copy of an unreadable save is kept (CB-20), the Chronobar window shows a notice above the list, not a modal and not in the panel: "Your saved places could not be read", that Chronobar started with the default places, that the old data is kept on this Mac and was not changed, and, with two copies, that there are two. "Copy to Clipboard" puts the kept data on the pasteboard as text (the stored bytes unchanged when they are valid UTF-8, else base64, each copy under a label line naming it "first copy" or "latest copy"); it replaces the spec's "Save a Copy…", because a save panel needs the user-selected-file entitlement and the sandbox keeps none (the coordinator's decision 32, asked in session 13). "Dismiss" saves a fingerprint (each copy's name and SHA-256) under `chronobar.savedZones.unreadable.dismissed` and hides the notice until a new, different copy is kept. No path writes a kept copy (`UnreadableSaveNoticeTests`). `docs/privacy.md` lists the new `.dismissed` key (added at the coordinator's request). Left open: the real window was not driven (CB-9).
+Session 14 takes the review notes on PR #16 that change what a person sees or does (the Copy button's size and spoken name, the Dismiss tooltip, the message, the privacy sentence and CB-9's backup step), in its own pull request. The spoken names of other buttons went to CB-26.
 
 ### CB-22 — Undo on remove: review notes from PR #10 — RESOLVED (merged 7 December 2026, India time, PR #15, `d93453b`)
 The five notes from the review of PR #10 (merged as `407523c`), each fixed with a test, in two parts across a handoff note. (1) A cancelled rename keeps the Undo offer: `startRenaming` no longer clears it (`WorldClockWindowView.startRename`). (2) ⌘Z and the Undo button select the location that came back (`AppState.zonesRestored`, `selectionAfterRestore`). (3) The Undo button is still the standard bordered button, now 32 high and at least 40 wide (`UndoButton`); it was 24 high. Its label height is set per macOS version, because the bordered style pads it by 4 points on macOS 26 and by 1 on macOS 15; `undoButtonSize` measured 32 on both (this Mac and the checks workflow's `macos-15` runner). macOS 13 and 14 are not checked. (4) An Undo click that finds something else on top of the undo stack keeps the offer, refused, and the bar and VoiceOver say "Can’t undo: something was done after the remove. Use Edit > Undo." until the list next changes, with no timer (`offerAfterUndoClick`, `offerAfterRestore`). (5) `undoOfferVisibility` checks every case its comment names, each from a fresh remove. Not in a release. Left open: the real window was not driven (CB-9); after a redo nothing is selected, as before.
