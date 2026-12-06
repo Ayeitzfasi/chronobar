@@ -31,32 +31,49 @@ or on GitHub: open the repository, **Pull requests** → **New pull request**, s
 
 Then:
 
+- The pull request follows `main`, so anything merged into `main` after you looked joins it. Ask the coordinator now to hold merges into `main` until step 2 is done.
 - Wait for the checks workflow ("Test, build and check the app", from `.github/workflows/2026-12-06-checks.yml`) to pass on the pull request. Once the check shows on the pull request, `gh pr checks <number> --watch` waits for it on the command line. If it fails, fix it on `main` through the usual pull request (this pull request then picks up the fix), never by a commit to `prod`.
-- The pull request follows `main`, so anything merged into `main` after you looked joins it. When the checks pass, note the head commit they passed for: `gh pr view <number> --json headRefOid --jq .headRefOid`. Ask the coordinator to hold merges into `main` until step 2 is done.
-- A person merges it on GitHub with **Create a merge commit** (not squash or rebase; the button keeps your last choice, so check it), so `prod` keeps `main`'s commits as they are. Just before merging, check that the pull request's newest commit is still the one you noted; if not, look at the new commits, wait for the checks again and note the new head commit instead.
+- When it has passed, read the head commit and the check result together, so they are sure to belong to each other, and note the commit:
+
+  ```bash
+  gh pr view <number> --json headRefOid,statusCheckRollup --jq '.headRefOid, (.statusCheckRollup[] | "\(.name): \(.conclusion)")'
+  ```
+
+  It prints the commit, then `Test, build and check the app: SUCCESS`. Any other result means the checks have not passed for that commit: wait and run it again.
+- A person merges it on GitHub with **Create a merge commit** (not squash or rebase; the button keeps your last choice, so check it), so `prod` keeps `main`'s commits as they are. Just before merging, run the same command again: it must print the commit you noted and `SUCCESS`. If the commit has changed, look at the new commits, wait for the checks again and note the new commit instead.
 
 If `prod` ever has to be created again, a person creates it on GitHub from `main` (the repository's **Branches** page → **New branch**, source `main`), not by a push.
 
 ## 3. Build and test from `prod`
 
-Your local copy of `prod` may be behind GitHub's, so build from GitHub's `prod` as it is after the merge. The build compiles every file under `Chronobar/`, untracked ones included, so start from a checkout with no local changes, and check what you are about to build before building it:
+Your local copy of `prod` may be behind GitHub's, so build from GitHub's `prod` as it is after the merge. The build compiles every file under `Chronobar/`, untracked ones included, so start from a checkout with no local changes, and check what you are about to build before building it. The blocks below have no comments on purpose: zsh, the Mac's shell, does not accept a pasted `#` comment unless `interactivecomments` is on.
 
 ```bash
+cd "$(git rev-parse --show-toplevel)"
 git fetch origin
 git switch --detach origin/prod
-git log -1 --oneline     # the merge commit of the step 2 pull request
-test -z "$(git status --porcelain --ignored --untracked-files=all -- Chronobar Package.swift scripts)" && echo "CLEAN" || echo "NOT CLEAN: STOP"
-git rev-parse HEAD^2     # compare by hand with the head commit you noted in step 2
+git log -1 --oneline
+git status --porcelain --ignored --untracked-files=all -- Chronobar Package.swift scripts
+git rev-parse HEAD^2
 ```
 
-Go on only if it printed `CLEAN` and `HEAD^2` is the commit you noted. If the tree is not clean, commit, move or remove the local changes and start step 3 again. If the commit differs, stop: do not build or sign, because `prod` now holds commits its checks did not pass for; Fasi decides with the coordinator what happens next.
+Check each before going on:
+
+- The first line moves to the top of the checkout, so the rest works from any folder in it. If any line prints an error, stop and sort that out first.
+- `git log` shows the merge commit of the step 2 pull request.
+- `git status` must list nothing, except `.DS_Store` files that Finder makes (the build skips hidden files). Anything else it lists is local and would be built into the release: move or remove it, then start step 3 again.
+- `git rev-parse HEAD^2` must print the commit you noted in step 2. If it differs, stop: do not build or sign, because `prod` now holds commits its checks did not pass for; Fasi decides with the coordinator what happens next.
+
+Then build and check:
 
 ```bash
-scripts/test.sh          # every test passes
-scripts/build-app.sh     # makes dist/Chronobar.app (version 2.0.0) and dist/Chronobar-2.0.0.zip
+scripts/test.sh
+scripts/build-app.sh
 codesign --verify --deep --strict dist/Chronobar.app
-codesign -d --entitlements - dist/Chronobar.app    # only com.apple.security.app-sandbox: no network
+codesign -d --entitlements - dist/Chronobar.app
 ```
+
+Every test passes; the build makes `dist/Chronobar.app` (version 2.0.0) and `dist/Chronobar-2.0.0.zip`; the signature is valid; the entitlements are only `com.apple.security.app-sandbox`, with no network.
 
 Check the version in `scripts/build-app.sh` (`VERSION`) and in the Xcode project (`MARKETING_VERSION`) match the release.
 
