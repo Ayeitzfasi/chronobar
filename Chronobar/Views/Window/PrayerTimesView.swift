@@ -3,7 +3,9 @@ import SwiftUI
 /// The prayer layer on a card in the Chronobar window: the next prayer and the time left, over today's six
 /// times in the location's own zone, with the next one marked. A place without coordinates says how to get
 /// times. It draws only; the times come from `AppState.prayerOutlook` and move on with the card's minute redraw.
-/// The card speaks the whole layer in one line (`PrayerWording.spokenSummary`), so nothing here is spoken alone.
+/// The card speaks the whole layer in one line (`PrayerWording.spokenSummary`, the method included), so
+/// nothing here is spoken alone, except while the card is renaming and its children are reachable: then
+/// the method's own label says what the bare name is.
 struct PrayerTimesView: View {
     let outlook: PrayerOutlook
     /// The location's zone: every time is shown in it.
