@@ -323,6 +323,11 @@ class AppState: ObservableObject {
         let storedIndex: Int
     }
 
+    /// The ids of the locations an undo has just put back, sent once per undo that puts any back. The window
+    /// selects what came back, so the next Delete takes it and not its neighbour (CB-22). Command-Z and the
+    /// window's Undo control both undo through the window's undo manager, so both end here.
+    let zonesRestored = PassthroughSubject<[UUID], Never>()
+
     /// The undo action's name, which the Edit menu shows as "Undo Remove London".
     static func removeActionName(for removed: [RemovedLocation]) -> String {
         removed.count == 1 ? "Remove \(removed[0].zone.label)" : "Remove \(removed.count) Locations"
@@ -365,6 +370,7 @@ class AppState: ObservableObject {
             state.removeZones(at: IndexSet(positions), undoManager: undoManager)
         }
         undoManager?.setActionName(Self.removeActionName(for: returning))
+        zonesRestored.send(returning.map(\.zone.id))
     }
 
     /// Moves locations, as SwiftUI's `onMove` asks, unless `canMove` refuses it.

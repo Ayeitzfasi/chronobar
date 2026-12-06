@@ -1,4 +1,7 @@
+import AppKit
+import Combine
 import Foundation
+import SwiftUI
 import Testing
 @testable import Chronobar
 
@@ -32,6 +35,14 @@ struct UndoRemoveTests {
             let position = state.orderedZones.firstIndex { $0.label == label }!
             undo.beginUndoGrouping()
             state.removeZones(at: IndexSet(integer: position), undoManager: undo)
+            undo.endUndoGrouping()
+        }
+
+        /// Registers something else on the same undo manager, on top of the remove, as a name's typing would be.
+        func registerTyping() {
+            undo.beginUndoGrouping()
+            undo.registerUndo(withTarget: state) { _ in }
+            undo.setActionName("Typing")
             undo.endUndoGrouping()
         }
     }
@@ -207,6 +218,57 @@ struct UndoRemoveTests {
         #expect(f.saved == f.state.savedZones)
     }
 
+    // MARK: - What the window selects after an undo
+
+    /// Collects what `zonesRestored` sends while it is alive.
+    @MainActor private final class RestoredLog {
+        private(set) var sent: [[UUID]] = []
+        private var subscription: AnyCancellable?
+        init(_ state: AppState) { subscription = state.zonesRestored.sink { [unowned self] in sent.append($0) } }
+    }
+
+    @Test("an undo says which location came back, each time, and the window selects it, not its neighbour")
+    func undoSelectsTheLocationItBringsBack() throws {
+        let f = Fixture(zones: Self.places)
+        let london = f.state.savedZones[2]
+        let log = RestoredLog(f.state)
+
+        f.remove("London")
+        #expect(log.sent.isEmpty)
+        f.undo.undo()   // Command-Z, or the Undo control, which undoes on the same undo manager
+        #expect(log.sent == [[london.id]])
+        let restored = try #require(log.sent.first)
+        #expect(WorldClockWindowView.selectionAfterRestore(restored, in: f.state.orderedZones) == london.id)
+
+        // Redo removes it again; the next undo brings it back and says so again.
+        f.undo.redo()
+        f.undo.undo()
+        #expect(log.sent == [[london.id], [london.id]])
+    }
+
+    @Test("after an undo of several, the first of them in the order shown is selected; an undo that puts nothing back sends nothing")
+    func selectionAfterRestoringSeveralOrNone() throws {
+        let f = Fixture(zones: Self.places)
+        let log = RestoredLog(f.state)
+        f.undo.beginUndoGrouping()
+        f.state.removeZones(at: IndexSet([3, 1]), undoManager: f.undo)   // Toronto and Hyderabad
+        f.undo.endUndoGrouping()
+        f.undo.undo()
+        #expect(log.sent.count == 1)
+        let restored = try #require(log.sent.first)
+        #expect(WorldClockWindowView.selectionAfterRestore(restored.reversed(), in: f.state.orderedZones)
+                == f.state.orderedZones[1].id)   // Hyderabad, above Toronto, whatever order the ids come in
+        #expect(WorldClockWindowView.selectionAfterRestore([UUID()], in: f.state.orderedZones) == nil)
+
+        // London removed, then added again: the undo leaves the list alone, so nothing new is selected.
+        let g = Fixture(zones: Self.places)
+        let quiet = RestoredLog(g.state)
+        g.remove("London")
+        g.state.addZone(identifier: "Europe/London", label: "London")
+        g.undo.undo()
+        #expect(quiet.sent.isEmpty)
+    }
+
     // MARK: - The window's Undo control
 
     @Test("the Undo control shows while the list is as the remove left it, and not while a name is edited")
@@ -220,9 +282,44 @@ struct UndoRemoveTests {
         #expect(WorldClockWindowView.visibleUndoOffer(offer, zones: f.state.savedZones, renamingID: f.state.savedZones[0].id) == nil)
         #expect(WorldClockWindowView.visibleUndoOffer(nil, zones: f.state.savedZones, renamingID: nil) == nil)
 
-        // Any change to the list ends the offer: a rename, a new base, an add, or the undo itself.
-        f.state.updateLabel(f.state.savedZones[1], label: "Hyderabad office")
-        #expect(WorldClockWindowView.visibleUndoOffer(offer, zones: f.state.savedZones, renamingID: nil) == nil)
+        // Any change to the list ends the offer: a rename, a new base, an add, or the undo itself. Each is
+        // checked on its own, from a fresh remove, so one cannot hide another.
+        let changes: [(name: String, change: (Fixture) -> Void)] = [
+            ("a rename", { $0.state.updateLabel($0.state.savedZones[1], label: "Hyderabad office") }),
+            ("a new base", { $0.state.setBaseZone($0.state.savedZones[1]) }),
+            ("an add", { $0.state.addZone(identifier: "Asia/Tokyo", label: "Tokyo") }),
+            ("the undo itself", { $0.undo.undo() }),
+        ]
+        for (name, change) in changes {
+            let g = Fixture(zones: Self.places)
+            let removed = g.state.savedZones[2]
+            g.remove("London")
+            let standing = WorldClockWindowView.UndoOffer(zone: removed, listAfterRemove: g.state.savedZones,
+                                                          actionName: "Remove London")
+            #expect(WorldClockWindowView.visibleUndoOffer(standing, zones: g.state.savedZones, renamingID: nil) == standing,
+                    "before \(name)")
+            change(g)
+            #expect(WorldClockWindowView.visibleUndoOffer(standing, zones: g.state.savedZones, renamingID: nil) == nil,
+                    "after \(name)")
+        }
+    }
+
+    @Test("a rename that is cancelled leaves the Undo offer: hidden while the name is edited, back after")
+    func cancelledRenameKeepsUndoOffer() {
+        let f = Fixture(zones: Self.places)
+        let london = f.state.savedZones[2]
+        f.remove("London")
+        let offer = WorldClockWindowView.UndoOffer(zone: london, listAfterRemove: f.state.savedZones, actionName: "Remove London")
+        let hyderabad = f.state.savedZones[1].id
+
+        let renaming = WorldClockWindowView.startRename(hyderabad, undoOffer: offer)
+        #expect(renaming.renamingID == hyderabad)
+        #expect(WorldClockWindowView.visibleUndoOffer(renaming.undoOffer, zones: f.state.savedZones,
+                                                      renamingID: renaming.renamingID) == nil)
+
+        // Cancelled: nothing was renamed, so the list is as the remove left it and the offer is back.
+        #expect(WorldClockWindowView.visibleUndoOffer(renaming.undoOffer, zones: f.state.savedZones, renamingID: nil) == offer)
+        #expect(WorldClockWindowView.canUndo(offer, with: f.undo))
     }
 
     @Test("undoing ends the Undo control's offer; redoing brings it back with the remove")
@@ -250,10 +347,7 @@ struct UndoRemoveTests {
         #expect(WorldClockWindowView.canUndo(offer, with: f.undo))
 
         // Something else registered on the same undo manager, as a name's typing would be.
-        f.undo.beginUndoGrouping()
-        f.undo.registerUndo(withTarget: f.state) { _ in }
-        f.undo.setActionName("Typing")
-        f.undo.endUndoGrouping()
+        f.registerTyping()
         #expect(!WorldClockWindowView.canUndo(offer, with: f.undo))
 
         f.undo.undo()   // the typing
@@ -261,5 +355,48 @@ struct UndoRemoveTests {
         f.undo.undo()   // the remove
         #expect(!WorldClockWindowView.canUndo(offer, with: f.undo))
         #expect(f.labelsInOrder == ["Dubai", "Hyderabad", "London", "Toronto"])
+    }
+
+    @Test("an Undo click that finds something else on top undoes nothing and says so, until the list next changes")
+    func refusedUndoSaysSo() {
+        let f = Fixture(zones: Self.places)
+        let london = f.state.savedZones[2]
+        f.remove("London")
+        let offer = WorldClockWindowView.UndoOffer(zone: london, listAfterRemove: f.state.savedZones, actionName: "Remove London")
+
+        // When the remove is the next undo, a click undoes it and leaves the offer as it was.
+        #expect(WorldClockWindowView.offerAfterUndoClick(offer, canUndo: true) == offer)
+
+        // Something else registered on top, as a name's typing would be: the click undoes nothing.
+        f.registerTyping()
+        let clicked = WorldClockWindowView.offerAfterUndoClick(offer, canUndo: WorldClockWindowView.canUndo(offer, with: f.undo))
+
+        // The bar says so: the offer stays, for London, refused, and the list is as the remove left it.
+        let shown = WorldClockWindowView.visibleUndoOffer(clicked, zones: f.state.savedZones, renamingID: nil)
+        #expect(shown?.isRefused == true)
+        #expect(shown?.zone == london)
+        #expect(f.labelsInOrder == ["Dubai", "Hyderabad", "Toronto"])
+
+        // Edit > Undo, twice (the typing, then the remove), changes the list, which ends the message.
+        f.undo.undo()
+        f.undo.undo()
+        #expect(f.labelsInOrder == ["Dubai", "Hyderabad", "London", "Toronto"])
+        #expect(WorldClockWindowView.visibleUndoOffer(clicked, zones: f.state.savedZones, renamingID: nil) == nil)
+
+        // That undo put London back, so the refusal is over: a redo removes London again, and the bar offers
+        // a working Undo, not the old message.
+        let restored = WorldClockWindowView.offerAfterRestore(clicked)
+        f.undo.redo()
+        #expect(WorldClockWindowView.visibleUndoOffer(restored, zones: f.state.savedZones, renamingID: nil) == offer)
+        #expect(WorldClockWindowView.canUndo(offer, with: f.undo))
+    }
+
+    @Test("the Undo button is at least as large as the action bar's 40 by 32 targets, and no taller than its row")
+    func undoButtonSize() {
+        let size = NSHostingView(rootView: WorldClockWindowView.UndoButton(place: "London") {}).fittingSize
+        #expect(size.width >= 40)
+        #expect(size.height >= 32)
+        // The bar's buttons are 32 high: a taller Undo button would make the bar jump when it appears.
+        #expect(size.height <= 32)
     }
 }

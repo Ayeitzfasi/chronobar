@@ -6,9 +6,9 @@ import SwiftUI
 ///
 /// Keyboard: Tab moves between the controls; in the list the arrow keys move the selection, Return
 /// renames it and Delete removes it (not while a name is being edited, when Delete edits the text); Option-Command with the up or down arrow moves it; Command-N adds.
-/// Command-Z undoes a remove and Shift-Command-Z redoes it, on the window's undo manager. As in any Mac
-/// window, that one undo stack also holds a name's typing: while a name is edited, Command-Z undoes the
-/// typing first, then the last remove.
+/// Command-Z undoes a remove, and selects the location it brings back; Shift-Command-Z redoes it, on the
+/// window's undo manager. As in any Mac window, that one undo stack also holds a name's typing: while a name
+/// is edited, Command-Z undoes the typing first, then the last remove.
 struct WorldClockWindowView: View {
     @EnvironmentObject var appState: AppState
     /// The window's undo manager: a remove is registered here, so Command-Z (Edit > Undo) puts it back.
@@ -44,6 +44,12 @@ struct WorldClockWindowView: View {
             actionBar
         }
         .frame(minWidth: 460, minHeight: 420)
+        // An undo of a remove, by Command-Z or the Undo control, selects what came back, and ends any refusal
+        // the Undo control was showing.
+        .onReceive(appState.zonesRestored) { restored in
+            if let id = Self.selectionAfterRestore(restored, in: appState.orderedZones) { selection = id }
+            undoOffer = Self.offerAfterRestore(undoOffer)
+        }
         .sheet(isPresented: $isAdding) {
             AddLocationView { selection = $0 }
                 .environmentObject(appState)
@@ -184,46 +190,112 @@ struct WorldClockWindowView: View {
         let zone: SavedTimeZone
         let listAfterRemove: [SavedTimeZone]
         let actionName: String
+        /// Set when a click on Undo found something else on top of the undo stack and so undid nothing: the
+        /// bar then says why, in place of the button (CB-22).
+        var isRefused = false
+    }
+
+    /// What the bar says after a click on Undo that undid nothing, and what VoiceOver hears.
+    static let refusedUndoMessage = "Can\u{2019}t undo: something was done after the remove. Use Edit > Undo."
+
+    /// What a click on Undo leaves in the bar. When this remove is the next undo, the click undoes it and the
+    /// offer is left as it is: the undo changes the list, so `visibleUndoOffer` ends it, and a redo brings it
+    /// back. When something else is on top of the undo stack (a name's typing, say), the click undoes nothing
+    /// and the offer stays, refused, so the bar says so instead of going blank (CB-22). Like the offer, the
+    /// message ends at the next change to the list, so it needs no timer.
+    static func offerAfterUndoClick(_ offer: UndoOffer, canUndo: Bool) -> UndoOffer {
+        var after = offer
+        if !canUndo { after.isRefused = true }
+        return after
+    }
+
+    /// The offer once an undo has put locations back: no longer refused, so if a redo removes the location
+    /// again, the bar offers Undo again rather than a message that no longer holds.
+    static func offerAfterRestore(_ offer: UndoOffer?) -> UndoOffer? {
+        guard var offer else { return nil }
+        offer.isRefused = false
+        return offer
     }
 
     /// The offer while it still stands: only while the list is as the remove left it (any other change to it,
     /// undo included, ends the offer) and no name is being edited (the name's typing is on the same undo stack).
+    /// A rename that is cancelled changes nothing, so the offer shows again.
     /// Worked out at each redraw from what is on screen, so it needs no timer and no observer.
     static func visibleUndoOffer(_ offer: UndoOffer?, zones: [SavedTimeZone], renamingID: UUID?) -> UndoOffer? {
         guard let offer, renamingID == nil, zones == offer.listAfterRemove else { return nil }
         return offer
     }
 
-    /// "Removed London" and a standard Undo button, at the trailing end of the bar the Remove button is in.
-    /// It appears at once, with no animation: it follows a click or the Delete key.
+    /// "Removed London" and a standard Undo button, at the trailing end of the bar the Remove button is in; or,
+    /// after a click on Undo that undid nothing, why, in their place. Each appears at once, with no animation:
+    /// it follows a click or the Delete key.
+    @ViewBuilder
     private func undoControl(_ offer: UndoOffer) -> some View {
-        HStack(spacing: 8) {
-            // In the primary label colour: the secondary one is under 4.5:1 on the window background, and these
-            // are the only words that say what was removed.
-            Text("Removed \(offer.zone.label)")
+        // In the primary label colour: the secondary one is under 4.5:1 on the window background, and these
+        // are the only words that say what was removed, or why nothing was put back.
+        if offer.isRefused {
+            // Wraps rather than truncates: at the narrowest window it takes two lines, within the bar's row.
+            Text(Self.refusedUndoMessage)
                 .font(.callout)
-                .lineLimit(1)
-                .truncationMode(.tail)
-                .accessibilityHidden(true)   // the button's label names the place
-            Button("Undo") { undo(offer) }
-                .buttonStyle(.bordered)
-                .fixedSize()
-                .accessibilityLabel("Undo remove \(offer.zone.label)")
-                .help("Put \(offer.zone.label) back (\u{2318}Z)")
+                .multilineTextAlignment(.trailing)
+                .fixedSize(horizontal: false, vertical: true)
+        } else {
+            HStack(spacing: 8) {
+                Text("Removed \(offer.zone.label)")
+                    .font(.callout)
+                    .lineLimit(1)
+                    .truncationMode(.tail)
+                    .accessibilityHidden(true)   // the button's label names the place
+                UndoButton(place: offer.zone.label) { undo(offer) }
+            }
+        }
+    }
+
+    /// The Undo button: a standard bordered push button, at least as large as the bar's 40 by 32 targets
+    /// (CB-22), and 32 high, the bar's own row height, so the bar does not grow when the offer appears.
+    struct UndoButton: View {
+        let place: String
+        let action: () -> Void
+
+        /// The label height that makes the button 32 high. The bordered style pads its label by 4 points above
+        /// and below on macOS 26 and by 1 on macOS 15, as `undoButtonSize` measured on each (on this repo's Mac
+        /// and on the checks workflow's runner). Earlier versions are taken to draw as macOS 15 does.
+        static var labelHeight: CGFloat {
+            if #available(macOS 26, *) { return 24 }
+            return 30
+        }
+
+        var body: some View {
+            Button(action: action) {
+                Text("Undo")
+                    .frame(minWidth: 40, minHeight: Self.labelHeight)
+            }
+            .buttonStyle(.bordered)
+            .fixedSize()
+            .accessibilityLabel("Undo remove \(place)")
+            .help("Put \(place) back (\u{2318}Z)")
         }
     }
 
     /// Undoes this remove on the window's undo manager, as Command-Z would when it is the last thing done; then
-    /// the location is selected and the list has the keyboard again. If something else is on top of the undo
-    /// stack, the button undoes nothing it does not name: the offer ends instead.
+    /// the location is selected (through `zonesRestored`, as after Command-Z) and the list has the keyboard
+    /// again. If something else is on top of the undo stack, the button undoes nothing it does not name: the
+    /// bar and VoiceOver say so instead (`offerAfterUndoClick`), and the list still gets the keyboard back.
     private func undo(_ offer: UndoOffer) {
-        guard let undoManager, Self.canUndo(offer, with: undoManager) else {
-            undoOffer = nil
-            return
+        let canUndo = undoManager.map { Self.canUndo(offer, with: $0) } ?? false
+        undoOffer = Self.offerAfterUndoClick(offer, canUndo: canUndo)
+        if canUndo {
+            undoManager?.undo()
+        } else {
+            announce(Self.refusedUndoMessage)
         }
-        undoManager.undo()
-        if appState.savedZones.contains(where: { $0.id == offer.zone.id }) { selection = offer.zone.id }
         isListFocused = true
+    }
+
+    /// The location to select after an undo puts locations back (`AppState.zonesRestored`): the first of them
+    /// in the order shown, so the next Delete takes what came back, not its neighbour. Nil if none is listed.
+    static func selectionAfterRestore(_ restored: [UUID], in zones: [SavedTimeZone]) -> UUID? {
+        zones.first { restored.contains($0.id) }?.id
     }
 
     /// True when the next undo is this offer's remove.
@@ -231,10 +303,10 @@ struct WorldClockWindowView: View {
         undoManager.canUndo && undoManager.undoActionName == offer.actionName
     }
 
-    /// Tells VoiceOver what the remove did and how to take it back, without moving its focus.
-    private func announceRemoval(of name: String) {
+    /// Tells VoiceOver what a remove or an Undo click did, without moving its focus.
+    private func announce(_ announcement: String) {
         NSAccessibility.post(element: NSApp as Any, notification: .announcementRequested, userInfo: [
-            .announcement: "Removed \(name). Command-Z to undo.",
+            .announcement: announcement,
             .priority: NSAccessibilityPriorityLevel.high.rawValue,
         ])
     }
@@ -295,11 +367,17 @@ struct WorldClockWindowView: View {
         return appState.canMove(from: move.source, to: move.destination)
     }
 
-    /// Starting a rename ends any Undo offer: the name's typing goes on the same undo stack, above the remove.
     private func startRenaming(_ zone: SavedTimeZone) {
         guard canEdit(zone) else { return }
-        renamingID = zone.id
-        undoOffer = nil
+        (renamingID, undoOffer) = Self.startRename(zone.id, undoOffer: undoOffer)
+    }
+
+    /// What starting a rename leaves: the name being edited, and the Undo offer as it was (CB-22). The offer
+    /// needs no clearing here: it is hidden while a name is edited and ends if the rename changes the list
+    /// (`visibleUndoOffer`), and the button undoes only its own remove, never the name's typing above it
+    /// (`canUndo`). So a rename that is cancelled brings the offer back.
+    static func startRename(_ id: UUID, undoOffer: UndoOffer?) -> (renamingID: UUID?, undoOffer: UndoOffer?) {
+        (id, undoOffer)
     }
 
     /// An icon button for the bar. Its hit area is 40 by 32, larger than its 16-point symbol.
@@ -380,7 +458,7 @@ struct WorldClockWindowView: View {
         if let zone = removed.first?.zone, undoManager != nil {
             undoOffer = UndoOffer(zone: zone, listAfterRemove: appState.savedZones,
                                   actionName: AppState.removeActionName(for: removed))
-            announceRemoval(of: zone.label)
+            announce("Removed \(zone.label). Command-Z to undo.")
         }
         let remaining = appState.orderedZones
         selection = remaining.isEmpty ? nil : remaining[min(index, remaining.count - 1)].id
