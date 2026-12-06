@@ -10,7 +10,7 @@ but keep their ID and a one-line resolution. `CB-1` to `CB-6` are the PRD's task
 `CHRONOBAR_VARIANCE_LOG.md` (what diverged) · `CHRONOBAR-OVERVIEW.md` (frame) ·
 `docs/briefs/` (per-session intent + close-out).
 
-**Last reconciled:** 7 December 2026 (session 15).
+**Last reconciled:** 7 December 2026 (session 16).
 
 ---
 
@@ -25,14 +25,11 @@ From session 10's review of the new release steps (`docs/release-checklist.md` s
 **Trigger:** Fasi's call, before the first 2.0.0 release.
 
 ### CB-24 — Release checklist: review notes from PR #13  · severity: low
-From the review of PR #13 (session 10's release steps, `docs/release-checklist.md`). Not fixed in session 11, which only records them.
-1. Step 2's sentence that `prod` "changes only through a pull request … that a person opens and merges" claims more than GitHub enforces today: `prod` has no branch protection or ruleset (CB-23 (1)), so the sentence states the rule, not a guarantee.
-2. Step 3's `git rev-parse HEAD^2` is unquoted. zsh, the Mac's shell, reads `^` as a glob character when `extendedglob` is on, so quote it (`'HEAD^2'`).
-3. Step 3's clean-tree check (`git status … -- Chronobar Package.swift scripts`) skips `Tests/`, which `scripts/test.sh` builds and runs, so a local test file could change what step 3's test run proves.
-4. Step 8 tags `prod` as it is when the release is published, not the commit step 3 built. This is the same as CB-23 (2).
-5. The web steps in step 2 give the pull request title in the wrong order: they say to **Create pull request** "and give it the same title", but on GitHub the title is typed before the button is pressed. (GitHub's compare page has two **Create pull request** buttons, one that opens the form and one that sends it, so a person should check the wording against the page before changing it.)
-6. The older deploy runbook (`docs/deploy/deploy_runbook.md`) now disagrees with the checklist: it still says there is no `prod` yet and that the release checklist is "not here yet".
-7. One fact (that releases go through a pull request from `main` into `prod`, by the decision of 7 December 2026) is repeated in many places: the checklist, VAR-5, the scoreboard, the open items and session 10's records. A later change has to find them all.
+From the review of PR #13 (session 10's release steps, `docs/release-checklist.md`). Not fixed in session 11, which only records them. Items 2, 3 and 6 were done in session 16 and are under Resolved; the items keep their numbers.
+- (1) Step 2's sentence that `prod` "changes only through a pull request … that a person opens and merges" claims more than GitHub enforces today: `prod` has no branch protection or ruleset (CB-23 (1)), so the sentence states the rule, not a guarantee.
+- (4) Step 8 tags `prod` as it is when the release is published, not the commit step 3 built. This is the same as CB-23 (2).
+- (5) The web steps in step 2 give the pull request title in the wrong order: they say to **Create pull request** "and give it the same title", but on GitHub the title is typed before the button is pressed. (GitHub's compare page has two **Create pull request** buttons, one that opens the form and one that sends it, so a person should check the wording against the page before changing it.)
+- (7) One fact (that releases go through a pull request from `main` into `prod`, by the decision of 7 December 2026) is repeated in many places: the checklist, VAR-5, the scoreboard, the open items and session 10's records. A later change has to find them all.
 **Trigger:** at the coordinator's call.
 
 ### CB-25 — The Undo button's height is set per macOS version, not per SDK  · severity: low
@@ -57,6 +54,12 @@ Decided by the coordinator, 6 December 2026 (Zeroe decision 32): no code change 
 ---
 
 ## Resolved (carried for the resolution trail)
+
+### CB-24, items 2, 3 and 6 — Release checklist: review notes from PR #13 — RESOLVED (7 December 2026, session 16, PR #PRNUM, open until the coordinator merges it)
+Items 1, 4, 5 and 7 stay open under CB-24.
+- (2) Step 3's `git rev-parse HEAD^2` was unquoted, and zsh with `extendedglob` on reads `^` as a glob: the command and its sentence now say `'HEAD^2'` (unquoted, zsh printed "no matches found"; quoted, it printed the commit).
+- (3) Step 3's clean-tree check skipped `Tests/`, which `scripts/test.sh` builds and runs: `Tests` is now among its paths.
+- (6) The deploy runbook said there was no `prod` and that the release checklist was "not here yet": it now says `prod` exists and points releases to `docs/release-checklist.md`, without copying its steps.
 
 ### CB-21 — A notice in the window when the saved list could not be read — RESOLVED (merged 7 December 2026, India time, PR #16, `74a3f4b`)
 Built in session 13. When a copy of an unreadable save is kept (CB-20), the Chronobar window shows a notice above the list, not a modal and not in the panel: "Your saved places could not be read", that Chronobar started with the default places, that the old data is kept on this Mac and was not changed, and, with two copies, that there are two. "Copy to Clipboard" puts the kept data on the pasteboard as text (the stored bytes unchanged when they are valid UTF-8, else base64, each copy under a label line naming it "first copy" or "latest copy"); it replaces the spec's "Save a Copy…", because a save panel needs the user-selected-file entitlement and the sandbox keeps none (the coordinator's decision 32, asked in session 13). "Dismiss" saves a fingerprint (each copy's name and SHA-256) under `chronobar.savedZones.unreadable.dismissed` and hides the notice until a new, different copy is kept. No path writes a kept copy (`UnreadableSaveNoticeTests`). `docs/privacy.md` lists the new `.dismissed` key (added at the coordinator's request). Left open: the real window was not driven (CB-9).
