@@ -5,6 +5,7 @@
 **Disposition:** **DONE**, with the gaps below. The prayer times layer is built and tested and its pull request is open. Nothing is merged, so the scoreboard says "Current once PR #6 merges".
 
 **PR:** #6 — "feat(prayer): add a prayer times layer per location"
+Fix round 1: reuse finding (Adhan's calendar helper) and a coordinate range check.
 **Effort:** not measured. Neither the active time nor the token count is visible to this worker (no `/cost` or status line in its session), so neither is given. The session ran in one sitting.
 
 ## What was built — the arc

@@ -44,6 +44,14 @@ Removing a location is immediate and cannot be undone; the design pass suggested
 Since task 5, `swift build` warns "found 2 file(s) which are unhandled" for `Chronobar/Vendor/Adhan/LICENSE` and `VENDOR.md`. Adding both to the Chronobar target's `exclude` in `Package.swift` silences it. Not done in task 5: `Package.swift` was on its file list only for fixtures. Harmless; the build and tests pass.
 **Trigger:** at the coordinator's call; fits with CB-6.
 
+### CB-13 — One short-time formatter for a zone  · severity: low
+`PrayerWording.time` repeats the short-time formatter in `TimeZoneService.convert`; one shared function could make the formatter for a zone (reuse note from PR #6's review).
+**Trigger:** at the coordinator's call; fits with CB-6 or CB-11.
+
+### CB-14 — One zone-calendar builder for the tests  · severity: low
+`local(...)` in `PrayerTimesTests.swift` is the third copy of a zone-calendar builder in the tests (with `RefreshScheduleTests.calendar(_:)` and `TestSupport.hourAndMinute`); one `TestSupport` helper could serve all three (reuse note from PR #6's review).
+**Trigger:** at the coordinator's call; with the next task that touches those tests.
+
 ### OQ-3 — Should Sunrise count as the "next prayer"?  · open question
 Task 5 follows Adhan's `nextPrayer`, which counts Sunrise, so before sunrise a card reads "Sunrise in 1 h" and the panel "Sunrise 7:30 AM". Sunrise is not a prayer but marks the end of Fajr's time, and the spec lists it among the six. If only the five prayers should count, the next after Fajr becomes Dhuhr: a one-line change in `PrayerTimesService.outlook`.
 **Owner decision:** Fasi.

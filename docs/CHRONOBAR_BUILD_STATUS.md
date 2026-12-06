@@ -51,7 +51,7 @@ Chronobar 1.0 is Live (the v1.0.0 release, published 14 April 2026 with `Chronob
 ### Chronobar 2.0, built, pull request open (not merged)
 | Node | Status | Session | Notes |
 |---|---|---|---|
-| F5. Prayer times layer: Adhan vendored at `2afede7` (MIT), "Show prayer times" off by default, twelve methods (Muslim World League default), Standard or Hanafi Asr, Adhan's recommended high-latitude rule; today's six times, the next marked and the time left on each window card, the next prayer in each panel row, "Add a city to see prayer times" for a bare zone | **Planned** until PR #6 merges; **Current once PR #6 merges** | 03 | Task 5, branch `session-03-cb5-prayer-times`. `scripts/test.sh`: 131 tests in 14 suites pass (124 run, 7 skipped); three Adhan reference cases match every day to the minute. Idle, layer off and on: 0.058% CPU from CPU time, about 14 MB, 0 wake-ups. Not seen in the running app (CB-9). |
+| F5. Prayer times layer: Adhan vendored at `2afede7` (MIT), "Show prayer times" off by default, twelve methods (Muslim World League default), Standard or Hanafi Asr, Adhan's recommended high-latitude rule; today's six times, the next marked and the time left on each window card, the next prayer in each panel row, "Add a city to see prayer times" for a bare zone | **Planned** until PR #6 merges; **Current once PR #6 merges** | 03 | Task 5, branch `session-03-cb5-prayer-times`. `scripts/test.sh`: 133 tests in 14 suites pass (126 run, 7 skipped) after fix round 1; three Adhan reference cases match every day to the minute. Idle, layer off and on: 0.058% CPU from CPU time, about 14 MB, 0 wake-ups. Not seen in the running app (CB-9). |
 
 ### Process
 | Node | Status | Session | Notes |
@@ -74,7 +74,7 @@ Chronobar 1.0 is Live (the v1.0.0 release, published 14 April 2026 with `Chronob
 - **App / image:** the latest GitHub release is v1.0.0 (`Chronobar.dmg`, 14 April 2026). Version 2.0.0 is built locally by `scripts/build-app.sh` into `dist/` and is not published.
 - **DB:** none. Saved zones and, from task 5, the prayer settings (`chronobar.prayer.enabled`, `.method`, `.asr`) are in the app's user defaults on each Mac.
 - **Access:** `gh release list` (releases) · `scripts/build-app.sh` (local build) · `scripts/test.sh` (tests).
-- **Last verify:** `scripts/test.sh` on 6 December 2026, on the task 5 branch: 131 tests in 14 suites passed, 124 run and 7 skipped (Command Line Tools only; Xcode is not installed on this Mac). `scripts/measure.sh` on the same branch, window and panel closed: layer off 0.058% CPU from CPU time (a first run read 0.117%, start-up spill-over with 0 wake-ups), 14.3 MB peak footprint, 0 idle wake-ups; layer on (launch argument) 0.058%, 14.1 MB, 0 wake-ups.
+- **Last verify:** `scripts/test.sh` on 6 December 2026, on the task 5 branch after fix round 1: 133 tests in 14 suites passed, 126 run and 7 skipped (Command Line Tools only; Xcode is not installed on this Mac). `scripts/measure.sh` on the same branch, window and panel closed: layer off 0.058% CPU from CPU time (a first run read 0.117%, start-up spill-over with 0 wake-ups), 14.3 MB peak footprint, 0 idle wake-ups; layer on (launch argument) 0.058%, 14.1 MB, 0 wake-ups.
 
 ---
 
