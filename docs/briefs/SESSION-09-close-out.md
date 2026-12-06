@@ -2,9 +2,9 @@
 
 **Type:** outcome · **Date:** 2026-12-06 · **Brief:** [`BRIEF-session-09-loop-rules-files.md`](./BRIEF-session-09-loop-rules-files.md)
 
-**Disposition:** **DONE**, with the gaps below. Chronobar now has the files every Zeroe project has: `CLAUDE.md`, the pre-push guard, the pull request template and a checks workflow, plus a README section. The pull request is open and nothing is merged. It changes the rules, so Fasi merges it (decision 23), and its node is "Current once PR #<n> merges". PR #11 merged at `2262c22`, so session 08's node is now Current.
+**Disposition:** **DONE**, with the gaps below. Chronobar now has the files every Zeroe project has: `CLAUDE.md`, the pre-push guard, the pull request template and a checks workflow, plus a README section. The pull request is open and nothing is merged. It changes the rules, so Fasi merges it (decision 23), and its node is "Current once PR #12 merges". PR #11 merged at `2262c22`, so session 08's node is now Current.
 
-**PR:** #<n> — "chore: bring the repo into the Zeroe loop"
+**PR:** #12 — "chore: bring the repo into the Zeroe loop"
 **Effort:** not measured. This worker cannot see token totals or active time (it has no `/cost` or status line). The session's commits run from `3f968c4` (23:14) to this close-out on 6 December 2026, by the commit times.
 
 ## What was built — the arc
@@ -18,7 +18,7 @@ The setup check `/adopt-repo` will run (decision 33), done by hand. For each pie
 - **Privacy clean-up (fixed):** the session 06 brief's and the DST handoff's orchestration task IDs are gone, and the session 06 close-out's settings-file fingerprint and its time now read "the person's settings file was unchanged (checked by hash)". A search of every tracked file, binaries included, for `task_`, `ctx_` and `term_` IDs, `/Users/` and `/private/tmp/` paths and settings hashes found nothing else. Earlier commits still hold these values; none of them is a credential.
 
 ## Decisions & assumptions
-- **CB-7 is this task.** The spec said there is no open item and to leave the open items alone, so `CHRONOBAR_OPEN_ITEMS.md` is untouched and CB-7 stays Open there; the scoreboard's node is "Current once PR #<n> merges". The coordinator resolves CB-7 after the merge.
+- **CB-7 is this task.** The spec said there is no open item and to leave the open items alone, so `CHRONOBAR_OPEN_ITEMS.md` is untouched and CB-7 stays Open there; the scoreboard's node is "Current once PR #12 merges". The coordinator resolves CB-7 after the merge.
 - **The workflow's entitlements check is stricter than the spec's "no network key".** The adversarial review showed that removing the sandbox, or turning it off, would pass a network-key check and give the app the network. The check now requires the App Sandbox alone, on, which includes "no network key".
 - **Xcode is pinned (16.4)** so a runner image update cannot change the compiler under a pull request. If the image drops 16.4, the job fails and the pin needs moving.
 - **No `push` trigger.** The spec scopes the workflow to pull requests; nothing runs after a merge or on a direct push to `prod`.
