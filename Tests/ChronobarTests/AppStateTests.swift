@@ -6,15 +6,13 @@ import Testing
 @Suite("AppState zone management")
 @MainActor
 struct AppStateTests {
-    private struct Fixture {
+    @MainActor private struct Fixture {
         let store: TestSupport.TestDefaults
         let state: AppState
 
         init(zones: [SavedTimeZone]? = nil) {
             store = TestSupport.TestDefaults()
-            let persistence = PersistenceService(defaults: store.defaults)
-            if let zones { persistence.saveZones(zones) }
-            state = AppState(persistence: persistence, now: { TestSupport.fixedDate })
+            state = TestSupport.makeState(store: store, savedZones: zones)
         }
 
         /// What is saved right now, read the way the next launch would read it.

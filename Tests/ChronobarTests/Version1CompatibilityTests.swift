@@ -15,6 +15,14 @@ struct Version1CompatibilityTests {
         return try Data(contentsOf: url)
     }
 
+    /// A store holding the fixture under the 1.0 key, as it would be after a 1.0 launch.
+    private func storeWithFixture() throws -> (store: TestSupport.TestDefaults, saved: Data) {
+        let store = TestSupport.TestDefaults()
+        let saved = try fixtureData()
+        store.defaults.set(saved, forKey: version1Key)
+        return (store, saved)
+    }
+
     @Test("the persistence key is the one 1.0 used")
     func keyIsUnchanged() {
         #expect(PersistenceService.zonesKey == version1Key)
@@ -22,9 +30,8 @@ struct Version1CompatibilityTests {
 
     @Test("PersistenceService loads a 1.0 save unchanged")
     func persistenceLoadsFixture() throws {
-        let store = TestSupport.TestDefaults()
+        let (store, _) = try storeWithFixture()
         defer { store.cleanup() }
-        store.defaults.set(try fixtureData(), forKey: version1Key)
 
         let zones = PersistenceService(defaults: store.defaults).loadZones()
         #expect(zones.map(\.label) == ["Dubai", "Hyderabad", "London", "Toronto", "Mumbai"])
@@ -36,12 +43,10 @@ struct Version1CompatibilityTests {
 
     @Test("AppState starts from a 1.0 save and does not replace it with the defaults")
     func appStateLoadsFixture() throws {
-        let store = TestSupport.TestDefaults()
+        let (store, saved) = try storeWithFixture()
         defer { store.cleanup() }
-        let saved = try fixtureData()
-        store.defaults.set(saved, forKey: version1Key)
 
-        let state = AppState(persistence: PersistenceService(defaults: store.defaults))
+        let state = TestSupport.makeState(store: store)
         #expect(state.savedZones.count == 5)
         #expect(state.baseZone?.label == "Dubai")
         #expect(state.conversionResults.map(\.zone.label) == ["Dubai", "Hyderabad", "London", "Toronto", "Mumbai"])
@@ -62,11 +67,10 @@ struct Version1CompatibilityTests {
 
     @Test("a 1.0 save survives a change made in this version and is still readable as 1.0 wrote it")
     func roundTripKeepsFormat() throws {
-        let store = TestSupport.TestDefaults()
+        let (store, _) = try storeWithFixture()
         defer { store.cleanup() }
-        store.defaults.set(try fixtureData(), forKey: version1Key)
 
-        let state = AppState(persistence: PersistenceService(defaults: store.defaults))
+        let state = TestSupport.makeState(store: store)
         state.setBaseZone(state.savedZones[2])
 
         let data = try #require(store.defaults.data(forKey: version1Key))

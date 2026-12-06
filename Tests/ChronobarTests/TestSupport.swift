@@ -21,6 +21,14 @@ enum TestSupport {
         }
     }
 
+    /// An AppState on its own store and a fixed clock. `savedZones` are saved first, as an earlier launch would have.
+    @MainActor
+    static func makeState(store: TestDefaults, savedZones: [SavedTimeZone]? = nil, now: Date = fixedDate) -> AppState {
+        let persistence = PersistenceService(defaults: store.defaults)
+        if let savedZones { persistence.saveZones(savedZones) }
+        return AppState(persistence: persistence, now: { now })
+    }
+
     static func zone(_ label: String, _ identifier: String, order: Int, base: Bool = false) -> SavedTimeZone {
         SavedTimeZone(label: label, identifier: identifier, sortOrder: order, isBaseZone: base)
     }

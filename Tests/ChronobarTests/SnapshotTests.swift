@@ -25,11 +25,11 @@ struct SnapshotTests {
             .appendingPathComponent("docs/screenshots", isDirectory: true)
     }
 
+    /// An AppState with the default zones, or with `zones` when given (an empty list, for the empty panel), at the sample date.
     private func makeState(zones: [SavedTimeZone]?) -> (AppState, TestSupport.TestDefaults) {
         let store = TestSupport.TestDefaults()
-        let persistence = PersistenceService(defaults: store.defaults)
-        // An empty array saved is read back as "no zones": the defaults come back. Build the empty state by hand.
-        let state = AppState(persistence: persistence, now: { Self.sampleDate })
+        let state = TestSupport.makeState(store: store, now: Self.sampleDate)
+        // Set after loading: saving an empty list would be read back as "no zones" and bring the defaults back.
         if let zones { state.savedZones = zones }
         return (state, store)
     }
