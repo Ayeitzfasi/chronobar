@@ -12,13 +12,16 @@ distinct:
 
 **Related:** `CHRONOBAR_OPEN_ITEMS.md` (forward work) ·
 `docs/CHRONOBAR_BUILD_STATUS.md` (scoreboard).
-**Last updated:** 6 December 2026.
+**Last updated:** 6 December 2026 (session 01).
 
 ---
 
 ## Shipped / operational variances (`V-#`)
 
-None logged yet. The Ledger starts at session 00; earlier surprises are in the commit history and the bugs log.
+### V-1 — macOS lists Kolkata as `Asia/Calcutta`, so typing "Asia/Kolkata" found nothing  · status: resolved in session 01 · logged 6 December 2026
+**What the plan assumed:** a person can type any IANA zone name in the add sheet and find it in `TimeZone.knownTimeZoneIdentifiers`.
+**What happened:** Foundation lists the older name, `Asia/Calcutta`, and not `Asia/Kolkata`; `TimeZone(identifier: "Asia/Kolkata")` still resolves. The add sheet's zone search returned nothing for the modern name.
+**What closed it:** the zone search now combines Foundation's list with the cities' own identifiers, puts an exact match first, and accepts a typed name when `TimeZone(identifier:)` is non-nil. A test covers it. A path-like name such as `../x` is rejected by `TimeZone(identifier:)`, so typed text never reaches a file path.
 
 ---
 
@@ -33,6 +36,11 @@ None logged yet. The Ledger starts at session 00; earlier surprises are in the c
 **What's written:** the README's Features list says Chronobar "idles at about 0.1% CPU and 14 MB with the panel closed (measured with `scripts/measure.sh` on 6 Dec 2026)".
 **What's actually true:** the measurement is of the 2.0 work on `main` (PR #2). The only published release is v1.0.0 (14 April 2026), which does not have that work (the PRD records 1.0 as the baseline, measured first). Someone reading the README next to the download link could take the numbers as true of the download.
 **Action needed:** CB-6 (README rewrite) should say which version the numbers describe, or keep the line out until 2.0.0 is released. Tracked as CB-6. **Severity:** low.
+
+### VAR-3 — README still says to add zones through "gear icon → Manage Time Zones"  · status: open · logged 6 December 2026
+**What's written:** a line under the README's setup or usage text says default time zones are changed from the gear icon, then Manage Time Zones.
+**What's actually true:** from task 3 on (once PR #TBD merges) zones are managed in the "Chronobar" window, opened from "Open Chronobar" in the panel; the settings window only holds Launch at Login, and Manage Time Zones no longer exists.
+**Action needed:** correct the line when the README is rewritten in CB-6. Task 3 may touch only the README's Features and Roadmap sections, so it left this line alone. **Severity:** low.
 
 ---
 
