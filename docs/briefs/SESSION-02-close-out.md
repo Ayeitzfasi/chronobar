@@ -2,11 +2,11 @@
 
 **Type:** outcome · **Date:** 2026-12-06 · **Brief:** [`BRIEF-session-02-dst-view.md`](./BRIEF-session-02-dst-view.md)
 
-**Disposition:** **DONE**, with the gaps below. The daylight-saving view is built and tested and its pull request is open. Nothing is merged, so the scoreboard says "Current once PR #TBD merges".
+**Disposition:** **DONE**, with the gaps below. The daylight-saving view is built and tested and its pull request is open. Nothing is merged, so the scoreboard says "Current once PR #5 merges".
 
 **This session spanned a handoff, on purpose (a pilot test).** The first worker did the service and its tests (steps 1 and 2), pushed, wrote `handoffs/2026-12-06-dst-view.md` and paused. A fresh worker on the same branch read that note, checked the state itself, and did the rest: the window, the panel marker, the screenshots, the design pass, the two carry-overs, the checks and this close-out. There was one session and one brief for both. The note stays in the branch as evidence for the retro.
 
-**PR:** #TBD — "feat(dst): show daylight-saving changes and shifting gaps"
+**PR:** #5 — "feat(dst): show daylight-saving changes and shifting gaps"
 **Effort:** not measured. The active time and the token count are not visible to the workers that did this, so neither is stated. The work ran across two workers; the second ran in one sitting.
 
 ## What was built — the arc

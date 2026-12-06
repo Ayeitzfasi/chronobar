@@ -28,7 +28,7 @@ A pull request that is open is not `Current`. A close-out marks a node `Current`
 
 ## One-line summary
 
-Chronobar 1.0 is Live (the v1.0.0 release, published 14 April 2026 with `Chronobar.dmg`). Three of the six Chronobar 2.0 tasks are merged to `main` and Current (command-line build, tests and screenshots; light on resources; the world clock window); nothing from 2.0 is in a release yet. The daylight-saving view (task 4) is built and its pull request is open: it becomes Current once PR #TBD merges. The other two tasks (prayer times, ready for companies) are Planned, and 2.0.0 is not released.
+Chronobar 1.0 is Live (the v1.0.0 release, published 14 April 2026 with `Chronobar.dmg`). Three of the six Chronobar 2.0 tasks are merged to `main` and Current (command-line build, tests and screenshots; light on resources; the world clock window); nothing from 2.0 is in a release yet. The daylight-saving view (task 4) is built and its pull request is open: it becomes Current once PR #5 merges. The other two tasks (prayer times, ready for companies) are Planned, and 2.0.0 is not released.
 
 ---
 
@@ -50,7 +50,7 @@ Chronobar 1.0 is Live (the v1.0.0 release, published 14 April 2026 with `Chronob
 ### Chronobar 2.0, built, pull request open (not merged)
 | Node | Status | Session | Notes |
 |---|---|---|---|
-| F4. Daylight-saving view: a service for changes and shifting gaps (no UI), "DST on until / DST starts / No daylight saving" on each card, a "Coming changes" section for the next 12 months, a 7-day marker in the panel, Delete guarded while renaming | **Planned** until PR #TBD merges; **Current once PR #TBD merges** | 02 | Task 4, branch `session-02-cb4-dst-view`; the session spanned a handoff. `scripts/test.sh`: 116 tests in 13 suites pass (110 run, 6 skipped). Idle: 0.0% CPU, 14.1 MB, 0 wake-ups. Not driven live in the real window (CB-9). |
+| F4. Daylight-saving view: a service for changes and shifting gaps (no UI), "DST on until / DST starts / No daylight saving" on each card, a "Coming changes" section for the next 12 months, a 7-day marker in the panel, Delete guarded while renaming | **Planned** until PR #5 merges; **Current once PR #5 merges** | 02 | Task 4, branch `session-02-cb4-dst-view`; the session spanned a handoff. `scripts/test.sh`: 116 tests in 13 suites pass (110 run, 6 skipped). Idle: 0.0% CPU, 14.1 MB, 0 wake-ups. Not driven live in the real window (CB-9). |
 
 ### Process
 | Node | Status | Session | Notes |
