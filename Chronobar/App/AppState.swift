@@ -60,7 +60,8 @@ class AppState: ObservableObject {
         self.persistence = persistence
         self.now = now
         managed = persistence.loadManagedSettings()
-        let loaded = persistence.loadZones()
+        let load = persistence.loadZones()
+        let loaded = load.zones
         // The organisation's values over the person's.
         let merged = managed.merged(zones: loaded, prayer: persistence.loadPrayerSettings())
         // With no locations left (a first launch, or a profile removed that held them all), the default
@@ -71,7 +72,9 @@ class AppState: ObservableObject {
         prayerSettings = merged.prayer
         isApplyingLaunchSettings = false
         // Saved only when something changed, so loading never rewrites a save (a 1.0 save stays as it was).
-        if savedZones != loaded { persistence.saveZones(savedZones) }
+        // Never over a save that could not be read (CB-20): the defaults shown are saved only when the person
+        // changes the list, and by then `loadZones` has copied the unreadable data to its own key.
+        if load != .unreadable, savedZones != loaded { persistence.saveZones(savedZones) }
         refreshMenuBarTitle()
         observeSystemChanges()
     }

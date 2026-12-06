@@ -194,7 +194,7 @@ struct ManagedSettingsTests {
         state.addZone(identifier: "America/Toronto", label: "Toronto")
         state.updateLabel(try #require(state.orderedZones.first { $0.label == "Sydney" }), label: "Harbour")
 
-        let saved = PersistenceService(store: store).loadZones().sorted { $0.sortOrder < $1.sortOrder }
+        let saved = PersistenceService(store: store).loadZones().zones.sorted { $0.sortOrder < $1.sortOrder }
         #expect(saved.map(\.label) == ["NaN", "Plus infinity", "Minus infinity", "Latitude 500", "Good",
                                        "Tokyo", "Dubai", "Harbour", "Toronto"])
         #expect(saved.prefix(4).allSatisfy { $0.latitude == nil && $0.isManaged })

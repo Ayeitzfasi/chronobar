@@ -34,7 +34,7 @@ struct Version1CompatibilityTests {
     func persistenceLoadsFixture() throws {
         let (store, _) = try storeWithFixture()
 
-        let zones = PersistenceService(store: store).loadZones()
+        let zones = PersistenceService(store: store).loadZones().zones
         #expect(zones.map(\.label) == ["Dubai", "Hyderabad", "London", "Toronto", "Mumbai"])
         #expect(zones.map(\.identifier) == ["Asia/Dubai", "Asia/Kolkata", "Europe/London", "America/Toronto", "Asia/Kolkata"])
         #expect(zones.map(\.sortOrder) == [0, 1, 2, 3, 4])
