@@ -102,7 +102,7 @@ An IT team can roll Chronobar out to staff and preset it with a configuration pr
 
 | Key | Type | What it sets |
 | --- | --- | --- |
-| `ManagedLocations` | Array of dictionaries | The organisation's locations, in order. Each has `label` (the name shown) and `identifier` (an IANA time zone such as `Europe/London`), and optionally `country` (text), `latitude` and `longitude` (numbers, both or neither). Without coordinates, a city in Chronobar's list with the same label and time zone gives them. |
+| `ManagedLocations` | Array of dictionaries | The organisation's locations, in order. Each has `label` (the name shown) and `identifier` (an IANA time zone such as `Europe/London`), and optionally `country` (text), `latitude` and `longitude` (numbers, both or neither). Without coordinates, a city in Chronobar's list with the same label and time zone gives them. A location's `country` must be spelled as Chronobar's city list spells it, because under Automatic it decides the prayer method (for example "UAE" is not on the list and gets Muslim World League, where "United Arab Emirates" gets Dubai); see [the method by country](docs/research/2026-12-06-prayer-method-by-country.md). |
 | `BaseLocation` | String | The base location: one of the `ManagedLocations`, by its `label` or failing that its `identifier`. A person's own locations never match. |
 | `PrayerLayerEnabled` | Boolean | Whether prayer times show. |
 | `PrayerMethod` | String | The calculation method: `automatic` (each location uses its country's usual method), or one method for every location: `muslimWorldLeague`, `ummAlQura`, `egyptian`, `karachi`, `northAmerica`, `dubai`, `qatar`, `kuwait`, `singapore`, `turkey`, `tehran` or `moonsightingCommittee`. |
