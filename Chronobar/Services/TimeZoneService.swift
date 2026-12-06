@@ -52,7 +52,10 @@ enum TimeZoneService {
                 convertedDate: date,
                 formattedTime: timeFormatter.string(from: date),
                 formattedDate: dateFormatter.string(from: date),
-                dayOffset: dayOffset
+                dayOffset: dayOffset,
+                utcOffsetSeconds: tz.secondsFromGMT(for: date),
+                offsetFromBaseSeconds: tz.secondsFromGMT(for: date) - baseTZ.secondsFromGMT(for: date),
+                isDaylightSaving: tz.isDaylightSavingTime(for: date)
             )
         }
     }

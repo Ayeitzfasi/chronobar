@@ -6,7 +6,7 @@
 > Reconciled on `close` — new bugs added under **Open**, fixed bugs moved to **Fixed**
 > keeping their ID + a one-line resolution.
 
-**Last updated:** 6 December 2026.
+**Last updated:** 6 December 2026 (session 01).
 
 ---
 
@@ -18,7 +18,13 @@ None known. Add new defects here with a `BUG-#` ID.
 
 ## Fixed (carried for the trail)
 
-These three were fixed before the Ledger existed, so they carry no session number. They are taken from the commit messages on `main`, not re-tested.
+BUG-1 to BUG-3 were fixed before the Ledger existed, so they carry no session number. They are taken from the commit messages on `main`, not re-tested. BUG-4 and BUG-5 were found in session 01 while building the Chronobar window; they are fixed on the task 3 branch and count as fixed on `main` once PR #4 merges.
+
+### BUG-5 — The old settings trash button could remove the wrong zone after a reorder — FIXED (session 01, once PR #4 merges)
+The removed `ManageTimeZonesView` passed a row's index in the sorted list straight to `removeZones(at:)`, which counted positions in the stored array. After a reorder the two orders differ, so it could remove a different zone. Found by reading the code; not reproduced on the old build. `AppState.removeZones` itself was right (it counts positions in `sortOrder` order, and an existing test, "removing is by position in the sorted list, not in the stored array", pins that); the fault was the caller. The screen is gone, and the new window looks the position up in `AppState.orderedZones` (the same order) before calling `removeZones` or `moveZones`.
+
+### BUG-4 — Opening settings again while it was minimised made a second window and leaked a close observer — FIXED (session 01, once PR #4 merges)
+`openSettings` built a new window whenever the stored one was not visible, and added a new close observer without removing the earlier one. Asking again while the window was minimised left two windows and a stale observer. Found by reading `openSettings` while adding the second window. Both windows now use `SingleWindow`: one window at most, reused when hidden or minimised, the stored observer removed before a new one is added, the window released on close. Covered by unit tests with a never-shown window and by the gated real-window tests (`MEMORY_PROBE=1`).
 
 ### BUG-1 — A failed `swift build` could still produce a packaged app — FIXED (before the Ledger, 6 December 2026)
 `scripts/build-app.sh` carried on after a failed build, because `set -e` does not apply inside command substitution, so an older binary could be packaged. Fixed in `5458187` (PR #1).

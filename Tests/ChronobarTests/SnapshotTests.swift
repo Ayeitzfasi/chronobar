@@ -51,6 +51,9 @@ struct SnapshotTests {
         window.contentView = host
         host.frame = NSRect(origin: .zero, size: size)
         host.layoutSubtreeIfNeeded()
+        // A list fills in its rows on a later pass of the run loop; give it one before drawing.
+        TestSupport.runMainLoop(for: 0.2)
+        host.layoutSubtreeIfNeeded()
         host.displayIfNeeded()
 
         let png = try Self.pngData(of: host, name: name)
@@ -74,11 +77,20 @@ struct SnapshotTests {
         return try #require(rep.representation(using: .png, properties: [:]))
     }
 
-    @Test("render the menu bar panel and the settings views", .enabled(if: snapshotsEnabled))
+    /// Six made-up places for the Chronobar window: a base (Dubai), a half-hour zone (Hyderabad, UTC+5:30),
+    /// one on the day before (Los Angeles), and two with daylight saving on at the sample date (Toronto, Sydney).
+    static func sampleLocations() -> [SavedTimeZone] {
+        ["Dubai", "Hyderabad", "London", "Toronto", "Sydney", "Los Angeles"].enumerated().map { index, name in
+            let city = CityTimeZoneMap.all.first { $0.label == name }!
+            return SavedTimeZone(label: city.label, identifier: city.identifier, sortOrder: index, isBaseZone: index == 0,
+                                 country: city.country, latitude: city.latitude, longitude: city.longitude)
+        }
+    }
+
+    @Test("render the menu bar panel, the Chronobar window and the settings view", .enabled(if: snapshotsEnabled))
     func renderScreens() throws {
         for scheme in [ColorScheme.light, .dark] {
             let state = makeState(zones: nil)
-            let viewModel = SettingsViewModel()
 
             try write(MenuBarContentView().environmentObject(state), name: "menu-bar-panel", scheme: scheme)
 
@@ -87,13 +99,26 @@ struct SnapshotTests {
 
             try write(SettingsView().environmentObject(state), name: "settings", scheme: scheme)
 
+            // The Chronobar window, with six places and the second one selected, so the action bar is live.
+            let places = makeState(zones: Self.sampleLocations())
             try write(
-                AddZoneView(isPresented: .constant(true))
-                    .environmentObject(state)
-                    .environmentObject(viewModel)
-                    .frame(width: 380),
-                name: "settings-add-zone",
-                scheme: scheme
+                WorldClockWindowView(selection: places.savedZones[1].id)
+                    .environmentObject(places)
+                    .frame(width: 560, height: 680),
+                name: "window", scheme: scheme
+            )
+
+            // The window with no locations.
+            try write(
+                WorldClockWindowView().environmentObject(empty).frame(width: 560, height: 420),
+                name: "window-empty", scheme: scheme
+            )
+
+            // The add sheet, part way through a search.
+            try write(
+                AddLocationView(initialQuery: "india") { _ in }
+                    .environmentObject(places),
+                name: "window-add-location", scheme: scheme
             )
         }
     }

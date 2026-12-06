@@ -2,8 +2,12 @@ import SwiftUI
 
 struct DayOffsetBadge: View {
     let dayOffset: Int
+    /// Text size. The panel's rows use the default; the Chronobar window's cards set a larger one.
+    var size: CGFloat = 10
 
-    private var color: Color {
+    /// The tint behind the text. The text itself is the primary label colour, so it reads at AA contrast
+    /// on the tint in light and dark (orange or blue text on a tint of itself does not).
+    private var tint: Color {
         switch dayOffset {
         case 0:  return .secondary
         case 1...: return .blue
@@ -13,13 +17,14 @@ struct DayOffsetBadge: View {
 
     var body: some View {
         Text(label)
-            .font(.system(size: 10, weight: .medium))
-            .foregroundStyle(dayOffset == 0 ? Color.secondary : color)
+            .font(.system(size: size, weight: .medium))
+            .monospacedDigit()
+            .foregroundStyle(dayOffset == 0 ? Color.secondary : Color.primary)
             .padding(.horizontal, 6)
             .padding(.vertical, 2)
             .background(
                 RoundedRectangle(cornerRadius: 4)
-                    .fill(dayOffset == 0 ? Color.secondary.opacity(0.1) : color.opacity(0.15))
+                    .fill(tint.opacity(dayOffset == 0 ? 0.1 : 0.2))
             )
     }
 

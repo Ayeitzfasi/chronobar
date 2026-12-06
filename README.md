@@ -59,9 +59,10 @@ Then open Chronobar from Spotlight (`Cmd+Space` → type Chronobar) or `/Applica
 - Interactive time scrubber — drag to find the best meeting time for everyone
 - Inline time editing — click any zone's time to type a new value, all zones update instantly
 - Day rollover badges — see when a time lands on Yesterday, Today, or Tomorrow
-- Add, remove, rename, and reorder time zones
-- City name search (75+ cities)
-- Launch at Login support
+- A Chronobar window, like Apple's Clock app: open it from "Open Chronobar" in the panel to see every place at a glance, with its country, the local time large, Yesterday / Today / Tomorrow, the UTC offset, the difference from your base location and whether daylight saving is on
+- Add, remove, rename, reorder and set the base location in that window, with the keyboard alone if you like
+- Search 190+ cities by city or country (each with its country and coordinates), or type any IANA time zone name
+- Launch at Login support (in Settings)
 - Persists your zones across restarts
 - Light on resources: idles at about 0.1% CPU and 14 MB with the panel closed (measured with `scripts/measure.sh` on 6 Dec 2026)
 
@@ -94,7 +95,8 @@ Run these from the repository root. They work with only the Command Line Tools i
 - [x] Inline time editing per zone
 - [x] Day rollover badges (Yesterday / Today / Tomorrow)
 - [x] Add / remove / rename / reorder zones
-- [x] City name search (75+ cities)
+- [x] City search by city or country (190+ cities), or any IANA zone name
+- [x] Chronobar window: all places at a glance, managed with mouse or keyboard
 - [x] Launch at Login
 - [x] App icon
 - [ ] Working hours shading (9am–6pm highlight)
