@@ -188,6 +188,7 @@ struct WorldClockWindowView: View {
 
     /// The offer while it still stands: only while the list is as the remove left it (any other change to it,
     /// undo included, ends the offer) and no name is being edited (the name's typing is on the same undo stack).
+    /// A rename that is cancelled changes nothing, so the offer shows again.
     /// Worked out at each redraw from what is on screen, so it needs no timer and no observer.
     static func visibleUndoOffer(_ offer: UndoOffer?, zones: [SavedTimeZone], renamingID: UUID?) -> UndoOffer? {
         guard let offer, renamingID == nil, zones == offer.listAfterRemove else { return nil }
@@ -295,11 +296,17 @@ struct WorldClockWindowView: View {
         return appState.canMove(from: move.source, to: move.destination)
     }
 
-    /// Starting a rename ends any Undo offer: the name's typing goes on the same undo stack, above the remove.
     private func startRenaming(_ zone: SavedTimeZone) {
         guard canEdit(zone) else { return }
-        renamingID = zone.id
-        undoOffer = nil
+        (renamingID, undoOffer) = Self.startRename(zone.id, undoOffer: undoOffer)
+    }
+
+    /// What starting a rename leaves: the name being edited, and the Undo offer as it was (CB-22). The offer
+    /// needs no clearing here: it is hidden while a name is edited and ends if the rename changes the list
+    /// (`visibleUndoOffer`), and the button undoes only its own remove, never the name's typing above it
+    /// (`canUndo`). So a rename that is cancelled brings the offer back.
+    static func startRename(_ id: UUID, undoOffer: UndoOffer?) -> (renamingID: UUID?, undoOffer: UndoOffer?) {
+        (id, undoOffer)
     }
 
     /// An icon button for the bar. Its hit area is 40 by 32, larger than its 16-point symbol.

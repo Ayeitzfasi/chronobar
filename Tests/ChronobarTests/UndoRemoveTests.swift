@@ -225,6 +225,24 @@ struct UndoRemoveTests {
         #expect(WorldClockWindowView.visibleUndoOffer(offer, zones: f.state.savedZones, renamingID: nil) == nil)
     }
 
+    @Test("a rename that is cancelled leaves the Undo offer: hidden while the name is edited, back after")
+    func cancelledRenameKeepsUndoOffer() {
+        let f = Fixture(zones: Self.places)
+        let london = f.state.savedZones[2]
+        f.remove("London")
+        let offer = WorldClockWindowView.UndoOffer(zone: london, listAfterRemove: f.state.savedZones, actionName: "Remove London")
+        let hyderabad = f.state.savedZones[1].id
+
+        let renaming = WorldClockWindowView.startRename(hyderabad, undoOffer: offer)
+        #expect(renaming.renamingID == hyderabad)
+        #expect(WorldClockWindowView.visibleUndoOffer(renaming.undoOffer, zones: f.state.savedZones,
+                                                      renamingID: renaming.renamingID) == nil)
+
+        // Cancelled: nothing was renamed, so the list is as the remove left it and the offer is back.
+        #expect(WorldClockWindowView.visibleUndoOffer(renaming.undoOffer, zones: f.state.savedZones, renamingID: nil) == offer)
+        #expect(WorldClockWindowView.canUndo(offer, with: f.undo))
+    }
+
     @Test("undoing ends the Undo control's offer; redoing brings it back with the remove")
     func undoOfferAfterUndoAndRedo() {
         let f = Fixture(zones: Self.places)
