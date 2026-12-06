@@ -45,6 +45,16 @@ struct SavedTimeZone: Identifiable, Codable, Equatable {
         identifier == other.identifier && label == other.label
     }
 
+    /// The pair when both are on the globe (latitude -90...90, longitude -180...180), else nil. NaN and
+    /// ±infinity are in neither range, so they are refused too. The one check for coordinates that did not
+    /// come from the city list: a managed profile's (`ManagedSettings`) and a saved one's before it reaches
+    /// Adhan (`PrayerTimesService`), which can crash on one far out of range.
+    static func onGlobe(latitude: Double?, longitude: Double?) -> (latitude: Double, longitude: Double)? {
+        guard let latitude, let longitude,
+              (-90...90).contains(latitude), (-180...180).contains(longitude) else { return nil }
+        return (latitude, longitude)
+    }
+
     /// The name a bare IANA zone is given when no label is: "America/New_York" becomes "New York".
     static func defaultLabel(for identifier: String) -> String {
         identifier.components(separatedBy: "/").last?.replacingOccurrences(of: "_", with: " ") ?? identifier

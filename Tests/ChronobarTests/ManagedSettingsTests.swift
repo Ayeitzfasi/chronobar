@@ -170,6 +170,38 @@ struct ManagedSettingsTests {
         #expect(locations[2].latitude == 35 && locations[2].longitude == 139.69, "integers and reals still count")
     }
 
+    /// Profile locations whose coordinates are not finite or not on the globe, as a profile can carry them
+    /// (`<real>nan</real>`, `<real>inf</real>`, `<real>500</real>`), and one good pair to show the rest still count.
+    static let offGlobeProfile: [String: Any] = [ManagedSettings.locationsKey: [
+        ["label": "NaN", "identifier": "Asia/Dubai", "latitude": Double.nan, "longitude": 55.27],
+        ["label": "Plus infinity", "identifier": "Asia/Tokyo", "latitude": 35.68, "longitude": Double.infinity],
+        ["label": "Minus infinity", "identifier": "Europe/Paris", "latitude": -Double.infinity, "longitude": 2.35],
+        ["label": "Latitude 500", "identifier": "Europe/Berlin", "latitude": 500.0, "longitude": 13.4],
+        ["label": "Good", "identifier": "Europe/London", "latitude": 51.5074, "longitude": -0.1278],
+    ]]
+
+    @Test("profile coordinates that are NaN, infinite or off the globe are dropped; the location stays")
+    func offGlobeCoordinatesDropped() {
+        let locations = ManagedSettings(Self.offGlobeProfile).locations ?? []
+        #expect(locations.map(\.label) == ["NaN", "Plus infinity", "Minus infinity", "Latitude 500", "Good"])
+        #expect(locations.prefix(4).allSatisfy { $0.latitude == nil && $0.longitude == nil })
+        #expect(locations[4].latitude == 51.5074 && locations[4].longitude == -0.1278)
+    }
+
+    @Test("with such a profile installed, the person's changes to the zone list are still saved")
+    func offGlobeProfileStillSaves() throws {
+        let (state, store) = Self.state(personal: try Self.personal(zones: Self.ownZones), managed: Self.offGlobeProfile)
+        state.addZone(identifier: "America/Toronto", label: "Toronto")
+        state.updateLabel(try #require(state.orderedZones.first { $0.label == "Sydney" }), label: "Harbour")
+
+        let saved = PersistenceService(store: store).loadZones().sorted { $0.sortOrder < $1.sortOrder }
+        #expect(saved.map(\.label) == ["NaN", "Plus infinity", "Minus infinity", "Latitude 500", "Good",
+                                       "Tokyo", "Dubai", "Harbour", "Toronto"])
+        #expect(saved.prefix(4).allSatisfy { $0.latitude == nil && $0.isManaged })
+        #expect(TestSupport.makeState(store: store).orderedZones.map(\.label) == saved.map(\.label),
+                "a restart reads the same list back")
+    }
+
     @Test("with no base marked, the base stays the location the person had first")
     func implicitBaseKept() {
         let unmarked = Self.ownZones.map { zone -> SavedTimeZone in

@@ -159,7 +159,9 @@ extension ManagedSettings {
 
     /// The profile's locations that the app can show, without repeats. An entry needs an identifier this Mac
     /// knows; a missing label is made from the identifier, as for a typed zone. Coordinates count only as a
-    /// pair of numbers; `PrayerTimesService` still checks that they are on the globe.
+    /// pair of numbers on the globe (`SavedTimeZone.onGlobe`). Anything else, such as a `<real>nan</real>`
+    /// or a latitude of 500, leaves the location with none, so it falls back to the city list; a non-finite
+    /// number would also make every later save of the zone list fail.
     private static func locations(from entries: [[String: Any]]) -> [SavedTimeZone] {
         var result: [SavedTimeZone] = []
         for entry in entries {
@@ -167,12 +169,11 @@ extension ManagedSettings {
                   TimeZone(identifier: identifier) != nil else { continue }
             let given = (entry["label"] as? String)?.trimmingCharacters(in: .whitespaces) ?? ""
             let label = given.isEmpty ? SavedTimeZone.defaultLabel(for: identifier) : given
-            let latitude = number(entry["latitude"])
-            let longitude = number(entry["longitude"])
-            let hasPair = latitude != nil && longitude != nil
+            let position = SavedTimeZone.onGlobe(latitude: number(entry["latitude"]),
+                                                 longitude: number(entry["longitude"]))
             let location = SavedTimeZone(label: label, identifier: identifier, sortOrder: result.count,
                                          country: entry["country"] as? String,
-                                         latitude: hasPair ? latitude : nil, longitude: hasPair ? longitude : nil,
+                                         latitude: position?.latitude, longitude: position?.longitude,
                                          isManaged: true)
             if !result.contains(where: { $0.isSamePlace(as: location) }) { result.append(location) }
         }
