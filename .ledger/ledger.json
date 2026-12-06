@@ -1,0 +1,31 @@
+{
+  "project": "Chronobar",
+  "prefix": "CHRONOBAR",
+  "slug": "chronobar",
+  "tier": "full",
+  "session": 0,
+  "statusVocab": ["Live", "Current", "Planned"],
+  "digest": { "defaultWindow": "last 7 days" },
+  "notify": {
+    "slack": {
+      "enabled": false,
+      "webhookEnvVar": "LEDGER_SLACK_WEBHOOK",
+      "events": ["digest"],
+      "channel": ""
+    },
+    "google-chat": {
+      "enabled": false,
+      "webhookEnvVar": "LEDGER_GOOGLE_CHAT_WEBHOOK",
+      "events": ["digest"],
+      "space": ""
+    }
+  },
+  "autonomy": {
+    "usageGuard": {
+      "enabled": true,
+      "threshold": 0.95,
+      "check": "npx -y ccusage@20.1.2 blocks --active --json"
+    }
+  },
+  "mirror": { "adapter": "none" }
+}
