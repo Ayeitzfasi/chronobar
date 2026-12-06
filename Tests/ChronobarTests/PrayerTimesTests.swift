@@ -196,6 +196,39 @@ struct PrayerTimesTests {
         }
     }
 
+    @Test("saved coordinates off the globe, NaN or infinite are ignored: the city list's are used, else none")
+    func outOfRangeCoordinatesAreIgnored() throws {
+        let zone = try #require(TimeZone(identifier: "Europe/London"))
+        let listed = try #require(CityTimeZoneMap.city(for: Self.london))
+        let bad: [(Double, Double)] = [(200, -0.13), (51.51, -400), (.nan, -0.13), (51.51, .infinity),
+                                       (-.infinity, -0.13), (.greatestFiniteMagnitude, -0.13)]
+        for (latitude, longitude) in bad {
+            // A place on the city list falls back to the list's coordinates.
+            let london = Self.place("London", "Europe/London", latitude, longitude)
+            let fallback = try #require(PrayerTimesService.coordinates(of: london, in: zone), "\(latitude), \(longitude)")
+            #expect(fallback.latitude == listed.latitude && fallback.longitude == listed.longitude)
+            #expect(Self.todaysTimes(london, at: TestSupport.fixedDate).count == 6)
+
+            // A place not on the list has none, and the layer asks for a city instead of crashing.
+            let nowhere = Self.place("Nowhere", "Asia/Kamchatka", latitude, longitude)
+            let kamchatka = try #require(TimeZone(identifier: "Asia/Kamchatka"))
+            #expect(PrayerTimesService.coordinates(of: nowhere, in: kamchatka) == nil, "\(latitude), \(longitude)")
+            #expect(PrayerTimesCache().outlook(for: nowhere, at: TestSupport.fixedDate, settings: Self.on) == .needsCity)
+        }
+    }
+
+    @Test("valid saved coordinates, the edges of the globe included, are used as saved")
+    func validCoordinatesAreUsed() throws {
+        let zone = try #require(TimeZone(identifier: "Europe/London"))
+        let own = try #require(PrayerTimesService.coordinates(of: Self.place("London", "Europe/London", 51.6, -0.2), in: zone))
+        #expect(own.latitude == 51.6 && own.longitude == -0.2)
+        for (latitude, longitude) in [(90.0, 180.0), (-90.0, -180.0)] {
+            let edge = Self.place("Nowhere", "Europe/London", latitude, longitude)
+            let coordinates = try #require(PrayerTimesService.coordinates(of: edge, in: zone))
+            #expect(coordinates.latitude == latitude && coordinates.longitude == longitude)
+        }
+    }
+
     // MARK: - Settings
 
     @Test("defaults: prayer times off, Muslim World League, Standard Asr")

@@ -25,8 +25,12 @@ enum PrayerTimesService {
     /// Where a saved location is, for Adhan: its own coordinates when it was added from the city list, or
     /// those of the list's city with the same name and zone (the default places and 1.0's saves carry none).
     /// Nil for a bare time zone. The zone goes in too, so Adhan's day is the location's own day.
+    /// Saved coordinates count only when they are on the globe (latitude -90...90, longitude -180...180,
+    /// which also rules out NaN and infinity): a damaged or managed value must not reach Adhan, which can
+    /// crash on one far out of range. Such a place is treated as having none.
     static func coordinates(of location: SavedTimeZone, in zone: TimeZone) -> Coordinates? {
-        if let latitude = location.latitude, let longitude = location.longitude {
+        if let latitude = location.latitude, let longitude = location.longitude,
+           (-90...90).contains(latitude), (-180...180).contains(longitude) {
             return Coordinates(latitude: latitude, longitude: longitude, timeZone: zone)
         }
         guard let city = CityTimeZoneMap.city(for: location) else { return nil }
