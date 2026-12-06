@@ -33,7 +33,7 @@ Chronobar stores only settings, in its sandbox container at `~/Library/Container
 | --- | --- | --- |
 | Your locations | `chronobar.savedZones` | Each place's name, time zone, order, whether it is the base, and, for a city from the list, its country and coordinates. While an organisation's profile is installed, its locations are saved here too, with the profile's country and coordinates and the flags `isManaged`, `replacesOwnLocation` and `isPersonalBase`, so their ids and the base choice survive a restart. At the first launch after the profile is removed they are dropped, except one that took the place of your own copy of the same location (`replacesOwnLocation`): that one is given back to you and stays in your list, keeping the profile's country and coordinates. |
 | Prayer times on or off | `chronobar.prayer.enabled` | True or false. |
-| Prayer calculation method | `chronobar.prayer.methodChoice` | `automatic` (each place's country picks the method) or one method, for example `ummAlQura`. Chronobar 2.0.0 before this key saved the method as `chronobar.prayer.method`; that key is still read, only while the new one has never been saved, and is never written. |
+| Prayer calculation method | `chronobar.prayer.methodChoice` | `automatic` (each place's country picks the method) or one method, for example `ummAlQura`. Chronobar 2.0.0 before this key saved the method as `chronobar.prayer.method`; that key is read only while the new one has never been saved, is never written, and is removed the first time the new one is saved. |
 | Asr method | `chronobar.prayer.asr` | `standard` or `hanafi`. |
 | Launch at Login | (macOS's login items) | Managed by macOS, not by Chronobar's settings. |
 
@@ -62,7 +62,7 @@ An organisation can preset Chronobar's locations, base location and prayer setti
 
 ## The Xcode project
 
-Released builds are made with `scripts/build-app.sh`, which signs the app with `scripts/Chronobar.entitlements` (the App Sandbox and nothing else). The Xcode project kept in the repo still carries settings from Chronobar 1.0 that would ask for calendar, location and user-selected-file access if someone built it with Xcode. Chronobar's code uses none of them, and they are not used for releases. Removing them is tracked as open item CB-16.
+Released builds are made with `scripts/build-app.sh`, which signs the app with `scripts/Chronobar.entitlements` (the App Sandbox and nothing else). The Xcode project kept in the repo no longer asks for calendar, location or user-selected-file access: the settings Chronobar 1.0 left there were turned off or removed (open item CB-16). An Xcode build has not been checked yet, because the Mac this was done on has no Xcode; `codesign -d --entitlements -` on such a build shows what it asks for.
 
 ## Questions
 
