@@ -2,9 +2,9 @@
 
 **Type:** outcome · **Date:** 2026-12-06 · **Brief:** [`BRIEF-session-07-undo-remove.md`](./BRIEF-session-07-undo-remove.md)
 
-**Disposition:** **DONE**, with the gaps below. A removed location can come back with ⌘Z or the window's Undo control, and ⇧⌘Z removes it again. It is tested, checked live in a renamed copy of the app, and documented. The pull request is open and nothing is merged, so CB-10 is "resolved once the PR merges". PR #9 merged at `1f3ce27`, so session 06's node is now Current and CB-11, CB-13, CB-14, CB-16, CB-17, CB-18 and CB-19 are merged.
+**Disposition:** **DONE**, with the gaps below. A removed location can come back with ⌘Z or the window's Undo control, and ⇧⌘Z removes it again. It is tested, checked live in a renamed copy of the app, and documented. The pull request (#10) is open and nothing is merged, so CB-10 is "resolved once PR #10 merges". PR #9 merged at `1f3ce27`, so session 06's node is now Current and CB-11, CB-13, CB-14, CB-16, CB-17, CB-18 and CB-19 are merged.
 
-**PR:** pending — "feat(window): undo a removed location"
+**PR:** #10 — "feat(window): undo a removed location"
 **Effort:** not measured. This worker cannot see token totals or active time (it has no `/cost` or status line). The session's commits run from `49b9696` (21:34) to this close-out on 6 December 2026.
 
 ## What was built — the arc
@@ -27,7 +27,7 @@
 - **Reuse review (zeroe-agentic):** first BLOCKED with 1 finding: a copied saved-list reader in the new tests. Fixed with `TestSupport.savedZones(in:)`, then PASS. One note was kept: `restoreZones` numbers `sortOrder` itself instead of calling `reindexZones`, because it already knows every position and sets them in one pass.
 - **build-check:** "No checks declared; /build-check ran nothing" (the repo declares no gstack check). `scripts/test.sh` is the check, below.
 - **Security review (zeroe-agentic checklist):** PASS, 0 blocking, 3 notes. No secrets, no new input path, nothing logged, no dependency.
-- **gstack `/review`:** no blocking findings. The specialists found 4 issues, red-team 3 and the adversarial pass 8, all informational. Fixed: the Undo button now undoes only its own remove (it could have undone whatever was on top of the stack); focus returns to the list after Undo; the VoiceOver announcement; a tautological test assertion; tests for more than one location. Left open (see gaps): a stale redo name after a rename, an undo that does nothing gives no message, and an empty list with an added place then undo. Codex passes were skipped (`CODEX_MODE` disabled).
+- **gstack `/review`:** no blocking findings. The specialists found 4 issues, red-team 3 and the adversarial pass 8, all informational. Fixed: the Undo button now undoes only its own remove (it could have undone whatever was on top of the stack); focus returns to the list after Undo; the VoiceOver announcement; a tautological test assertion; tests for more than one location. Left open (see gaps and the PR): a stale redo name after a rename; an undo that does nothing gives no message; and after removing the last location and adding a place, undo makes the restored one the base again, because adding never marks a base. Codex passes were skipped (`CODEX_MODE` disabled).
 - **`/qa`:** not run. gstack's `/qa` tests web pages and cannot drive a native macOS app, so the QA evidence is the tests, the screenshots and the live check below.
 
 ## Evidence
@@ -40,7 +40,7 @@
 
 ## Known gaps / still open
 - **⌘Z does not select the location it brings back**; the Undo button does.
-- **After a remove, a rename or a base change, then undo,** the redo item can keep the old name until the next remove. This is cosmetic.
+- **Renaming a location after undoing its remove** leaves the redo item with the old name ("Redo Remove <old name>") until the next remove. This is cosmetic; the redo still removes the right location.
 - **An undo that finds the same place already back** leaves the list as it is and gives no message.
 - **An Xcode build was not checked** (Command Line Tools only).
 - **Left for the coordinator:** the test copy's container `~/Library/Containers/com.chronobar.app.undo-check` and the scratch folders, since this worker deletes nothing.
