@@ -19,7 +19,7 @@
   7. `rm ~/chronobar-preferences-backup.plist`, because the backup holds the tester's places and prayer settings.
 - `fa6c5c0`, `docs/privacy.md`. The kept-copies row now says "Chronobar itself never sends them anywhere" and points to the clipboard note below the table. The panel's Copy button (`QuickActionsView.copyAllTimes`) also writes to `NSPasteboard.general`, so the clipboard sentence now names both buttons: the panel's **Copy**, which copies each place's name, time and day, and the notice's **Copy to Clipboard**, which copies the kept data. It keeps the Universal Clipboard line. Copy to Clipboard stays a normal clipboard write.
 - `94c7c6f`, `Tests/ChronobarTests/SnapshotTests.swift`. The comment "A later launch with a different save that could not be read either: two copies." moves from the end of line 186 to a line of its own. No code changed.
-- The close (this commit): this close-out, the scoreboard (session 14 now Current from git: PR #17, merge commit `5c199a6`) and the sync map.
+- The close (this commit): this close-out, the scoreboard (session 14 now Current from git: PR #17, merge commit `5c199a6`) and `.ledger/ledger.json`.
 
 ## Decisions & assumptions
 - **`chronobar.savedZones.unreadable.latest` is in step 6 too, but only in its one case.** The spec named `.unreadable` and `.unreadable.dismissed`. If the tester's backup already held a different `.unreadable`, the broken save goes under `.latest`. The import puts `.unreadable` back but leaves the new `.latest`. So step 6 deletes `.latest` only when the backup had `.unreadable` but not `.latest`. This is a small addition, made so the steps leave nothing behind in that case too.
@@ -45,3 +45,18 @@
 
 ## What's next
 The coordinator reviews the pull request, checks the checks run, and merges it.
+
+## Fix round (after the coordinator's review of `874ba3e`)
+The independent review blocked on one finding. The coordinator's decision 32 also asked for seven notes to be fixed in the same round.
+1. **Blocking: the scoreboard's session 15 row** began with session 14's node text, left over from an edit that replaced only the end of the old row. Its Node cell now starts at "Session 15's tidy from PR #17's review". Session 14's row in the merged table already points to it.
+2. **CB-9 now has nine steps, and the restore is proven before the backup is deleted.** The new step 8 runs `defaults read` on the container's `chronobar.savedZones`, which must match the backup's value and must not be `broken`. If it does not, the tester stops and keeps the backup.
+3. **Step 3 reads the one key,** `defaults read ~/chronobar-preferences-backup chronobar.savedZones`, which fails if the key is missing.
+4. **Two more testers are covered.**
+   - A tester with no saved list adds one place, then starts again at the backup step.
+   - The new step 4 reads the three `chronobar.savedZones.unreadable*` keys from the backup. If `.unreadable` is `broken`, or `.dismissed` exists, the tester deletes it before the `write`, so the notice can appear. The import puts those keys back afterwards, and step 7 skips keys the backup held.
+5. **Session 14's checks happen in step 5,** while the notice is on screen, with Dismiss last.
+6. **Steps 2 and 6 (the container-path `export` and `import`) are marked unverified** until a person has run them once on a Mac with the app.
+7. **The work queue's "Last reconciled" line** names session 15.
+8. **This close-out** names `.ledger/ledger.json` where it said "the sync map".
+
+The arc above describes the first round's seven steps. It is kept as written, and this section supersedes it.
