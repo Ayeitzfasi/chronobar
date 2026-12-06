@@ -4,6 +4,8 @@ A native macOS menu bar app for comparing time zones and converting meeting time
 
 ![macOS 13.5+](https://img.shields.io/badge/macOS-13.5%2B-blue) ![Swift](https://img.shields.io/badge/Swift-5.9-orange)
 
+**Version 2.0.0.** This README describes Chronobar 2.0.0 as built from `main`. The newest published release is still 1.0.0 (14 April 2026), which has the menu bar panel only; 2.0.0 is published once the [release checklist](docs/release-checklist.md) has been run.
+
 ## Where are we? (project tracking)
 
 This project runs on the **Project Ledger** discipline:
@@ -27,9 +29,11 @@ files in this repo are the whole ledger.
 
 ## Install
 
-### Option A — One-line Terminal install (recommended)
+> **Temporary: the `xattr` step.** Chronobar's releases are not yet signed with an Apple Developer ID or notarised by Apple, so macOS's Gatekeeper refuses to open a downloaded copy until its quarantine flag is cleared. Both options below clear it with `xattr -cr`. This step is only needed **until notarised releases exist**; once a release is signed and notarised ([release checklist](docs/release-checklist.md)), it opens normally and this step will be removed from this README.
 
-Paste this into Terminal. It downloads, installs, and bypasses Gatekeeper automatically:
+### Option A — One-line Terminal install
+
+Paste this into Terminal. It downloads, installs, and clears the quarantine flag (the temporary `xattr` step above):
 
 ```bash
 curl -L https://github.com/Ayeitzfasi/chronobar/releases/latest/download/Chronobar.dmg -o /tmp/Chronobar.dmg && hdiutil attach /tmp/Chronobar.dmg -mountpoint /tmp/ChronobarMount -quiet && cp -r "/tmp/ChronobarMount/Chronobar.app" /Applications/ && xattr -cr /Applications/Chronobar.app && hdiutil detach /tmp/ChronobarMount -quiet && rm /tmp/Chronobar.dmg && echo "Chronobar installed. Launch it from /Applications or Spotlight."
@@ -43,13 +47,17 @@ Then open Chronobar from Spotlight (`Cmd+Space` → type Chronobar) or `/Applica
 
 1. Download **Chronobar.dmg** from the [latest release](https://github.com/Ayeitzfasi/chronobar/releases/latest)
 2. Open the DMG → drag **Chronobar.app** to `/Applications`
-3. Remove the quarantine flag in Terminal:
+3. Remove the quarantine flag in Terminal (temporary, until notarised releases exist):
    ```bash
    xattr -cr /Applications/Chronobar.app
    ```
 4. Open Chronobar normally
 
-> **Why the xattr step?** macOS flags apps downloaded from the internet as quarantined. Since Chronobar is distributed internally (not via the App Store), you need to clear this flag once. The `xattr -cr` command is the standard way to do this — it does not modify the app itself.
+> **Why the xattr step?** macOS marks apps downloaded from the internet as quarantined, and Gatekeeper opens a quarantined app only if Apple has notarised it. Chronobar's releases are not notarised yet, so the flag has to be cleared once. `xattr -cr` removes only that flag; it does not change the app. Notarising needs a paid Apple Developer Program membership, which is planned but not done.
+
+### Updates
+
+Chronobar does not update itself, because it makes no network connections. To see whether there is a newer version, open the menu bar panel and click **Check for Updates…**: it opens the [releases page](https://github.com/Ayeitzfasi/chronobar/releases/latest) in your browser, and the panel shows the version you are running. Install a newer one the same way as above.
 
 ---
 
@@ -66,12 +74,15 @@ Then open Chronobar from Spotlight (`Cmd+Space` → type Chronobar) or `/Applica
 - Search 190+ cities by city or country (each with its country and coordinates), or type any IANA time zone name
 - Launch at Login support (in Settings)
 - Persists your zones across restarts
-- Light on resources: idles at about 0.1% CPU and 14 MB with the panel closed (measured with `scripts/measure.sh` on 6 Dec 2026)
+- Ready for companies: an IT team can preset locations, the base location and the prayer settings with a configuration profile, and they show locked. See [Managed settings](#managed-settings-for-it)
+- Private: no network connections, no analytics, no location services. See [Privacy](#privacy)
+- Light on resources: version 2.0.0 (built from `main`, not the 1.0.0 release) idles at about 0.1% CPU and 14 MB with the panel closed (measured with `scripts/measure.sh` on 6 Dec 2026)
 
 ## Prayer times
 
 Turn on **Show prayer times** in Settings (the gear in the panel). It is off by default.
 
+- **Next prayer:** only the five prayers count. Sunrise is shown with the day's times but is never the next prayer: before sunrise, the countdown is to Dhuhr.
 - **Calculation:** on your Mac, with no network, by the [Adhan](https://github.com/batoulapps/adhan-swift) Swift library (MIT licence, Copyright (c) 2016 Batoul Apps). Its code and licence are copied into this repo, unchanged, under `Chronobar/Vendor/Adhan/`; `VENDOR.md` there names the commit.
 - **Calculation methods:** Muslim World League (the default), Umm al-Qura, Egyptian, Karachi, North America (ISNA), Dubai, Qatar, Kuwait, Singapore, Turkey, Tehran and Moonsighting Committee. One method applies to every place.
 - **Asr:** Standard (Shafi, Maliki, Hanbali) or Hanafi.
@@ -83,7 +94,38 @@ Turn on **Show prayer times** in Settings (the gear in the panel). It is off by 
 
 Dubai · Hyderabad · London · Toronto
 
-Change these any time via the gear icon → Manage Time Zones.
+Change these any time in the Chronobar window: click **Open Chronobar** in the menu bar panel, then add, rename, reorder or remove places, or set the base. (An organisation's profile can preset the locations instead; see below.)
+
+## Managed settings (for IT)
+
+An IT team can roll Chronobar out to staff and preset it with a configuration profile for the preference domain **`com.chronobar.app`**, delivered by your device management (MDM) system. A sample profile is in [`docs/managed-settings.mobileconfig`](docs/managed-settings.mobileconfig): it presets four locations, London as the base, and the prayer layer. Replace its placeholder UUIDs and "Example Co" with your own before you use it.
+
+| Key | Type | What it sets |
+| --- | --- | --- |
+| `ManagedLocations` | Array of dictionaries | The organisation's locations, in order. Each has `label` (the name shown) and `identifier` (an IANA time zone such as `Europe/London`), and optionally `country` (text), `latitude` and `longitude` (numbers, both or neither). Without coordinates, a city in Chronobar's list with the same label and time zone gives them. |
+| `BaseLocation` | String | The base location: a location's `label`, or failing that its `identifier`. |
+| `PrayerLayerEnabled` | Boolean | Whether prayer times show. |
+| `PrayerMethod` | String | The calculation method: `muslimWorldLeague`, `ummAlQura`, `egyptian`, `karachi`, `northAmerica`, `dubai`, `qatar`, `kuwait`, `singapore`, `turkey`, `tehran` or `moonsightingCommittee`. |
+| `AsrMethod` | String | `standard` or `hanafi`. |
+
+How Chronobar uses them:
+
+- **Managed values win over the person's, and are locked.** A managed setting shows a lock and cannot be changed in the app. A key you leave out stays the person's choice.
+- **Locations:** the organisation's locations come first, each with a lock; they cannot be renamed, moved or removed. People can still add their own places below them.
+- **Base:** when `BaseLocation` names one of the locations, it is the base and is locked. Otherwise people choose their own base, which may be one of the organisation's locations.
+- **Prayer settings:** a managed setting is shown locked in Settings. The person's own choice is kept separately and comes back if the profile is removed.
+- **Only a profile locks a setting.** Chronobar reads each key only when macOS reports it as set by an administrator (`UserDefaults.objectIsForced(forKey:)`); a value written by hand with `defaults write` is ignored.
+- **Mistakes are ignored, not enforced:** an unknown time zone, a method name not in the list, or a value of the wrong type is left out, so it locks nothing.
+- **Chronobar reads the profile when it starts.** After installing or changing a profile, quit and reopen Chronobar.
+- **The prayer keys are sensitive.** Presetting them for some staff says something about their religion. Read [Privacy](docs/privacy.md#sensitive-settings-prayer-times) before you use them.
+
+## Privacy
+
+Chronobar makes **no network connections**: it is sandboxed with no network entitlement, which you can check with `codesign -d --entitlements - /Applications/Chronobar.app`. It collects **no analytics**, uses **no location services** (you pick cities by name), and stores only your settings, on your Mac, in its sandbox container. **Check for Updates…** opens the releases page in your browser; the app itself connects to nothing. The prayer settings are treated as sensitive. Details: [`docs/privacy.md`](docs/privacy.md).
+
+## Accessibility
+
+Every button, toggle, picker and text field has a VoiceOver label, each location card is read as one sentence, and the Chronobar window works by keyboard alone (Tab, Return to rename, Delete to remove, the arrow keys, ⌥⌘↑/↓ to reorder, ⌘N to add).
 
 ## Requirements
 
@@ -103,16 +145,19 @@ Run these from the repository root. They work with only the Command Line Tools i
 
 ## Roadmap
 
-- [x] Menu bar panel with live timezone rows
-- [x] Interactive time scrubber
-- [x] Inline time editing per zone
-- [x] Day rollover badges (Yesterday / Today / Tomorrow)
-- [x] Add / remove / rename / reorder zones
-- [x] City search by city or country (190+ cities), or any IANA zone name
-- [x] Chronobar window: all places at a glance, managed with mouse or keyboard
-- [x] Launch at Login
-- [x] App icon
-- [ ] Working hours shading (9am–6pm highlight)
-- [ ] Best overlap indicator
-- [ ] Copy formatted time string
-- [ ] EventKit calendar integration
+The plan for 2.0 is the [PRD](docs/2026-12-06-prd-chronobar-2.md); the honest, node-by-node state is the [scoreboard](docs/CHRONOBAR_BUILD_STATUS.md). Ticked items are built on `main`; they reach people when 2.0.0 is released.
+
+Chronobar 1.0 (released):
+- [x] Menu bar panel with live time zone rows, time scrubber, inline time editing, day badges, zone management, Launch at Login
+
+Chronobar 2.0.0 (built, not yet released):
+- [x] Build, test and screenshot from the command line
+- [x] Light on resources
+- [x] Chronobar window: all places at a glance, 190+ cities, managed with mouse or keyboard
+- [x] Daylight-saving view and Coming changes
+- [x] Prayer times layer
+- [x] Ready for companies: managed settings, privacy statement, release checklist, Check for Updates…
+- [ ] Signed with a Developer ID, notarised and published as a release (Fasi; see the [release checklist](docs/release-checklist.md))
+
+Next:
+- [ ] Prayer method defaults by each location's country (CB-15)

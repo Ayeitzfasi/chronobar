@@ -52,7 +52,7 @@ People who work across countries need to see the time where their colleagues and
 - A "Coming changes" section lists the next 12 months in date order:
   - each change at any saved location;
   - each period when the gap between the base location and another location changes.
-- Test: with London as the base and Toronto added, from 1 March 2027 the gap is 4 hours from 14 to 28 March 2027 and 5 hours otherwise.
+- Test: with London as the base and Toronto added, from 1 March 2027 the gap is 4 hours from 14 to 28 March 2027 and from 31 October 2027 01:00 UTC to 7 November 2027 06:00 UTC, and 5 hours otherwise.
 - Tests also cover:
   - a zone with no daylight saving (Asia/Dubai);
   - a southern-hemisphere zone (Australia/Sydney);
@@ -73,6 +73,7 @@ People who work across countries need to see the time where their colleagues and
 - **Privacy:** no network access (no network entitlement), no analytics, and nothing leaves the Mac. `docs/privacy.md` and the README say so.
 - **README:** covers install, build, test, managed settings and privacy. The `xattr` workaround stays only until the app is notarised, and says so.
 - **`docs/release-checklist.md`:** the steps Fasi takes to sign with a Developer ID, notarise and publish a release. These are person-only.
+- Check for Updates… opens the releases page in the browser; the app makes no network connection (Fasi, 6 Dec).
 - Version 2.0.0 everywhere.
 
 ### F7. Nothing that works today breaks
@@ -123,7 +124,7 @@ None. This is an internal Zeroe tool with no customer data. City names and coord
 - **Xcode is not installed** on the Zeroe MacBook Air. Builds and tests run with the Command Line Tools.
 
 ## 7. Open questions
-- Should the prayer method default by country, for example Umm al-Qura for Saudi cities? This does not change what gets built: one global setting now, per location later.
+- Should the prayer method default by country, for example Umm al-Qura for Saudi cities? Decided: the method defaults by the location's country unless the person picks one or IT sets PrayerMethod (Fasi, 6 Dec). Built in CB-15.
 - Is Chronobar for Zeroe staff only, or also for clients? This does not change what gets built in this pilot.
 
 ## Tasks, in order
