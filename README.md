@@ -62,10 +62,22 @@ Then open Chronobar from Spotlight (`Cmd+Space` → type Chronobar) or `/Applica
 - A Chronobar window, like Apple's Clock app: open it from "Open Chronobar" in the panel to see every place at a glance, with its country, the local time large, Yesterday / Today / Tomorrow, the UTC offset, the difference from your base location and whether daylight saving is on
 - Add, remove, rename, reorder and set the base location in that window, with the keyboard alone if you like
 - Daylight-saving view: each place says "DST on until", "DST starts" or "No daylight saving", a "Coming changes" list shows the next 12 months (every change, and every stretch when a gap to your base is not its usual size), and the panel marks a place whose clocks change within 7 days
+- Prayer times (off until you turn it on in Settings): each place shows today's Fajr, Sunrise, Dhuhr, Asr, Maghrib and Isha in its own time, with the next one marked and the time left ("Asr in 1 h 12 min"); the panel shows each place's next prayer. See [Prayer times](#prayer-times)
 - Search 190+ cities by city or country (each with its country and coordinates), or type any IANA time zone name
 - Launch at Login support (in Settings)
 - Persists your zones across restarts
 - Light on resources: idles at about 0.1% CPU and 14 MB with the panel closed (measured with `scripts/measure.sh` on 6 Dec 2026)
+
+## Prayer times
+
+Turn on **Show prayer times** in Settings (the gear in the panel). It is off by default.
+
+- **Calculation:** on your Mac, with no network, by the [Adhan](https://github.com/batoulapps/adhan-swift) Swift library (MIT licence, Copyright (c) 2016 Batoul Apps). Its code and licence are copied into this repo, unchanged, under `Chronobar/Vendor/Adhan/`; `VENDOR.md` there names the commit.
+- **Calculation methods:** Muslim World League (the default), Umm al-Qura, Egyptian, Karachi, North America (ISNA), Dubai, Qatar, Kuwait, Singapore, Turkey, Tehran and Moonsighting Committee. One method applies to every place.
+- **Asr:** Standard (Shafi, Maliki, Hanbali) or Hanafi.
+- **High latitudes:** each place uses Adhan's recommended rule for its latitude.
+- **Which places:** a place added from the city list has coordinates, and so do the default places. A bare time zone name has none and says "Add a city to see prayer times".
+- **Checked:** the tests compare the app's times with three of Adhan's own reference cases (Doha, Makkah, London), every day to the minute.
 
 ## Default time zones
 

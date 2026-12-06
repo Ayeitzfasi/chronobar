@@ -101,6 +101,47 @@ struct SnapshotTests {
         }
     }
 
+    /// 10:30 UTC on Monday 15 March 2027, the date the prayer times screenshots are taken at: afternoon in
+    /// Dubai and Makkah, late morning in London, early morning in Toronto, so each place has a different next prayer.
+    static let prayerDate = TestSupport.utc("2027-03-15T10:30:00Z")
+    static let prayerEveningDate = TestSupport.utc("2027-03-15T21:30:00Z")
+
+    /// Four places for the prayer times screenshots, from the city list with their coordinates. The list
+    /// calls Makkah "Mecca"; the screenshot names it Makkah, as the brief does.
+    static func prayerLocations() -> [SavedTimeZone] {
+        [("Dubai", "Dubai"), ("Mecca", "Makkah"), ("London", "London"), ("Toronto", "Toronto")].enumerated().map { index, names in
+            let city = CityTimeZoneMap.all.first { $0.label == names.0 }!
+            return SavedTimeZone(label: names.1, identifier: city.identifier, sortOrder: index, isBaseZone: index == 0,
+                                 country: city.country, latitude: city.latitude, longitude: city.longitude)
+        }
+    }
+
+    @Test("render the window, the panel and the settings with the prayer times layer on", .enabled(if: snapshotsEnabled))
+    func renderPrayerTimes() throws {
+        for scheme in [ColorScheme.light, .dark] {
+            let state = TestSupport.makeState(store: TestSupport.InMemoryStore(), now: Self.prayerDate)
+            state.savedZones = Self.prayerLocations()
+            state.prayerSettings.isEnabled = true
+
+            try write(MenuBarContentView().environmentObject(state), name: "menu-bar-panel-prayer", scheme: scheme)
+            // Tall enough for all four cards: with the layer on, each card is about 70 points taller.
+            try write(WorldClockWindowView().environmentObject(state).frame(width: 560, height: 860),
+                      name: "window-prayer", scheme: scheme)
+            // The window at its smallest width, where the six times are tightest.
+            try write(WorldClockWindowView().environmentObject(state).frame(width: 460, height: 860),
+                      name: "window-prayer-narrow", scheme: scheme)
+            try write(SettingsView().environmentObject(state), name: "settings-prayer", scheme: scheme)
+
+            // 21:30 UTC the same day: after midnight in Dubai and Makkah (their next is that day's Fajr), after
+            // Isha in London (its next is tomorrow's Fajr), and before Maghrib in Toronto.
+            let evening = TestSupport.makeState(store: TestSupport.InMemoryStore(), now: Self.prayerEveningDate)
+            evening.savedZones = Self.prayerLocations()
+            evening.prayerSettings.isEnabled = true
+            try write(WorldClockWindowView().environmentObject(evening).frame(width: 560, height: 860),
+                      name: "window-prayer-evening", scheme: scheme)
+        }
+    }
+
     @Test("render the Coming changes section, at a normal and at the smallest window width", .enabled(if: snapshotsEnabled))
     func renderComingChanges() throws {
         for scheme in [ColorScheme.light, .dark] {
