@@ -80,14 +80,16 @@ struct LocationRowView: View {
             Text(result.utcOffsetLabel)
             Text("·").accessibilityHidden(true)
             Text(isBase ? "Base time" : result.differenceFromBaseLabel)
-            if result.isDaylightSaving {
+            if let daylightSaving {
                 Text("·").accessibilityHidden(true)
                 HStack(spacing: 4) {
                     // The one semantic colour on a card: orange means daylight saving is on. The words say it too.
-                    Image(systemName: "sun.max.fill")
-                        .foregroundStyle(.orange)
-                        .accessibilityHidden(true)
-                    Text("Daylight saving")
+                    if daylightSaving.status.isOn {
+                        Image(systemName: "sun.max.fill")
+                            .foregroundStyle(.orange)
+                            .accessibilityHidden(true)
+                    }
+                    Text(daylightSaving.text)
                 }
             }
         }
@@ -123,12 +125,20 @@ struct LocationRowView: View {
         return (String(formatted[..<space]).trimmingCharacters(in: .whitespaces), String(period))
     }
 
+    /// Where the location stands with daylight saving, and the words for it, as of the time the card shows.
+    /// Nil for a zone name this Mac does not know.
+    private var daylightSaving: (status: DaylightSavingStatus, text: String, spoken: String)? {
+        guard let zone = TimeZone(identifier: result.zone.identifier) else { return nil }
+        let status = DaylightSavingService.status(for: zone, at: result.convertedDate)
+        return (status, DaylightSavingWording.statusLine(status, in: zone), DaylightSavingWording.spokenStatusLine(status, in: zone))
+    }
+
     private var spokenDescription: String {
         var parts = [result.zone.label + ", " + subtitle,
                      "\(result.formattedTime), \(result.dayLabel)",
                      result.utcOffsetLabel]
         parts.append(isBase ? "Base location" : result.spokenDifferenceFromBase)
-        if result.isDaylightSaving { parts.append("Daylight saving is on") }
+        if let daylightSaving { parts.append(daylightSaving.spoken) }
         return parts.joined(separator: ". ")
     }
 }

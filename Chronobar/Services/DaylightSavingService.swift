@@ -81,6 +81,14 @@ enum DaylightSavingService {
         TimeZone(identifier: identifier).map { status(for: $0, at: date) }
     }
 
+    /// Whether the clocks change within `days` days after `date`, for the marker in the menu bar panel.
+    /// A change exactly `days` days away counts; one in the past, or none coming, does not.
+    static func changesSoon(_ status: DaylightSavingStatus, from date: Date, withinDays days: Int = 7) -> Bool {
+        guard let change = status.nextChange else { return false }
+        let wait = change.timeIntervalSince(date)
+        return wait > 0 && wait <= Double(days) * 86_400
+    }
+
     // MARK: - Base and other zones
 
     /// The changes and the gap periods for `base` and `others` over the `months` after `start` (12 by default).

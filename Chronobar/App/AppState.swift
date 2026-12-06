@@ -33,6 +33,15 @@ class AppState: ObservableObject {
         TimeZoneService.convert(date: effectiveDate, zones: savedZones)
     }
 
+    /// The next 12 months of daylight-saving changes and shifting gaps for the saved locations, from the
+    /// time shown, measured from the base. Worked out when asked, from Foundation's time zone data.
+    var comingChanges: [ComingChange] {
+        guard let base = baseZone else { return [] }
+        let zones = orderedZones
+        let outlook = DaylightSavingService.outlook(base: base, others: zones, from: effectiveDate)
+        return DaylightSavingWording.comingChanges(outlook, base: base, others: zones, isLive: isUsingNow)
+    }
+
     /// `persistence` and `now` are injectable so tests and screenshots use their own store and a fixed date.
     init(persistence: PersistenceService = PersistenceService(), now: @escaping () -> Date = { Date() }) {
         self.persistence = persistence
