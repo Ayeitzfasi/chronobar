@@ -10,9 +10,16 @@ struct UnreadableSaveNoticeView: View {
     let notice: UnreadableSaveNotice
     let onDismiss: () -> Void
 
-    /// Set by a copy, so the button says it worked, in place. It stays until the notice goes: a second click
-    /// copies again and needs no other answer.
-    @State private var didCopy = false
+    /// Set by a copy, so the button's icon turns to a checkmark, in place. It stays until the notice goes: a
+    /// second click copies again and needs no other answer.
+    @State private var didCopy: Bool
+
+    /// `didCopy` is for screenshots; the notice opens with nothing copied.
+    init(notice: UnreadableSaveNotice, didCopy: Bool = false, onDismiss: @escaping () -> Void) {
+        self.notice = notice
+        self.onDismiss = onDismiss
+        _didCopy = State(initialValue: didCopy)
+    }
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 10) {
@@ -31,16 +38,11 @@ struct UnreadableSaveNoticeView: View {
                 .fixedSize(horizontal: false, vertical: true)
 
                 HStack(spacing: 8) {
-                    Button(action: copy) {
-                        Label(didCopy ? "Copied" : "Copy to Clipboard",
-                              systemImage: didCopy ? "checkmark" : "doc.on.doc")
-                    }
-                    .accessibilityLabel(notice.copySpokenLabel)
-                    .help(notice.isTwoCopies ? "Copy both copies of the old data as text" : "Copy the old data as text")
+                    CopyButton(notice: notice, didCopy: didCopy, action: copy)
 
                     Button("Dismiss", action: onDismiss)
                         .accessibilityLabel("Dismiss this notice")
-                        .help("Hide this notice. The old data stays kept.")
+                        .help(UnreadableSaveNotice.dismissHelp)
                 }
                 // The standard push button at its large size: about 28 points high on macOS 26 (measured from
                 // the screenshots), nearer the action bar's 32-point targets than the regular size's 24. The
@@ -55,9 +57,42 @@ struct UnreadableSaveNoticeView: View {
         .accessibilityLabel("Saved places notice")
     }
 
-    /// Puts the kept data on the pasteboard, as the panel's Copy button does, and says so in place and to
-    /// VoiceOver.
+    /// "Copy to Clipboard", the same size before and after a copy, so Dismiss never moves under the pointer. A
+    /// copy changes only the icon, to a checkmark; the words stay, so the button, its spoken name and what Voice
+    /// Control listens for never change.
+    struct CopyButton: View {
+        let notice: UnreadableSaveNotice
+        let didCopy: Bool
+        let action: () -> Void
+
+        var title: String { UnreadableSaveNotice.copyButtonTitle }
+        /// What VoiceOver reads and Voice Control answers to: the words on the button. The longer wording is the
+        /// tooltip, which VoiceOver reads as the hint.
+        var spokenName: String { title }
+
+        var body: some View {
+            Button(action: action) {
+                Label {
+                    Text(title)
+                } icon: {
+                    // Both symbols in one place, the unused one hidden, so the icon takes the larger of the two
+                    // in both states: the checkmark is narrower and shorter than the documents.
+                    ZStack {
+                        Image(systemName: "doc.on.doc").opacity(didCopy ? 0 : 1)
+                        Image(systemName: "checkmark").opacity(didCopy ? 1 : 0)
+                    }
+                }
+            }
+            .accessibilityLabel(spokenName)
+            // After a copy VoiceOver reads "Copied" as the button's value, as the checkmark shows it.
+            .accessibilityValue(didCopy ? "Copied" : "")
+            .help(notice.copyHelp)
+        }
+    }
+
+    /// Puts the kept data on the pasteboard and says so in place and to VoiceOver.
     private func copy() {
+        // The same two calls as the panel's Copy button; not shared, as a helper would wrap two system calls and save nothing.
         NSPasteboard.general.clearContents()
         NSPasteboard.general.setString(notice.clipboardText, forType: .string)
         didCopy = true

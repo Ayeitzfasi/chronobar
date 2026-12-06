@@ -1,4 +1,5 @@
-import Foundation
+import AppKit
+import SwiftUI
 import Testing
 @testable import Chronobar
 
@@ -51,16 +52,59 @@ struct UnreadableSaveNoticeTests {
         let store = TestSupport.InMemoryStore()
         let one = try #require(Saves.failedLaunch(store, saved: Saves.unreadable).state.unreadableSaveNotice)
         #expect(!one.isTwoCopies)
-        #expect(one.message.contains("The old data is kept on this Mac and was not changed."))
-        #expect(one.message.contains("started with the default places"))
-        #expect(one.copySpokenLabel == "Copy the old data to the clipboard")
+        #expect(one.message.hasPrefix("Chronobar started with the default places. The old data is kept"))
 
         let two = try #require(Saves.failedLaunch(store, saved: Saves.otherUnreadable).state.unreadableSaveNotice)
         #expect(two.copies == [Self.copy(.first, Saves.unreadable), Self.copy(.latest, Saves.otherUnreadable)])
         #expect(two.isTwoCopies)
-        #expect(two.message.contains("Two copies of the old data are kept on this Mac and were not changed."))
-        #expect(two.copySpokenLabel == "Copy both copies of the old data to the clipboard")
+        #expect(two.message.hasPrefix("Chronobar started with the default places. Two copies of the old data are kept"))
+    }
+
+    // MARK: - Its words
+
+    private static let oneCopy = UnreadableSaveNotice(copies: [copy(.first, AppStateTests.unreadable)])
+    private static let twoCopies = UnreadableSaveNotice(copies: [copy(.first, AppStateTests.unreadable),
+                                                                 copy(.latest, AppStateTests.otherUnreadable)])
+
+    @Test("the message says who the copied text is for, for one copy and for two")
+    func messages() {
         #expect(UnreadableSaveNotice.title == "Your saved places could not be read")
+        #expect(Self.oneCopy.message == "Chronobar started with the default places. The old data is kept on this Mac, unchanged. You can copy it as text to share with someone who can help recover your list. It cannot be loaded back as places.")
+        #expect(Self.twoCopies.message == "Chronobar started with the default places. Two copies of the old data are kept on this Mac, unchanged. You can copy both as text to share with someone who can help recover your list. They cannot be loaded back as places.")
+    }
+
+    @Test("the Dismiss tooltip says the notice will not offer the data again")
+    func dismissTooltip() {
+        #expect(UnreadableSaveNotice.dismissHelp
+                == "Hide this notice. The old data stays on this Mac, but this notice will not offer it again.")
+    }
+
+    @Test("the Copy button's spoken name starts with its visible text, before and after a copy, and the longer wording is its tooltip")
+    func copySpokenName() {
+        for notice in [Self.oneCopy, Self.twoCopies] {
+            for didCopy in [false, true] {
+                let button = UnreadableSaveNoticeView.CopyButton(notice: notice, didCopy: didCopy) {}
+                #expect(button.title == "Copy to Clipboard", "the visible text does not change with a copy")
+                #expect(button.spokenName.hasPrefix(button.title), "Voice Control: \"Click Copy to Clipboard\"")
+            }
+        }
+        #expect(Self.oneCopy.copyHelp == "Copy the old data to the clipboard as text")
+        #expect(Self.twoCopies.copyHelp == "Copy both copies of the old data to the clipboard as text")
+    }
+
+    /// The size the window lays the Copy button out at: the standard push button at the large size, as in the notice.
+    private static func copyButtonSize(_ notice: UnreadableSaveNotice, didCopy: Bool) -> CGSize {
+        NSHostingView(rootView: UnreadableSaveNoticeView.CopyButton(notice: notice, didCopy: didCopy) {}
+            .controlSize(.large)).fittingSize
+    }
+
+    @Test("the Copy button is the same size before and after a copy, so Dismiss never moves under the pointer")
+    func copyButtonKeepsItsSize() {
+        for notice in [Self.oneCopy, Self.twoCopies] {
+            let before = Self.copyButtonSize(notice, didCopy: false)
+            #expect(before.width > 0)
+            #expect(Self.copyButtonSize(notice, didCopy: true) == before)
+        }
     }
 
     // MARK: - Dismiss
