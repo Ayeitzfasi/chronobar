@@ -7,6 +7,16 @@ enum TimeZoneService {
         zone.secondsFromGMT(for: date) - base.secondsFromGMT(for: date)
     }
 
+    /// A formatter for a time in `zone` in the Mac's short time style: "3:12 PM" or "15:12". The clocks
+    /// (`convert`) and the prayer times (`PrayerWording.time`) both use it, so the two are always written alike.
+    static func shortTimeFormatter(in zone: TimeZone) -> DateFormatter {
+        let formatter = DateFormatter()
+        formatter.timeStyle = .short
+        formatter.dateStyle = .none
+        formatter.timeZone = zone
+        return formatter
+    }
+
     static func convert(date: Date, zones: [SavedTimeZone]) -> [TimeConversionResult] {
         let sorted = zones.sorted { $0.sortOrder < $1.sortOrder }
 
@@ -28,9 +38,8 @@ enum TimeZoneService {
             year: baseDay.year, month: baseDay.month, day: baseDay.day, hour: 12
         )) else { return [] }
 
-        let timeFormatter = DateFormatter()
-        timeFormatter.timeStyle = .short
-        timeFormatter.dateStyle = .none
+        // One formatter for the whole batch; each zone sets its own time zone on it below.
+        let timeFormatter = shortTimeFormatter(in: baseTZ)
 
         let dateFormatter = DateFormatter()
         dateFormatter.dateFormat = "EEE, MMM d"
@@ -60,8 +69,7 @@ enum TimeZoneService {
                 formattedDate: dateFormatter.string(from: date),
                 dayOffset: dayOffset,
                 utcOffsetSeconds: tz.secondsFromGMT(for: date),
-                offsetFromBaseSeconds: offsetFromBase(of: tz, base: baseTZ, at: date),
-                isDaylightSaving: tz.isDaylightSavingTime(for: date)
+                offsetFromBaseSeconds: offsetFromBase(of: tz, base: baseTZ, at: date)
             )
         }
     }

@@ -14,8 +14,7 @@ struct TimeConversionResult: Identifiable {
     var utcOffsetSeconds: Int = 0
     /// How far the zone's clock is ahead of (+) or behind (-) the base zone's, in seconds, at `convertedDate`.
     var offsetFromBaseSeconds: Int = 0
-    /// Whether daylight saving is in force in the zone at `convertedDate`.
-    var isDaylightSaving: Bool = false
+    // Whether daylight saving is on is not kept here: `DaylightSavingService.status(for:at:)` is its one source.
 
     var dayLabel: String {
         switch dayOffset {
