@@ -325,14 +325,14 @@ class AppState: ObservableObject {
         removed.count == 1 ? "Remove \(removed[0].zone.label)" : "Remove \(removed.count) Locations"
     }
 
-    /// Undoes a remove: puts each location back where it was and saves, unless the same place
-    /// (`SavedTimeZone.isSamePlace(as:)`) has been added again since, when that one is left alone.
+    /// Undoes a remove: puts each location back where it was and saves, unless the same place has been added
+    /// again since (`isSaved`, on `SavedTimeZone.isSamePlace`), when that one is left alone.
     ///
     /// The base: removing the base marks no other location as the base (the first one stands in, as before
     /// undo existed). So a removed base comes back as the base only while no location is marked as the base,
     /// that is, while nobody has chosen another since. Registers the redo, which removes them again.
     func restoreZones(_ removed: [RemovedLocation], undoManager: UndoManager? = nil) {
-        let returning = removed.filter { item in !savedZones.contains { $0.isSamePlace(as: item.zone) } }
+        let returning = removed.filter { !isSaved(identifier: $0.zone.identifier, label: $0.zone.label) }
         guard !returning.isEmpty else { return }
         let baseChosenSince = savedZones.contains(where: \.isBaseZone)
         var stored = savedZones

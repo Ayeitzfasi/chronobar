@@ -23,7 +23,7 @@ struct UndoRemoveTests {
         }
 
         /// What is saved right now, read the way the next launch would read it.
-        var saved: [SavedTimeZone] { PersistenceService(store: store).loadZones() }
+        var saved: [SavedTimeZone] { TestSupport.savedZones(in: store) }
         var labelsInOrder: [String] { state.orderedZones.map(\.label) }
 
         /// Removes the location named `label`, by its place in the order shown, as the window does: one click

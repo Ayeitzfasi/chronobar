@@ -59,6 +59,12 @@ enum TestSupport {
         return AppState(persistence: persistence, now: { now })
     }
 
+    /// What `store` holds as saved locations, read the way the next launch would read them.
+    @MainActor
+    static func savedZones(in store: InMemoryStore) -> [SavedTimeZone] {
+        PersistenceService(store: store).loadZones()
+    }
+
     /// A saved zone. With coordinates it is a place as the city list saves one (the prayer layer reads them).
     static func zone(_ label: String, _ identifier: String, order: Int, base: Bool = false, country: String? = nil,
                      latitude: Double? = nil, longitude: Double? = nil) -> SavedTimeZone {

@@ -16,7 +16,7 @@ struct AppStateTests {
         }
 
         /// What is saved right now, read the way the next launch would read it.
-        var saved: [SavedTimeZone] { PersistenceService(store: store).loadZones() }
+        var saved: [SavedTimeZone] { TestSupport.savedZones(in: store) }
         var labelsInOrder: [String] { state.savedZones.sorted { $0.sortOrder < $1.sortOrder }.map(\.label) }
         func zone(_ label: String) -> SavedTimeZone { state.savedZones.first { $0.label == label }! }
     }
