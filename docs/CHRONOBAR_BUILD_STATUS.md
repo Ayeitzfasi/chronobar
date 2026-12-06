@@ -52,7 +52,7 @@ Chronobar 1.0 is Live (the v1.0.0 release, published 14 April 2026 with `Chronob
 ### Chronobar 2.0, built, pull request open (not merged)
 | Node | Status | Session | Notes |
 |---|---|---|---|
-| F6. Ready for companies: managed settings by configuration profile (five keys, locked in the app, sample `docs/managed-settings.mobileconfig`), `docs/privacy.md`, `docs/release-checklist.md`, README (install, updates, managed settings, privacy, accessibility, roadmap), version 2.0.0, accessibility labels checked, Check for Updates… (opens the releases page; no network) | **Planned** until PR #7 merges; **Current once PR #7 merges** | 04 | Task 6, branch `session-04-cb6-enterprise`. `scripts/test.sh`: 161 tests in 16 suites pass (154 run, 7 skipped). `scripts/build-app.sh`: 2.0.0, sandbox entitlement only. No profile installed on a real Mac (OQ-4); not seen in the running app beyond a launch (CB-9). |
+| F6. Ready for companies: managed settings by configuration profile (five keys, locked in the app, sample `docs/managed-settings.mobileconfig`), `docs/privacy.md`, `docs/release-checklist.md`, README (install, updates, managed settings, privacy, accessibility, roadmap), version 2.0.0, accessibility labels checked, Check for Updates… (opens the releases page; no network) | **Planned** until PR #7 merges; **Current once PR #7 merges** | 04 | Task 6, branch `session-04-cb6-enterprise`. `scripts/test.sh`: 163 tests in 16 suites pass (156 run, 7 skipped; fix round 1). `scripts/build-app.sh`: 2.0.0, sandbox entitlement only. No profile installed on a real Mac (OQ-4); not seen in the running app beyond a launch (CB-9). |
 
 ### Process
 | Node | Status | Session | Notes |
@@ -75,7 +75,7 @@ Chronobar 1.0 is Live (the v1.0.0 release, published 14 April 2026 with `Chronob
 - **App / image:** the latest GitHub release is v1.0.0 (`Chronobar.dmg`, 14 April 2026). Version 2.0.0 is built locally by `scripts/build-app.sh` into `dist/` and is not published.
 - **DB:** none. Saved zones and, from task 5, the prayer settings (`chronobar.prayer.enabled`, `.method`, `.asr`) are in the app's user defaults in its sandbox container on each Mac. From task 6, an organisation's configuration profile can preset `ManagedLocations`, `BaseLocation`, `PrayerLayerEnabled`, `PrayerMethod` and `AsrMethod` (read at launch, never written by the app).
 - **Access:** `gh release list` (releases) · `scripts/build-app.sh` (local build) · `scripts/test.sh` (tests) · `docs/release-checklist.md` (the person-only release steps).
-- **Last verify:** `scripts/test.sh` on 6 December 2026, on the task 6 branch after the review fixes: 161 tests in 16 suites passed, 154 run and 7 skipped (Command Line Tools only; Xcode is not installed on this Mac). `scripts/build-app.sh`: 2.0.0, `codesign --verify --deep --strict` OK, sandbox entitlement only. Idle not re-measured in task 6 (no timer or polling added); last `scripts/measure.sh` on the task 5 branch: 0.058% CPU from CPU time, 14.3 MB peak footprint, 0 idle wake-ups.
+- **Last verify:** `scripts/test.sh` on 6 December 2026, on the task 6 branch after fix round 1: 163 tests in 16 suites passed, 156 run and 7 skipped (Command Line Tools only; Xcode is not installed on this Mac). `scripts/build-app.sh`: 2.0.0, `codesign --verify --deep --strict` OK, sandbox entitlement only. Idle not re-measured in task 6 (no timer or polling added); last `scripts/measure.sh` on the task 5 branch: 0.058% CPU from CPU time, 14.3 MB peak footprint, 0 idle wake-ups.
 
 ---
 

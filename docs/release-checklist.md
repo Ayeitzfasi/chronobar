@@ -60,8 +60,10 @@ Store your notary credentials in the keychain once (an app-specific password fro
 
 ```bash
 xcrun notarytool store-credentials "chronobar-notary" \
-  --apple-id "<Apple Account email>" --team-id TEAMID --password "<app-specific password>"
+  --apple-id "<Apple Account email>" --team-id TEAMID
 ```
+
+Leave `--password` out: `notarytool` then asks for the app-specific password at a prompt, so it never sits in your shell history.
 
 A zip can be notarised but not stapled, so notarise a zip of the app, then staple the app itself:
 

@@ -52,6 +52,15 @@ Prayer method defaults by country: each location uses its country's usual method
 `Chronobar.xcodeproj/project.pbxproj` still sets `ENABLE_RESOURCE_ACCESS_LOCATION = YES`, `ENABLE_RESOURCE_ACCESS_CALENDARS = YES` and `ENABLE_USER_SELECTED_FILES = readonly`. The app built by `scripts/build-app.sh` (the build of record) has only the sandbox entitlement, so the release is unaffected, but an Xcode build would ask for more than Chronobar uses, against `docs/privacy.md`. Task 6 could change only `MARKETING_VERSION` in the project; `docs/privacy.md` names this item. Fix: set the three to `NO` / remove them, and check an Xcode build's entitlements with `codesign -d --entitlements -`.
 **Trigger:** at the coordinator's call; before anyone ships an Xcode build.
 
+### CB-17 — Reuse notes from PR #7's review  · severity: low
+Five notes from the reuse reviewer of task 6; no code changed for them yet.
+- `SavedTimeZone.isSamePlace(as:)` is still written inline in `AppState.addZone` and `AddLocationView.isAdded`.
+- The "managed locations stay first" rule is in both `WorldClockWindowView.canMove`/`canEdit` and `AppState.moveZones` and its guards.
+- `AppState.defaultLabel` only forwards to `SavedTimeZone.defaultLabel`.
+- `SnapshotTests` builds its own repository root instead of using `TestSupport.repositoryRoot`.
+- `ReleasesService` and `ChronobarApp` each check `bundleURL.pathExtension == "app"`.
+**Trigger:** at the coordinator's call; fits with CB-11.
+
 ### OQ-4 — Can a launch argument override a value a profile forces?  · open question
 Chronobar reads a managed key only when `objectIsForced(forKey:)` is true, then takes its value from `UserDefaults`. If the argument domain comes before the managed one, `open -a Chronobar --args -PrayerMethod tehran` would show a different value than the profile's, on that launch only. Only the Mac's own user can do this, and the profile is not changed. Found by the adversarial review in session 04; not checkable without a profile installed. If it does override, read the forced value from the managed source (`CFPreferencesCopyAppValue` against it, or compare with the argument domain).
 **Owner decision:** whoever has a Mac with a configuration profile; Fasi decides whether it matters.
@@ -65,7 +74,7 @@ This does not change what gets built in this pilot. If clients are in, the relea
 ## Resolved (carried for the resolution trail)
 
 ### CB-6 — Ready for companies (F6) — RESOLVED (once PR #7 merges)
-Built in session 04 and opened as PR #7, "feat(enterprise): managed settings, privacy and release docs". Managed settings by configuration profile (`ManagedLocations`, `BaseLocation`, `PrayerLayerEnabled`, `PrayerMethod`, `AsrMethod`; locked in the app; the person's own values come back when the profile goes) with `docs/managed-settings.mobileconfig`; `docs/privacy.md`; `docs/release-checklist.md`; README (temporary `xattr` workaround, updates, managed settings, privacy, accessibility, roadmap: VAR-1, VAR-2, VAR-3); version 2.0.0; accessibility labels checked and filled; the PRD's F4 line (VAR-4) and F6 line; Check for Updates… (opens the releases page, no network); only the five prayers as next (OQ-3). Resolved here means the pull request is open and checked; it counts as merged only when PR #7 is. Left open: CB-9 (seen live), CB-15 (method by country), CB-16 (Xcode project settings), OQ-4 (launch argument). Scoreboard: Current once PR #7 merges.
+Built in session 04 and opened as PR #7, "feat(enterprise): managed settings, privacy and release docs". Managed settings by configuration profile (`ManagedLocations`, `BaseLocation`, `PrayerLayerEnabled`, `PrayerMethod`, `AsrMethod`; locked in the app; the person's own values come back when the profile goes) with `docs/managed-settings.mobileconfig`; `docs/privacy.md`; `docs/release-checklist.md`; README (temporary `xattr` workaround, updates, managed settings, privacy, accessibility, roadmap: VAR-1, VAR-2, VAR-3); version 2.0.0; accessibility labels checked and filled; the PRD's F4 line (VAR-4) and F6 line; Check for Updates… (opens the releases page, no network); only the five prayers as next (OQ-3). Resolved here means the pull request is open and checked; it counts as merged only when PR #7 is. Left open: CB-9 (seen live), CB-15 (method by country), CB-16 (Xcode project settings), CB-17 (reuse notes), OQ-4 (launch argument). Scoreboard: Current once PR #7 merges.
 
 ### CB-12 — Silence SwiftPM's "unhandled files" warning for the vendored Adhan — RESOLVED (once PR #7 merges)
 `Vendor/Adhan/LICENSE` and `Vendor/Adhan/VENDOR.md` added to the Chronobar target's `exclude` in `Package.swift` in session 04; `swift build` reports no unhandled files.

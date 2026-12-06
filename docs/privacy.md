@@ -7,7 +7,7 @@ Chronobar 2.0.0 is a world clock that runs entirely on your Mac. This page says 
 - **No network connections.** Chronobar never connects to the internet or your local network.
 - **No analytics, no tracking, no crash reporting.** Nothing about how you use it is collected or sent anywhere.
 - **No location services.** Chronobar never asks where you are. You pick cities by name from its built-in list, or type a time zone name.
-- **Only your settings are stored, on your Mac**, inside Chronobar's own sandbox container.
+- **Only settings are stored, on your Mac**, inside Chronobar's own sandbox container: your own, and, while your organisation's profile is installed, its locations.
 
 ## No network connections
 
@@ -27,17 +27,17 @@ Prayer times are worked out on the Mac by the [Adhan](https://github.com/batoula
 
 ## What is stored, and where
 
-Chronobar stores only your settings, in its sandbox container at `~/Library/Containers/com.chronobar.app/` (the standard macOS preferences for a sandboxed app). These are:
+Chronobar stores only settings, in its sandbox container at `~/Library/Containers/com.chronobar.app/` (the standard macOS preferences for a sandboxed app). These are:
 
 | Setting | Key | What it holds |
 | --- | --- | --- |
-| Your locations | `chronobar.savedZones` | Each place's name, time zone, order, whether it is the base, and, for a city from the list, its country and coordinates. |
+| Your locations | `chronobar.savedZones` | Each place's name, time zone, order, whether it is the base, and, for a city from the list, its country and coordinates. While an organisation's profile is installed, its locations are saved here too, with the profile's country and coordinates and the flags `isManaged`, `replacesOwnLocation` and `isPersonalBase`, so their ids and the base choice survive a restart; they are dropped at the first launch after the profile is removed. |
 | Prayer times on or off | `chronobar.prayer.enabled` | True or false. |
 | Prayer calculation method | `chronobar.prayer.method` | For example `muslimWorldLeague`. |
 | Asr method | `chronobar.prayer.asr` | `standard` or `hanafi`. |
 | Launch at Login | (macOS's login items) | Managed by macOS, not by Chronobar's settings. |
 
-The coordinates are those of the city you picked from the list, not your own position. Nothing is stored anywhere else, and nothing is synced to iCloud or any server.
+The coordinates are those of the city you picked from the list, or those your organisation's profile gives, never your own position. Nothing is stored anywhere else, and nothing is synced to iCloud or any server.
 
 To remove everything Chronobar has stored, quit it and delete `~/Library/Containers/com.chronobar.app/`.
 
@@ -58,7 +58,7 @@ Data that reveals religious beliefs is **special-category data** under the GDPR 
 
 ## Managed settings
 
-An organisation can preset Chronobar's locations, base location and prayer settings with a configuration profile (see the README and `docs/managed-settings.mobileconfig`). macOS delivers the profile's values to the app on the Mac; Chronobar only reads them. Chronobar sends nothing back to the organisation or anyone else.
+An organisation can preset Chronobar's locations, base location and prayer settings with a configuration profile (see the README and `docs/managed-settings.mobileconfig`). macOS delivers the profile's values to the app on the Mac; Chronobar reads them, and saves the profile's locations with your own in its sandbox container while the profile is installed (see the table above). Chronobar sends nothing back to the organisation or anyone else.
 
 ## The Xcode project
 
