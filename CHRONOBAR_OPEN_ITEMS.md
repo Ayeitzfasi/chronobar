@@ -10,7 +10,7 @@ but keep their ID and a one-line resolution. `CB-1` to `CB-6` are the PRD's task
 `CHRONOBAR_VARIANCE_LOG.md` (what diverged) · `CHRONOBAR-OVERVIEW.md` (frame) ·
 `docs/briefs/` (per-session intent + close-out).
 
-**Last reconciled:** 6 December 2026 (post session 04).
+**Last reconciled:** 6 December 2026 (post session 05).
 
 ---
 
@@ -25,8 +25,8 @@ Does gstack's `/review` follow Zeroe's checklist? The coordinator runs it.
 **Trigger:** the coordinator's call, once a worker pull request exists to review.
 
 ### CB-9 — Drive the Chronobar window by keyboard in the real app  · severity: medium
-Task 3 covers Tab, Return (rename), Delete, the arrow keys, ⌥⌘↑/↓ and ⌘N in code and unit tests only; a person has not yet tried them in the running app, and nobody has confirmed at UI level that `TimelineView` starts ticking again after "Now" is pressed (the schedule and `isUsingNow` are tested). Task 4 adds two more to the walk: **Delete and Backspace while a name is being edited must edit the text and leave the location in the list** (the guard `locationToRemove` is unit-tested, but whether macOS even sends Delete to the list while the field has focus is unchecked), and the Coming changes section scrolls with the list and wraps at the 460-wide minimum. Someone with the app open walks the list in the pull request's manual checklist; if a key does nothing, that is a defect to log. Task 5 adds: **with "Show prayer times" on in Settings, each card shows six times with the next marked and the countdown moves on at the minute; each panel row shows its next prayer; a bare zone says "Add a city to see prayer times"; the settings survive a restart.** These were checked by tests and offscreen screenshots only.
-**Trigger:** the person who merges PR #6, or any later task that has a way to open the menu bar panel from a script. (PR #5 is merged; the trigger moved to the newest pull request.)
+Task 3 covers Tab, Return (rename), Delete, the arrow keys, ⌥⌘↑/↓ and ⌘N in code and unit tests only; a person has not yet tried them in the running app, and nobody has confirmed at UI level that `TimelineView` starts ticking again after "Now" is pressed (the schedule and `isUsingNow` are tested). Task 4 adds two more to the walk: **Delete and Backspace while a name is being edited must edit the text and leave the location in the list** (the guard `locationToRemove` is unit-tested, but whether macOS even sends Delete to the list while the field has focus is unchecked), and the Coming changes section scrolls with the list and wraps at the 460-wide minimum. Someone with the app open walks the list in the pull request's manual checklist; if a key does nothing, that is a defect to log. Task 5 adds: **with "Show prayer times" on in Settings, each card shows six times with the next marked and the countdown moves on at the minute; each panel row shows its next prayer; a bare zone says "Add a city to see prayer times"; the settings survive a restart.** These were checked by tests and offscreen screenshots only. CB-15 adds: **under "Automatic (by country)" each card names its method at the end of the prayer line (Makkah "Umm al-Qura", Toronto "Moonsighting Committee"), picking one method in Settings removes the names and moves every card to that method, and VoiceOver reads "Calculation method: …" on the card.**
+**Trigger:** the person who merges PR #TBD, or any later task that has a way to open the menu bar panel from a script. (PRs #5 to #7 are merged; the trigger moved to the newest pull request.)
 
 ### CB-11 — Small cleanups after the daylight-saving view  · severity: low
 From the design review and the reuse review of task 4. (1) London's winter offset reads "UTC" while summer reads "UTC+1"; "UTC+0" may read better, but the cards say "UTC" too, so change both together in `OffsetWording`. (2) A date can break across lines in the Coming changes list ("until 7 / Nov 2027"); no-break spaces would stop it, and the tests' expected strings then change. (3) `TimeConversionResult.isDaylightSaving` is no longer read by the card (it reads `DaylightSavingService`), so "DST on" has two sources. (4) `AppState.scheduleTitleTimer` asks Foundation for the next change directly; it could call `DaylightSavingService.status(for:at:).nextChange`.
@@ -44,10 +44,6 @@ Removing a location is immediate and cannot be undone; the design pass suggested
 `local(...)` in `PrayerTimesTests.swift` is the third copy of a zone-calendar builder in the tests (with `RefreshScheduleTests.calendar(_:)` and `TestSupport.hourAndMinute`); one `TestSupport` helper could serve all three (reuse note from PR #6's review).
 **Trigger:** at the coordinator's call; with the next task that touches those tests.
 
-### CB-15 — Prayer method defaults by country  · severity: low
-Prayer method defaults by country: each location uses its country's usual method unless the person picks one or IT sets PrayerMethod. Decided by Fasi on 6 December 2026 (OQ-1). Not built in task 6.
-**Trigger:** CB-6 merged.
-
 ### CB-16 — The Xcode project asks for location, calendars and user-selected files  · severity: low
 `Chronobar.xcodeproj/project.pbxproj` still sets `ENABLE_RESOURCE_ACCESS_LOCATION = YES`, `ENABLE_RESOURCE_ACCESS_CALENDARS = YES` and `ENABLE_USER_SELECTED_FILES = readonly`. The app built by `scripts/build-app.sh` (the build of record) has only the sandbox entitlement, so the release is unaffected, but an Xcode build would ask for more than Chronobar uses, against `docs/privacy.md`. Task 6 could change only `MARKETING_VERSION` in the project; `docs/privacy.md` names this item. Fix: set the three to `NO` / remove them, and check an Xcode build's entitlements with `codesign -d --entitlements -`.
 **Trigger:** at the coordinator's call; before anyone ships an Xcode build.
@@ -61,6 +57,14 @@ Five notes from the reuse reviewer of task 6; no code changed for them yet.
 - `ReleasesService` and `ChronobarApp` each check `bundleURL.pathExtension == "app"`.
 **Trigger:** at the coordinator's call; fits with CB-11.
 
+### CB-18 — A card's method can read like its place name  · severity: low
+Under Automatic each window card names its method at the end of the prayer line. On the Dubai card that reads "Dubai" under the place name "Dubai" (the same for Doha, Kuwait City, Singapore, Istanbul and Tehran). Session 05's super-designer review rated it Medium and suggested "Dubai method"; it was not changed, because that adds about 45 points and "Moonsighting Committee method" (the UK, the US and Canada) would then be cut off after Isha at the window's 460-point minimum width. The tooltip and VoiceOver already say "Calculation method: Dubai".
+**Owner decision:** Fasi (keep the bare name, add "method", or another wording).
+
+### CB-19 — A launch saves the prayer settings, though AppState's comment says it does not  · severity: low
+`AppState.init` sets `prayerSettings` "in init so didSet does not save the prayer settings back", but the property's `didSet` does run there (found in session 05: a test saw the method key written at launch). So every launch whose saved settings differ from the defaults writes them back. The values written are the ones just loaded, so nothing changes for the person, except that from CB-15 a launch also writes `chronobar.prayer.methodChoice` for a save that only had task 5's `chronobar.prayer.method`. Fix: make the comment true (set the value without the observer, for example through a flag checked in `prayerSettingsDidChange`) or correct the comment.
+**Trigger:** at the coordinator's call; with the next task that touches `AppState`.
+
 ### OQ-4 — Can a launch argument override a value a profile forces?  · open question
 Chronobar reads a managed key only when `objectIsForced(forKey:)` is true, then takes its value from `UserDefaults`. If the argument domain comes before the managed one, `open -a Chronobar --args -PrayerMethod tehran` would show a different value than the profile's, on that launch only. Only the Mac's own user can do this, and the profile is not changed. Found by the adversarial review in session 04; not checkable without a profile installed. If it does override, read the forced value from the managed source (`CFPreferencesCopyAppValue` against it, or compare with the argument domain).
 **Owner decision:** whoever has a Mac with a configuration profile; Fasi decides whether it matters.
@@ -73,13 +77,16 @@ This does not change what gets built in this pilot. If clients are in, the relea
 
 ## Resolved (carried for the resolution trail)
 
-### CB-6 — Ready for companies (F6) — RESOLVED (once PR #7 merges)
-Built in session 04 and opened as PR #7, "feat(enterprise): managed settings, privacy and release docs". Managed settings by configuration profile (`ManagedLocations`, `BaseLocation`, `PrayerLayerEnabled`, `PrayerMethod`, `AsrMethod`; locked in the app; the person's own values come back when the profile goes) with `docs/managed-settings.mobileconfig`; `docs/privacy.md`; `docs/release-checklist.md`; README (temporary `xattr` workaround, updates, managed settings, privacy, accessibility, roadmap: VAR-1, VAR-2, VAR-3); version 2.0.0; accessibility labels checked and filled; the PRD's F4 line (VAR-4) and F6 line; Check for Updates… (opens the releases page, no network); only the five prayers as next (OQ-3). Resolved here means the pull request is open and checked; it counts as merged only when PR #7 is. Left open: CB-9 (seen live), CB-15 (method by country), CB-16 (Xcode project settings), CB-17 (reuse notes), OQ-4 (launch argument). Scoreboard: Current once PR #7 merges.
+### CB-15 — Prayer method defaults by country — RESOLVED (once PR #TBD merges)
+Built in session 05 and opened as PR #TBD, "feat(prayer): default the calculation method by country". "Automatic (by country)" is the default; one table (`PrayerMethodByCountry`, and `docs/research/2026-12-06-prayer-method-by-country.md`) gives every city-list country a method from Adhan's own descriptions, Muslim World League where Adhan names none, and lists the unclear countries (the rest of North America, Puerto Rico, Guam). A picked method applies to every location; IT's `PrayerMethod` wins and locks, and accepts `automatic`. A location with no country takes the city list's when its name and zone match. Each window card names its method under Automatic. The method is saved under `chronobar.prayer.methodChoice`; task 5's `chronobar.prayer.method` is read only while that is missing, with `muslimWorldLeague` read as Automatic and any other pick kept (a deliberate Muslim World League pick then cannot be told from the old default). Resolved here means the pull request is open and checked; it counts as merged only when PR #TBD is. The README's Roadmap still shows CB-15 unticked (that line was outside this task's file list). Left open: CB-18 (method wording on a card), CB-19 (launch save), CB-9 (seen live). Scoreboard: Current once PR #TBD merges.
 
-### CB-12 — Silence SwiftPM's "unhandled files" warning for the vendored Adhan — RESOLVED (once PR #7 merges)
+### CB-6 — Ready for companies (F6) — RESOLVED (merged 6 December 2026)
+Merged as PR #7, merge commit `9951952` (seen on `main` in session 05). Built in session 04 and opened as PR #7, "feat(enterprise): managed settings, privacy and release docs". Managed settings by configuration profile (`ManagedLocations`, `BaseLocation`, `PrayerLayerEnabled`, `PrayerMethod`, `AsrMethod`; locked in the app; the person's own values come back when the profile goes) with `docs/managed-settings.mobileconfig`; `docs/privacy.md`; `docs/release-checklist.md`; README (temporary `xattr` workaround, updates, managed settings, privacy, accessibility, roadmap: VAR-1, VAR-2, VAR-3); version 2.0.0; accessibility labels checked and filled; the PRD's F4 line (VAR-4) and F6 line; Check for Updates… (opens the releases page, no network); only the five prayers as next (OQ-3). Left open: CB-9 (seen live), CB-15 (method by country; built in session 05), CB-16 (Xcode project settings), CB-17 (reuse notes), OQ-4 (launch argument). Scoreboard: Current.
+
+### CB-12 — Silence SwiftPM's "unhandled files" warning for the vendored Adhan — RESOLVED (merged 6 December 2026, PR #7, `9951952`)
 `Vendor/Adhan/LICENSE` and `Vendor/Adhan/VENDOR.md` added to the Chronobar target's `exclude` in `Package.swift` in session 04; `swift build` reports no unhandled files.
 
-### OQ-3 — Should Sunrise count as the "next prayer"? — RESOLVED (Fasi, 6 December 2026; built once PR #7 merges)
+### OQ-3 — Should Sunrise count as the "next prayer"? — RESOLVED (Fasi, 6 December 2026; built and merged in PR #7, `9951952`)
 Fasi's decision: only the five prayers count. Built in session 04: `PrayerTimesService.outlook` skips Sunrise, so between Fajr and sunrise the next is Dhuhr; tested at that point, just before Fajr and at the sunrise minute; the prayer screenshots regenerated. Nothing was added to the PRD for it.
 
 ### OQ-1 — Should the prayer method default by country? — RESOLVED (Fasi, 6 December 2026)
