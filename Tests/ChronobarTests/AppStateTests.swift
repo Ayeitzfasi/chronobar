@@ -256,10 +256,11 @@ struct AppStateTests {
         let persistence = PersistenceService(store: store, reportFailure: { reports.append($0) })
         #expect(persistence.loadZones() == .unreadable)
         #expect(persistence.loadZones().zones.isEmpty, "callers that only want the list get none")
+        try #require(reports.count == 4, "the failure and the copy, for each of the two reads")
         let first = try #require(reports.first)
         #expect(first.hasPrefix("Could not read the saved locations: DecodingError: "))
         #expect(reports[1] == "Kept a copy of the unreadable saved locations under chronobar.savedZones.unreadable.")
-        #expect(reports[3] == "The unreadable saved locations are already kept under chronobar.savedZones.unreadable.",
+        #expect(reports[3] == "The unreadable saved locations are already kept; nothing new was copied.",
                 "the second read finds the same bytes kept")
         for report in reports {
             #expect(!report.contains("\n"), "one line each")
@@ -304,21 +305,87 @@ struct AppStateTests {
         #expect(store.data(forKey: PersistenceService.unreadableZonesKey) == Self.unreadable)
     }
 
-    @Test("a second failed launch with different unreadable bytes keeps the first copy")
-    func secondUnreadableSaveKeepsFirstCopy() {
-        let store = TestSupport.InMemoryStore([PersistenceService.zonesKey: Self.unreadable])
-        _ = TestSupport.makeState(store: store)
-        store.setData(Self.otherUnreadable, forKey: PersistenceService.zonesKey)
-        let writesBefore = store.writtenKeys.count
+    /// A third unreadable save, different from both others.
+    static let thirdUnreadable = Data("[{\"label\":\"Third Place\"}]".utf8)
 
+    /// A launch with `value` saved under `chronobar.savedZones` that cannot be read. Returns what it reported and
+    /// which keys it wrote.
+    private static func failedLaunch(_ store: TestSupport.InMemoryStore, saved value: Data) -> (reports: [String], written: [String]) {
+        store.setData(value, forKey: PersistenceService.zonesKey)
+        let writesBefore = store.writtenKeys.count
         var reports: [String] = []
         let state = AppState(persistence: PersistenceService(store: store, reportFailure: { reports.append($0) }),
                              now: { TestSupport.fixedDate })
         #expect(state.savedZones.map(\.label) == SavedTimeZone.defaults.map(\.label))
+        #expect(store.data(forKey: PersistenceService.zonesKey) == value, "nothing saved over it")
+        return (reports, Array(store.writtenKeys.dropFirst(writesBefore)))
+    }
+
+    @Test("A then B: a later, different unreadable save is kept as the latest copy, and the first copy stays")
+    func secondUnreadableSaveIsKeptAsLatest() {
+        let store = TestSupport.InMemoryStore()
+        _ = Self.failedLaunch(store, saved: Self.unreadable)
+        let second = Self.failedLaunch(store, saved: Self.otherUnreadable)
         #expect(store.data(forKey: PersistenceService.unreadableZonesKey) == Self.unreadable, "the first copy is kept")
-        #expect(store.data(forKey: PersistenceService.zonesKey) == Self.otherUnreadable, "nothing saved over it")
-        #expect(store.writtenKeys.count == writesBefore, "the second launch writes nothing")
-        #expect(reports.last == "Kept the earlier copy under chronobar.savedZones.unreadable; this unreadable save was not copied over it.")
+        #expect(store.data(forKey: PersistenceService.latestUnreadableZonesKey) == Self.otherUnreadable)
+        #expect(second.written == [PersistenceService.latestUnreadableZonesKey], "only the latest copy is written")
+        #expect(second.reports.last == "Kept the first copy under chronobar.savedZones.unreadable and this different unreadable save under chronobar.savedZones.unreadable.latest.")
+    }
+
+    @Test("A then B then C: the first copy and the newest are kept, never more than two")
+    func thirdUnreadableSaveReplacesLatest() {
+        let store = TestSupport.InMemoryStore()
+        _ = Self.failedLaunch(store, saved: Self.unreadable)
+        _ = Self.failedLaunch(store, saved: Self.otherUnreadable)
+        let third = Self.failedLaunch(store, saved: Self.thirdUnreadable)
+        #expect(store.data(forKey: PersistenceService.unreadableZonesKey) == Self.unreadable)
+        #expect(store.data(forKey: PersistenceService.latestUnreadableZonesKey) == Self.thirdUnreadable)
+        #expect(third.written == [PersistenceService.latestUnreadableZonesKey])
+        #expect(Set(store.writtenKeys) == [PersistenceService.zonesKey, PersistenceService.unreadableZonesKey,
+                                           PersistenceService.latestUnreadableZonesKey], "no third copy key")
+    }
+
+    @Test("a repeat of a kept unreadable save copies nothing new")
+    func repeatedUnreadableSaveCopiesNothing() {
+        let store = TestSupport.InMemoryStore()
+        _ = Self.failedLaunch(store, saved: Self.unreadable)
+        let repeatOfFirst = Self.failedLaunch(store, saved: Self.unreadable)
+        #expect(repeatOfFirst.written.isEmpty)
+        #expect(!store.hasValue(forKey: PersistenceService.latestUnreadableZonesKey))
+        #expect(repeatOfFirst.reports.last == "The unreadable saved locations are already kept; nothing new was copied.")
+
+        _ = Self.failedLaunch(store, saved: Self.otherUnreadable)
+        let repeatOfLatest = Self.failedLaunch(store, saved: Self.otherUnreadable)
+        #expect(repeatOfLatest.written.isEmpty, "equal to the latest copy: nothing new")
+        let repeatOfFirstAgain = Self.failedLaunch(store, saved: Self.unreadable)
+        #expect(repeatOfFirstAgain.written.isEmpty, "equal to the first copy: the latest is not replaced by it")
+        #expect(store.data(forKey: PersistenceService.latestUnreadableZonesKey) == Self.otherUnreadable)
+    }
+
+    @Test("a saved value that is not data at all is unreadable too: kept, copied as it is, and not saved over")
+    func nonDataSaveIsKept() throws {
+        let store = TestSupport.InMemoryStore([PersistenceService.zonesKey: "Secret Place"])
+        var reports: [String] = []
+        let state = AppState(persistence: PersistenceService(store: store, reportFailure: { reports.append($0) }),
+                             now: { TestSupport.fixedDate })
+        #expect(state.savedZones.map(\.label) == SavedTimeZone.defaults.map(\.label))
+        #expect(store.string(forKey: PersistenceService.zonesKey) == "Secret Place", "nothing saved over it")
+        #expect(store.string(forKey: PersistenceService.unreadableZonesKey) == "Secret Place", "copied as it is")
+        #expect(store.writtenKeys == [PersistenceService.unreadableZonesKey])
+        try #require(reports.count == 2)
+        #expect(reports[0].hasPrefix("Could not read the saved locations: NotData: "))
+        #expect(reports.allSatisfy { !$0.contains("Secret Place") }, "never the saved value")
+    }
+
+    @Test("a first copy that holds a value of another type is not overwritten; the new save goes to the latest copy")
+    func copyOfAnotherTypeIsKept() {
+        let store = TestSupport.InMemoryStore([PersistenceService.zonesKey: Self.unreadable,
+                                               PersistenceService.unreadableZonesKey: "an earlier copy"])
+        _ = TestSupport.makeState(store: store)
+        #expect(store.string(forKey: PersistenceService.unreadableZonesKey) == "an earlier copy")
+        #expect(store.data(forKey: PersistenceService.latestUnreadableZonesKey) == Self.unreadable)
+        #expect(store.data(forKey: PersistenceService.zonesKey) == Self.unreadable)
+        #expect(store.writtenKeys == [PersistenceService.latestUnreadableZonesKey])
     }
 
     @Test("a new install starts from the defaults, saves them and writes no unreadable copy")

@@ -38,9 +38,13 @@ enum ZonesLoad: Equatable {
 
 class PersistenceService {
     static let zonesKey = "chronobar.savedZones"
-    /// A copy of a `zonesKey` value that could not be read, as it was, so a later save cannot lose it (CB-20).
-    /// Written once and never overwritten: the first copy is the one most likely to be the person's real list.
+    /// A copy of the first `zonesKey` value that could not be read, as it was, so a later save cannot lose it
+    /// (CB-20). Written once and never overwritten: it is the one most likely to be the person's real list.
     static let unreadableZonesKey = "chronobar.savedZones.unreadable"
+    /// A copy of the latest unreadable `zonesKey` value that differs from the first copy, which may be the
+    /// person's newer list. A later different one replaces it, so at most two copies are ever kept
+    /// (decided by the coordinator in session 08).
+    static let latestUnreadableZonesKey = "chronobar.savedZones.unreadable.latest"
     /// The prayer times layer's settings, one plain value each (a Bool and two strings), so each can be
     /// read and set on its own. They can show a person's religious practice: they stay in the app's
     /// sandbox container and never leave the Mac (`docs/privacy.md`).
@@ -84,38 +88,50 @@ class PersistenceService {
     static func unreadableCopyMessage(_ outcome: UnreadableCopy) -> String {
         switch outcome {
         case .copied: return "Kept a copy of the unreadable saved locations under \(unreadableZonesKey)."
-        case .alreadyKept: return "The unreadable saved locations are already kept under \(unreadableZonesKey)."
-        case .earlierCopyKept: return "Kept the earlier copy under \(unreadableZonesKey); this unreadable save was not copied over it."
+        case .copiedAsLatest: return "Kept the first copy under \(unreadableZonesKey) and this different unreadable save under \(latestUnreadableZonesKey)."
+        case .alreadyKept: return "The unreadable saved locations are already kept; nothing new was copied."
         }
     }
 
     /// What `keepUnreadable` did with a save that could not be read.
     enum UnreadableCopy {
-        case copied, alreadyKept, earlierCopyKept
+        case copied, copiedAsLatest, alreadyKept
     }
 
-    /// The saved locations, nothing saved, or a save that could not be read. Before it returns "could not
-    /// read", the unreadable data is copied to `unreadableZonesKey` (unless a copy is already there), so
-    /// nothing saved later can lose it. Both the failure and the copy are reported, without the data.
+    /// The saved value is not data at all (a string or a number written by hand, say), so it cannot be read.
+    struct NotData: Error {}
+
+    /// The saved locations, nothing saved, or a save that could not be read: data that does not decode, or a
+    /// value that is not data. Before it returns "could not read", the value is copied to `unreadableZonesKey`
+    /// (unless a copy is already there), so nothing saved later can lose it. Both the failure and the copy are
+    /// reported, without the data.
     func loadZones() -> ZonesLoad {
-        guard let data = store.data(forKey: Self.zonesKey) else { return .nothingSaved }
+        guard let value = store.object(forKey: Self.zonesKey) else { return .nothingSaved }
         do {
+            guard let data = value as? Data else { throw NotData() }
             return .saved(try JSONDecoder().decode([SavedTimeZone].self, from: data))
         } catch {
             reportFailure(Self.failureMessage("read", error))
-            reportFailure(Self.unreadableCopyMessage(keepUnreadable(data)))
+            reportFailure(Self.unreadableCopyMessage(keepUnreadable(value)))
             return .unreadable
         }
     }
 
-    /// Copies `data` to `unreadableZonesKey` when that key is empty. A copy already there is never overwritten:
-    /// the first is the one most likely to be the person's real list.
-    private func keepUnreadable(_ data: Data) -> UnreadableCopy {
-        guard let kept = store.data(forKey: Self.unreadableZonesKey) else {
-            store.setData(data, forKey: Self.unreadableZonesKey)
+    /// Keeps `value`, at most two copies in all. The first unreadable save goes to `unreadableZonesKey` and,
+    /// whatever its type, is never overwritten. A later one that differs from it goes to
+    /// `latestUnreadableZonesKey`, replacing an earlier different one there. A value equal to either copy is
+    /// not copied again.
+    private func keepUnreadable(_ value: Any) -> UnreadableCopy {
+        guard let first = store.object(forKey: Self.unreadableZonesKey) else {
+            store.set(value, forKey: Self.unreadableZonesKey)
             return .copied
         }
-        return kept == data ? .alreadyKept : .earlierCopyKept
+        let latest = store.object(forKey: Self.latestUnreadableZonesKey)
+        if (first as AnyObject).isEqual(value) || (latest.map { ($0 as AnyObject).isEqual(value) } ?? false) {
+            return .alreadyKept
+        }
+        store.set(value, forKey: Self.latestUnreadableZonesKey)
+        return .copiedAsLatest
     }
 
     /// Saves the locations. If they cannot be encoded the failure is reported and the last good save is kept.
