@@ -76,12 +76,15 @@ struct LocationRowView: View {
     }
 
     private var facts: some View {
-        HStack(spacing: 8) {
-            Text(result.utcOffsetLabel)
-            Text("·").accessibilityHidden(true)
-            Text(isBase ? "Base time" : result.differenceFromBaseLabel)
-            if let daylightSaving {
+        VStack(alignment: .leading, spacing: 2) {
+            HStack(spacing: 8) {
+                Text(result.utcOffsetLabel)
                 Text("·").accessibilityHidden(true)
+                Text(isBase ? "Base time" : result.differenceFromBaseLabel)
+            }
+            .lineLimit(1)
+            // On its own line, so "DST on until 28 Mar 2027" is never cut off at the window's smallest width.
+            if let daylightSaving {
                 HStack(spacing: 4) {
                     // The one semantic colour on a card: orange means daylight saving is on. The words say it too.
                     if daylightSaving.status.isOn {
@@ -90,13 +93,13 @@ struct LocationRowView: View {
                             .accessibilityHidden(true)
                     }
                     Text(daylightSaving.text)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
             }
         }
         .font(.system(size: 12))
         .monospacedDigit()
         .foregroundStyle(.secondary)
-        .lineLimit(1)
     }
 
     /// "4:30 PM" as a large "4:30" with a smaller "PM"; a 24-hour time has no suffix and stays whole.

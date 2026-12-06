@@ -14,8 +14,9 @@ struct ComingChangesSection: View {
                     .foregroundStyle(.secondary)
                     .padding(.vertical, 6)
             } else {
-                ForEach(changes) { change in
-                    ComingChangeRow(change: change)
+                ForEach(Array(changes.enumerated()), id: \.element.id) { index, change in
+                    // The date is shown once for a run of lines on the same date.
+                    ComingChangeRow(change: change, showsDate: index == 0 || changes[index - 1].dateLabel != change.dateLabel)
                         .alignmentGuide(.listRowSeparatorLeading) { _ in 0 }
                 }
             }
@@ -42,17 +43,25 @@ struct ComingChangesSection: View {
 /// One line: the date on the left, what happens on the right, wrapping rather than clipping.
 struct ComingChangeRow: View {
     let change: ComingChange
+    /// False for a line that follows another on the same date; the spoken line still says the date.
+    let showsDate: Bool
 
     var body: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 12) {
-            Text(change.dateLabel)
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
+            Text(showsDate ? change.dateLabel : "")
                 .font(.system(size: 12, weight: .medium))
                 .monospacedDigit()
                 .foregroundStyle(.secondary)
                 .frame(width: 84, alignment: .leading)
+            // The kind of line, in a symbol: the clocks change, or a gap is not its usual one. The words say it too.
+            Image(systemName: change.kind == .clocksChange ? "clock.arrow.2.circlepath" : "arrow.left.arrow.right")
+                .font(.system(size: 11))
+                .foregroundStyle(.secondary)
+                .frame(width: 16)
+                .accessibilityHidden(true)
             Text(change.text)
                 .font(.system(size: 13))
-                .foregroundStyle(.primary)
+                .foregroundStyle(change.kind == .clocksChange ? .primary : .secondary)
                 .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 0)
         }

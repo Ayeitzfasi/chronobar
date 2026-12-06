@@ -142,6 +142,15 @@ struct DaylightSavingViewTests {
         ])
     }
 
+    @Test("a change at the base that moves several different gaps is one short clause, not a paragraph")
+    func manyGapsMove() {
+        let base = TestSupport.zone("London", "Europe/London", order: 0, base: true)
+        let others = [toronto, TestSupport.zone("Sydney", "Australia/Sydney", order: 2), TestSupport.zone("Hyderabad", "Asia/Kolkata", order: 3)]
+        let result = lines(base: base, others: [base] + others, from: march1)
+        #expect(result.contains("28 Mar 2027 · London moves to UTC+1 · gaps to London change by 1 h"))
+        #expect(result.contains("31 Oct 2027 · London moves to UTC · gaps to London change by 1 h"))
+    }
+
     @Test("AppState gives the list from the time shown, measured from its base zone")
     @MainActor
     func appStateList() {

@@ -140,18 +140,21 @@ enum DaylightSavingWording {
     private static func baseGapClause(base: SavedTimeZone, baseZone: TimeZone, others: [(location: SavedTimeZone, zone: TimeZone)],
                                       at date: Date, spoken: Bool) -> String? {
         guard !others.isEmpty else { return nil }   // alone, there is no gap to word
-        let moved = others.compactMap { other -> (name: String, gap: Int)? in
+        let moved = others.compactMap { other -> (name: String, gap: Int, gapBefore: Int)? in
             let before = TimeZoneService.offsetFromBase(of: other.zone, base: baseZone, at: date.addingTimeInterval(-1))
             let after = TimeZoneService.offsetFromBase(of: other.zone, base: baseZone, at: date)
-            return before == after ? nil : (other.location.label, after)
+            return before == after ? nil : (other.location.label, after, before)
         }
         guard !moved.isEmpty else { return "no gap to \(base.label) changes" }
         let byGap = grouped(moved, by: { String($0.gap) })
-        guard byGap.count <= 3 else { return "the gaps to \(base.label) change" }
-        return byGap.map { group in
-            let names = group.map(\.name)
-            return "\(list(names)) \(names.count == 1 ? "is" : "are") now \(relation(group[0].gap, to: base.label, spoken: spoken))"
-        }.joined(separator: ", ")
+        if byGap.count == 1 {
+            let names = byGap[0].map(\.name)
+            return "\(list(names)) \(names.count == 1 ? "is" : "are") now \(relation(byGap[0][0].gap, to: base.label, spoken: spoken))"
+        }
+        // Several different gaps moved: one short clause, not a paragraph. Each gap is in the period lines and on the cards.
+        let steps = Set(moved.map { $0.gap - $0.gapBefore })
+        guard steps.count == 1, let step = steps.first else { return "the gaps to \(base.label) change" }
+        return "gaps to \(base.label) change by \(duration(step, spoken: spoken))"
     }
 
     /// "5 h ahead of Toronto", "4 h behind Toronto", "the same time as Toronto". `gap` is the other location's clock minus the base's.

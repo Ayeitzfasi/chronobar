@@ -87,6 +87,33 @@ struct SnapshotTests {
         }
     }
 
+    /// 00:00 UTC on Monday 1 March 2027, the date the daylight-saving screenshots are taken at: US clocks have
+    /// not changed yet, Sydney is still on daylight saving, so the next 12 months show every kind of line.
+    static let comingChangesDate = TestSupport.utc("2027-03-01T00:00:00Z")
+
+    /// Four made-up places for the Coming changes screenshots: London as the base, Toronto and Sydney
+    /// (both change, in opposite seasons) and Hyderabad (a half-hour zone with no daylight saving).
+    static func comingChangesLocations() -> [SavedTimeZone] {
+        ["London", "Toronto", "Sydney", "Hyderabad"].enumerated().map { index, name in
+            let city = CityTimeZoneMap.all.first { $0.label == name }!
+            return SavedTimeZone(label: city.label, identifier: city.identifier, sortOrder: index, isBaseZone: index == 0,
+                                 country: city.country, latitude: city.latitude, longitude: city.longitude)
+        }
+    }
+
+    @Test("render the Coming changes section, at a normal and at the smallest window width", .enabled(if: snapshotsEnabled))
+    func renderComingChanges() throws {
+        for scheme in [ColorScheme.light, .dark] {
+            let state = TestSupport.makeState(store: TestSupport.InMemoryStore(), now: Self.comingChangesDate)
+            state.savedZones = Self.comingChangesLocations()
+            // Tall enough to show every line without scrolling.
+            try write(WorldClockWindowView().environmentObject(state).frame(width: 560, height: 1_150),
+                      name: "window-coming-changes", scheme: scheme)
+            try write(WorldClockWindowView().environmentObject(state).frame(width: 460, height: 1_300),
+                      name: "window-coming-changes-narrow", scheme: scheme)
+        }
+    }
+
     @Test("render the menu bar panel, the Chronobar window and the settings view", .enabled(if: snapshotsEnabled))
     func renderScreens() throws {
         for scheme in [ColorScheme.light, .dark] {
