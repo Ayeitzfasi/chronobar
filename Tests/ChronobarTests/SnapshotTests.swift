@@ -149,7 +149,7 @@ struct SnapshotTests {
             // London removed, as the window removes it, and its neighbour (Toronto) selected.
             let london = state.orderedZones[2]
             state.removeZones(at: IndexSet(integer: 2))
-            let offer = WorldClockWindowView.UndoOffer(zone: london, listAfterRemove: state.savedZones)
+            let offer = WorldClockWindowView.UndoOffer(zone: london, listAfterRemove: state.savedZones, actionName: "Remove London")
             try write(
                 WorldClockWindowView(selection: state.orderedZones[2].id, undoOffer: offer)
                     .environmentObject(state)

@@ -332,7 +332,11 @@ class AppState: ObservableObject {
     /// undo existed). So a removed base comes back as the base only while no location is marked as the base,
     /// that is, while nobody has chosen another since. Registers the redo, which removes them again.
     func restoreZones(_ removed: [RemovedLocation], undoManager: UndoManager? = nil) {
-        let returning = removed.filter { !isSaved(identifier: $0.zone.identifier, label: $0.zone.label) }
+        // Only the person's own locations come back, and never one that is in the list already.
+        let returning = removed.filter { item in
+            canEdit(item.zone) && !savedZones.contains { $0.id == item.zone.id }
+                && !isSaved(identifier: item.zone.identifier, label: item.zone.label)
+        }
         guard !returning.isEmpty else { return }
         let baseChosenSince = savedZones.contains(where: \.isBaseZone)
         var stored = savedZones

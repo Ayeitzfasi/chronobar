@@ -165,14 +165,46 @@ struct UndoRemoveTests {
         #expect(f.saved == before)
     }
 
-    @Test("undo is held only by the undo manager: a relaunch has nothing to undo and keeps the remove")
+    @Test("a remove saves only the list, nothing to undo with: a relaunch keeps the remove")
     func undoDoesNotSurviveRelaunch() {
         let f = Fixture(zones: Self.places)
+        let keysBefore = f.store.writtenKeys.count
         f.remove("London")
+        // The only write is the list itself; the removed location lives only in the undo manager's memory.
+        #expect(Array(f.store.writtenKeys.dropFirst(keysBefore)) == [PersistenceService.zonesKey])
+        #expect(!f.saved.contains { $0.label == "London" })
         let relaunched = TestSupport.makeState(store: f.store)
         #expect(relaunched.orderedZones.map(\.label) == ["Dubai", "Hyderabad", "Toronto"])
-        // A new window comes with a new undo manager, which has nothing on it.
-        #expect(!UndoManager().canUndo)
+    }
+
+    @Test("remove two locations that are not next to each other at once, undo: both are back in place")
+    func removeTwoThenUndo() {
+        let f = Fixture(zones: Self.places)
+        let before = f.state.savedZones
+        f.undo.beginUndoGrouping()
+        // 99 is past the end of the list and is ignored.
+        let removed = f.state.removeZones(at: IndexSet([1, 3, 99]), undoManager: f.undo)
+        f.undo.endUndoGrouping()
+        #expect(removed.map(\.zone.label) == ["Hyderabad", "Toronto"])
+        #expect(f.labelsInOrder == ["Dubai", "London"])
+        #expect(f.undo.undoMenuItemTitle == "Undo Remove 2 Locations")
+
+        f.undo.undo()
+        #expect(f.state.savedZones == before)
+        #expect(f.saved == before)
+    }
+
+    @Test("undo puts back only what is not in the list again: a re-added place stays, the other returns")
+    func partialRestore() {
+        let f = Fixture(zones: Self.places)
+        f.undo.beginUndoGrouping()
+        f.state.removeZones(at: IndexSet([1, 2]), undoManager: f.undo)   // Hyderabad and London
+        f.undo.endUndoGrouping()
+        f.state.addZone(identifier: "Asia/Kolkata", label: "Hyderabad")
+
+        f.undo.undo()
+        #expect(f.labelsInOrder == ["Dubai", "Toronto", "London", "Hyderabad"])   // London at its place, third
+        #expect(f.saved == f.state.savedZones)
     }
 
     // MARK: - The window's Undo control
@@ -182,7 +214,7 @@ struct UndoRemoveTests {
         let f = Fixture(zones: Self.places)
         let london = f.state.savedZones[2]
         f.remove("London")
-        let offer = WorldClockWindowView.UndoOffer(zone: london, listAfterRemove: f.state.savedZones)
+        let offer = WorldClockWindowView.UndoOffer(zone: london, listAfterRemove: f.state.savedZones, actionName: "Remove London")
 
         #expect(WorldClockWindowView.visibleUndoOffer(offer, zones: f.state.savedZones, renamingID: nil) == offer)
         #expect(WorldClockWindowView.visibleUndoOffer(offer, zones: f.state.savedZones, renamingID: f.state.savedZones[0].id) == nil)
@@ -198,11 +230,36 @@ struct UndoRemoveTests {
         let f = Fixture(zones: Self.places)
         let london = f.state.savedZones[2]
         f.remove("London")
-        let offer = WorldClockWindowView.UndoOffer(zone: london, listAfterRemove: f.state.savedZones)
+        let offer = WorldClockWindowView.UndoOffer(zone: london, listAfterRemove: f.state.savedZones, actionName: "Remove London")
 
         f.undo.undo()
         #expect(WorldClockWindowView.visibleUndoOffer(offer, zones: f.state.savedZones, renamingID: nil) == nil)
         f.undo.redo()
         #expect(WorldClockWindowView.visibleUndoOffer(offer, zones: f.state.savedZones, renamingID: nil) == offer)
+    }
+
+    @Test("the Undo button undoes only its own remove, never something done on top of it")
+    func undoButtonOnlyUndoesItsRemove() {
+        let f = Fixture(zones: Self.places)
+        let london = f.state.savedZones[2]
+        f.remove("London")
+        let offer = WorldClockWindowView.UndoOffer(zone: london, listAfterRemove: f.state.savedZones,
+                                                   actionName: AppState.removeActionName(for: [
+                                                       AppState.RemovedLocation(zone: london, position: 2, storedIndex: 2)]))
+        #expect(offer.actionName == "Remove London")
+        #expect(WorldClockWindowView.canUndo(offer, with: f.undo))
+
+        // Something else registered on the same undo manager, as a name's typing would be.
+        f.undo.beginUndoGrouping()
+        f.undo.registerUndo(withTarget: f.state) { _ in }
+        f.undo.setActionName("Typing")
+        f.undo.endUndoGrouping()
+        #expect(!WorldClockWindowView.canUndo(offer, with: f.undo))
+
+        f.undo.undo()   // the typing
+        #expect(WorldClockWindowView.canUndo(offer, with: f.undo))
+        f.undo.undo()   // the remove
+        #expect(!WorldClockWindowView.canUndo(offer, with: f.undo))
+        #expect(f.labelsInOrder == ["Dubai", "Hyderabad", "London", "Toronto"])
     }
 }
