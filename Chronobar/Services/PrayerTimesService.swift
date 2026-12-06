@@ -65,11 +65,16 @@ enum PrayerTimesService {
         return calendar.dateComponents([.year, .month, .day], from: next)
     }
 
-    /// Today's six times in order, and the next after `date`. `tomorrow` is asked for only after Isha.
-    /// At the exact minute of a prayer, that prayer has begun, so the next one is the one after it.
+    /// The five prayers that can be "next". Sunrise marks the end of Fajr's time but is not a prayer, so it
+    /// stays in the day's six times and is never next (Fasi's decision on OQ-3, 6 December 2026).
+    static let prayersThatCanBeNext: [Prayer] = Prayer.allCases.filter { $0 != .sunrise }
+
+    /// Today's six times in order, and the next of the five prayers after `date`. `tomorrow` is asked for
+    /// only after Isha. At the exact minute of a prayer, that prayer has begun, so the next one is the one
+    /// after it. Adhan's own `nextPrayer(at:)` is not used: it counts Sunrise.
     static func outlook(today: PrayerTimes, at date: Date, tomorrow: () -> PrayerTimes?) -> PrayerOutlook {
         let schedule = Prayer.allCases.map { ScheduledPrayer(prayer: $0, date: today.time(for: $0)) }
-        if let prayer = today.nextPrayer(at: date) {
+        if let prayer = prayersThatCanBeNext.first(where: { today.time(for: $0) > date }) {
             return .times(today: schedule, next: ScheduledPrayer(prayer: prayer, date: today.time(for: prayer)),
                           nextIsTomorrow: false)
         }
