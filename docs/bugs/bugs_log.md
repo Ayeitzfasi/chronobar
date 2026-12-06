@@ -18,7 +18,7 @@ None.
 
 ## Fixed (carried for the trail)
 
-### BUG-6 — An unreadable saved-locations value is overwritten by the default places at launch — FIXED (session 08, once PR #PRNUM merges; tracked as CB-20)
+### BUG-6 — An unreadable saved-locations value is overwritten by the default places at launch — FIXED (session 08, once PR #11 merges; tracked as CB-20)
 Found in session 06: if `chronobar.savedZones` could not be decoded, `AppState` started from the default places and saved them at once, over the person's unreadable data. Fixed in session 08: the unreadable value is copied to `chronobar.savedZones.unreadable` (or, if a different one is kept there already, to `.unreadable.latest`) before anything is saved, and a launch after a failed read saves nothing. A value that is not data at all is treated the same way, where it used to count as nothing saved. Tests: `unreadableSaveIsKeptAtLaunch` (which replaces `unreadableSaveIsOverwrittenAtLaunch`) and the other CB-20 tests in `AppStateTests`.
 
 BUG-1 to BUG-3 were fixed before the Ledger existed, so they carry no session number. They are taken from the commit messages on `main`, not re-tested. BUG-4 and BUG-5 were found in session 01 while building the Chronobar window; they are fixed on the task 3 branch and count as fixed on `main` once PR #4 merges.

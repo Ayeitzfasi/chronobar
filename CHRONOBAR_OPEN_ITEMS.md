@@ -50,7 +50,7 @@ Decided by the coordinator, 6 December 2026 (Zeroe decision 32): no code change 
 
 ## Resolved (carried for the resolution trail)
 
-### CB-20 — A save that cannot be read is overwritten by the default places at the next launch — RESOLVED (once PR #PRNUM merges)
+### CB-20 — A save that cannot be read is overwritten by the default places at the next launch — RESOLVED (once PR #11 merges)
 Fixed in session 08 (BUG-6). `PersistenceService.loadZones` returns `ZonesLoad`: saved, nothing saved, or unreadable (data that does not decode, or a value that is not data). On "unreadable" it first copies the value as it was to `chronobar.savedZones.unreadable`, or, when that holds a different value, to `chronobar.savedZones.unreadable.latest`, replacing an earlier one there; a value equal to either copy is not copied again, so at most two copies are kept (the coordinator's decision in session 08). `AppState` then shows the default places and saves nothing at launch; the list is saved only when the person changes it. `PersistenceService.log` is private, and its lines name no place or coordinates. `AppStateTests.unreadableSaveIsKeptAtLaunch` replaces `unreadableSaveIsOverwrittenAtLaunch`. The notice on screen is CB-21. Left open: see the session 08 close-out's gaps.
 
 ### CB-10 — Undo on Remove in the Chronobar window — RESOLVED (merged 6 December 2026, PR #10, `407523c`)

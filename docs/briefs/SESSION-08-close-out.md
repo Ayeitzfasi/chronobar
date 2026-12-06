@@ -2,9 +2,9 @@
 
 **Type:** outcome · **Date:** 2026-12-06 · **Brief:** [`BRIEF-session-08-keep-unreadable-save.md`](./BRIEF-session-08-keep-unreadable-save.md)
 
-**Disposition:** **DONE**, with the gaps below. A launch that cannot read the saved locations now keeps them under their own key, shows the default places, and saves nothing until the person changes the list. It is tested with fixed dates and documented. The pull request (#PRNUM) is open and nothing is merged, so CB-20 is "resolved once PR #PRNUM merges" and BUG-6 is "fixed once PR #PRNUM merges". PR #10 merged at `407523c`, so session 07's node is now Current and CB-10 is merged.
+**Disposition:** **DONE**, with the gaps below. A launch that cannot read the saved locations now keeps them under their own key, shows the default places, and saves nothing until the person changes the list. It is tested with fixed dates and documented. The pull request (#11) is open and nothing is merged, so CB-20 is "resolved once PR #11 merges" and BUG-6 is "fixed once PR #11 merges". PR #10 merged at `407523c`, so session 07's node is now Current and CB-10 is merged.
 
-**PR:** #PRNUM — "fix(persistence): keep saved locations that could not be read"
+**PR:** #11 — "fix(persistence): keep saved locations that could not be read"
 **Effort:** not measured. This worker cannot see token totals or active time (it has no `/cost` or status line). The session's commits run from `bfdd087` (22:29) to this close-out on 6 December 2026.
 
 ## What was built — the arc
