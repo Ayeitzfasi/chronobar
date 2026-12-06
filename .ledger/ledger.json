@@ -3,7 +3,7 @@
   "prefix": "CHRONOBAR",
   "slug": "chronobar",
   "tier": "full",
-  "session": 15,
+  "session": 16,
   "statusVocab": ["Live", "Current", "Planned"],
   "digest": { "defaultWindow": "last 7 days" },
   "notify": {
