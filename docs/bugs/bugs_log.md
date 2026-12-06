@@ -6,13 +6,14 @@
 > Reconciled on `close` — new bugs added under **Open**, fixed bugs moved to **Fixed**
 > keeping their ID + a one-line resolution.
 
-**Last updated:** 6 December 2026 (session 01).
+**Last updated:** 6 December 2026 (session 06).
 
 ---
 
 ## Open
 
-None known. Add new defects here with a `BUG-#` ID.
+### BUG-6 — An unreadable saved-locations value is overwritten by the default places at launch — OPEN (found in session 06; tracked as CB-20)
+If `chronobar.savedZones` cannot be decoded, `PersistenceService.loadZones` returns no locations, `AppState` starts from the default places and saves them at once, over the person's unreadable data. Found by reading the code while adding the persistence log (the failure is now logged); a test (`unreadableSaveIsOverwrittenAtLaunch` in `AppStateTests`) records today's behaviour. Not changed in session 06, by the spec; the fix is in CB-20.
 
 ---
 
