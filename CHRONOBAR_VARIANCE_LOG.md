@@ -12,7 +12,7 @@ distinct:
 
 **Related:** `CHRONOBAR_OPEN_ITEMS.md` (forward work) ·
 `docs/CHRONOBAR_BUILD_STATUS.md` (scoreboard).
-**Last updated:** 6 December 2026 (session 04).
+**Last updated:** 6 December 2026 (session 09).
 
 ---
 
@@ -50,6 +50,11 @@ distinct:
 **What's actually true:** the gap is also 4 hours from 31 October 2027 01:00 UTC to 7 November 2027 06:00 UTC (the UK has gone back and the US has not yet). The tests in `DaylightSavingServiceTests.swift` check the March period exactly as specified and the autumn week as well, and the Coming changes list shows both.
 **Action needed:** Fasi or the coordinator corrects the PRD's test line ("5 hours otherwise, except 31 October to 7 November"). The task could not edit the PRD (not on its file list). **Severity:** low.
 **What closed it:** session 04 (on the coordinator's instruction) corrected PRD F4's test line to name both 4-hour periods: 14 to 28 March 2027, and 31 October 2027 01:00 UTC to 7 November 2027 06:00 UTC.
+
+### VAR-5 — The release checklist pushes `prod` directly, which the new pre-push hook refuses  · status: Open · logged 6 December 2026 (session 09)
+**What's written:** `docs/release-checklist.md` step 2 merges `main` into `prod` locally and runs `git push origin prod`. Session 09's `hooks/pre-push` (the template's, unchanged) refuses any push to `prod`, and its message says prod is released "through a pull request from main into prod". `CLAUDE.md`'s Production line (the coordinator's wording) says "A person merges main into prod … as docs/release-checklist.md describes".
+**What's actually true:** on any Mac where `git config core.hooksPath hooks` is set, step 2 is refused, and so is the one-time `git push origin main:prod` that creates `prod`, unless the person uses `--no-verify` or does it before switching the hook on. A direct push to `prod` also runs no checks, because the workflow runs on pull requests only.
+**Action needed:** Fasi chooses: change step 2 to a pull request from `main` into `prod` (which runs the checks), or keep the direct push and do it with the hook off. Session 09 could not edit the checklist (not on its file list). **Severity:** medium.
 
 ---
 
