@@ -45,7 +45,9 @@ pids_running_binary() {
 
 # Quits only the process this script started.
 quit_launched() {
-  if [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null; then
+  # Checks the pid still belongs to the binary this script started, so a pid the system has reused
+  # for something else, after the app quit on its own, is never signalled.
+  if [ -n "$pid" ] && [ "$(ps -o command= -p "$pid" 2>/dev/null)" = "$binary" ]; then
     kill -TERM "$pid" 2>/dev/null || true
     for _ in 1 2 3 4 5 6 7 8 9 10; do
       kill -0 "$pid" 2>/dev/null || break
