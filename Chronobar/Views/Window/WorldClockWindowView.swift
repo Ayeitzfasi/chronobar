@@ -210,11 +210,26 @@ struct WorldClockWindowView: View {
                 .lineLimit(1)
                 .truncationMode(.tail)
                 .accessibilityHidden(true)   // the button's label names the place
-            Button("Undo") { undo(offer) }
-                .buttonStyle(.bordered)
-                .fixedSize()
-                .accessibilityLabel("Undo remove \(offer.zone.label)")
-                .help("Put \(offer.zone.label) back (\u{2318}Z)")
+            UndoButton(place: offer.zone.label) { undo(offer) }
+        }
+    }
+
+    /// The Undo button: a standard bordered push button, at least as large as the bar's 40 by 32 targets
+    /// (CB-22). The bordered style puts 4 points above and below its label, so a label 24 points high makes
+    /// a button 32 high, the bar's own row height, and the bar does not grow when the offer appears.
+    struct UndoButton: View {
+        let place: String
+        let action: () -> Void
+
+        var body: some View {
+            Button(action: action) {
+                Text("Undo")
+                    .frame(minWidth: 40, minHeight: 24)
+            }
+            .buttonStyle(.bordered)
+            .fixedSize()
+            .accessibilityLabel("Undo remove \(place)")
+            .help("Put \(place) back (\u{2318}Z)")
         }
     }
 

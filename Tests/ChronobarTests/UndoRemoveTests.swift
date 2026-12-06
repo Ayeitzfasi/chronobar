@@ -1,5 +1,7 @@
+import AppKit
 import Combine
 import Foundation
+import SwiftUI
 import Testing
 @testable import Chronobar
 
@@ -348,5 +350,14 @@ struct UndoRemoveTests {
         f.undo.undo()   // the remove
         #expect(!WorldClockWindowView.canUndo(offer, with: f.undo))
         #expect(f.labelsInOrder == ["Dubai", "Hyderabad", "London", "Toronto"])
+    }
+
+    @Test("the Undo button is at least as large as the action bar's 40 by 32 targets, and no taller than its row")
+    func undoButtonSize() {
+        let size = NSHostingView(rootView: WorldClockWindowView.UndoButton(place: "London") {}).fittingSize
+        #expect(size.width >= 40)
+        #expect(size.height >= 32)
+        // The bar's buttons are 32 high: a taller Undo button would make the bar jump when it appears.
+        #expect(size.height <= 32)
     }
 }
