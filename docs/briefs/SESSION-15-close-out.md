@@ -4,7 +4,7 @@
 
 **Disposition:** **DONE**, with the gaps below. The three changes from the coordinator's decisions on PR #17's review notes are in: CB-9's backup and restore steps are safe for a tester's data, the privacy page says plainly that Chronobar never sends the kept copies anywhere, and the misplaced test comment has its own line. No app code changed. The coordinator merges the pull request (it changes no rules file or workflow).
 
-**PR:** pending — "docs(privacy): safer CB-9 test steps and one clear line on kept copies"
+**PR:** #18 — "docs(privacy): safer CB-9 test steps and one clear line on kept copies"
 **Effort:** not measured. This worker cannot see token totals or active time (no `/cost` or status line). By commit times the session ran on 7 December 2026.
 
 ## What was built — the arc
