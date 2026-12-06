@@ -19,6 +19,15 @@ struct TimeScrubbingView: View {
         return Double((comps.hour ?? 0) * 60 + (comps.minute ?? 0))
     }
 
+    /// The slider's value as VoiceOver says it: the time shown at the base, not a number of minutes.
+    private var spokenTime: String {
+        let formatter = DateFormatter()
+        formatter.timeStyle = .short
+        formatter.dateStyle = .none
+        formatter.timeZone = baseTZ
+        return formatter.string(from: appState.effectiveDate)
+    }
+
     private func setMinuteOfDay(_ minutes: Double) {
         let baseDate = appState.isUsingNow ? Date() : appState.selectedDate
         appState.isUsingNow = false
@@ -48,7 +57,7 @@ struct TimeScrubbingView: View {
         VStack(spacing: 8) {
             HStack {
                 DatePicker(
-                    "",
+                    "Date",
                     selection: Binding(
                         get: { appState.effectiveDate },
                         set: { setDate($0) }
@@ -57,6 +66,7 @@ struct TimeScrubbingView: View {
                 )
                 .labelsHidden()
                 .datePickerStyle(.compact)
+                .accessibilityLabel("Date to show")
                 Spacer()
             }
 
@@ -69,6 +79,8 @@ struct TimeScrubbingView: View {
                 step: 15
             )
             .tint(.blue)
+            .accessibilityLabel("Time of day at the base location")
+            .accessibilityValue(spokenTime)
 
             HStack {
                 ForEach(["12AM", "6AM", "12PM", "6PM", "11PM"], id: \.self) { marker in
