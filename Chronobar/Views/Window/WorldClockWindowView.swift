@@ -6,16 +6,29 @@ import SwiftUI
 ///
 /// Keyboard: Tab moves between the controls; in the list the arrow keys move the selection, Return
 /// renames it and Delete removes it (not while a name is being edited, when Delete edits the text); Option-Command with the up or down arrow moves it; Command-N adds.
+/// Command-Z undoes a remove and Shift-Command-Z redoes it, on the window's undo manager. As in any Mac
+/// window, that one undo stack also holds a name's typing: while a name is edited, Command-Z undoes the
+/// typing first, then the last remove.
 struct WorldClockWindowView: View {
     @EnvironmentObject var appState: AppState
+    /// The window's undo manager: a remove is registered here, so Command-Z (Edit > Undo) puts it back.
+    /// It goes with the window, so an undo never outlives the window, nor a quit.
+    @Environment(\.undoManager) private var undoManager
 
     @State private var selection: UUID?
     @State private var renamingID: UUID?
     @State private var isAdding = false
+    /// The last remove, for the Undo control in the action bar.
+    @State private var undoOffer: UndoOffer?
+    /// The list has the keyboard: set after the Undo button, which goes away as it is pressed, so the arrow
+    /// keys and Delete carry on in the list.
+    @FocusState private var isListFocused: Bool
 
-    /// `selection` is for screenshots and tests; the window opens with nothing selected.
-    init(selection: UUID? = nil) {
+    /// `selection` and `undoOffer` are for screenshots and tests; the window opens with nothing selected
+    /// and nothing to undo.
+    init(selection: UUID? = nil, undoOffer: UndoOffer? = nil) {
         _selection = State(initialValue: selection)
+        _undoOffer = State(initialValue: undoOffer)
     }
 
     var body: some View {
@@ -115,6 +128,7 @@ struct WorldClockWindowView: View {
                 ComingChangesSection(changes: appState.comingChanges)
             }
             .listStyle(.inset)
+            .focused($isListFocused)
             .accessibilityLabel("Locations")
             .onDeleteCommand {
                 if let id = Self.locationToRemove(selection: selection, renamingID: renamingID) { remove(id) }
@@ -123,7 +137,7 @@ struct WorldClockWindowView: View {
     }
 
     /// The location the Delete key removes: the selected one, and none while a name is being edited.
-    /// Delete and Backspace then belong to the text, because removing a location cannot be undone yet (CB-10).
+    /// Delete and Backspace then belong to the text, which is what a person editing a name means by them.
     /// The Remove button and the context menu are deliberate clicks and do not use this.
     static func locationToRemove(selection: UUID?, renamingID: UUID?) -> UUID? {
         renamingID == nil ? selection : nil
@@ -153,10 +167,76 @@ struct WorldClockWindowView: View {
     private var actionBar: some View {
         HStack(spacing: 4) {
             actionButtons
-            Spacer()
+            Spacer(minLength: 12)
+            if let offer = Self.visibleUndoOffer(undoOffer, zones: appState.savedZones, renamingID: renamingID) {
+                undoControl(offer)
+            }
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 8)
+    }
+
+    // MARK: - Undo the last remove
+
+    /// What the Undo control offers: the location the last remove took, the list as that remove left it, and
+    /// the name of the undo action the remove registered ("Remove London").
+    struct UndoOffer: Equatable {
+        let zone: SavedTimeZone
+        let listAfterRemove: [SavedTimeZone]
+        let actionName: String
+    }
+
+    /// The offer while it still stands: only while the list is as the remove left it (any other change to it,
+    /// undo included, ends the offer) and no name is being edited (the name's typing is on the same undo stack).
+    /// Worked out at each redraw from what is on screen, so it needs no timer and no observer.
+    static func visibleUndoOffer(_ offer: UndoOffer?, zones: [SavedTimeZone], renamingID: UUID?) -> UndoOffer? {
+        guard let offer, renamingID == nil, zones == offer.listAfterRemove else { return nil }
+        return offer
+    }
+
+    /// "Removed London" and a standard Undo button, at the trailing end of the bar the Remove button is in.
+    /// It appears at once, with no animation: it follows a click or the Delete key.
+    private func undoControl(_ offer: UndoOffer) -> some View {
+        HStack(spacing: 8) {
+            // In the primary label colour: the secondary one is under 4.5:1 on the window background, and these
+            // are the only words that say what was removed.
+            Text("Removed \(offer.zone.label)")
+                .font(.callout)
+                .lineLimit(1)
+                .truncationMode(.tail)
+                .accessibilityHidden(true)   // the button's label names the place
+            Button("Undo") { undo(offer) }
+                .buttonStyle(.bordered)
+                .fixedSize()
+                .accessibilityLabel("Undo remove \(offer.zone.label)")
+                .help("Put \(offer.zone.label) back (\u{2318}Z)")
+        }
+    }
+
+    /// Undoes this remove on the window's undo manager, as Command-Z would when it is the last thing done; then
+    /// the location is selected and the list has the keyboard again. If something else is on top of the undo
+    /// stack, the button undoes nothing it does not name: the offer ends instead.
+    private func undo(_ offer: UndoOffer) {
+        guard let undoManager, Self.canUndo(offer, with: undoManager) else {
+            undoOffer = nil
+            return
+        }
+        undoManager.undo()
+        if appState.savedZones.contains(where: { $0.id == offer.zone.id }) { selection = offer.zone.id }
+        isListFocused = true
+    }
+
+    /// True when the next undo is this offer's remove.
+    static func canUndo(_ offer: UndoOffer, with undoManager: UndoManager) -> Bool {
+        undoManager.canUndo && undoManager.undoActionName == offer.actionName
+    }
+
+    /// Tells VoiceOver what the remove did and how to take it back, without moving its focus.
+    private func announceRemoval(of name: String) {
+        NSAccessibility.post(element: NSApp as Any, notification: .announcementRequested, userInfo: [
+            .announcement: "Removed \(name). Command-Z to undo.",
+            .priority: NSAccessibilityPriorityLevel.high.rawValue,
+        ])
     }
 
     @ViewBuilder
@@ -215,8 +295,11 @@ struct WorldClockWindowView: View {
         return appState.canMove(from: move.source, to: move.destination)
     }
 
+    /// Starting a rename ends any Undo offer: the name's typing goes on the same undo stack, above the remove.
     private func startRenaming(_ zone: SavedTimeZone) {
-        if canEdit(zone) { renamingID = zone.id }
+        guard canEdit(zone) else { return }
+        renamingID = zone.id
+        undoOffer = nil
     }
 
     /// An icon button for the bar. Its hit area is 40 by 32, larger than its 16-point symbol.
@@ -287,11 +370,18 @@ struct WorldClockWindowView: View {
         return (IndexSet(integer: index), step < 0 ? target : target + 1)
     }
 
-    /// Removes the location and selects its neighbour, so the keyboard carries on from where it was.
+    /// Removes the location, registers its undo with the window, offers Undo in the bar and selects its
+    /// neighbour, so the keyboard carries on from where it was.
     private func remove(_ id: UUID) {
         let zones = appState.orderedZones
         guard let index = zones.firstIndex(where: { $0.id == id }), canEdit(zones[index]) else { return }
-        appState.removeZones(at: IndexSet(integer: index))
+        // Offered only when there is an undo manager to undo it with.
+        let removed = appState.removeZones(at: IndexSet(integer: index), undoManager: undoManager)
+        if let zone = removed.first?.zone, undoManager != nil {
+            undoOffer = UndoOffer(zone: zone, listAfterRemove: appState.savedZones,
+                                  actionName: AppState.removeActionName(for: removed))
+            announceRemoval(of: zone.label)
+        }
         let remaining = appState.orderedZones
         selection = remaining.isEmpty ? nil : remaining[min(index, remaining.count - 1)].id
         if renamingID == id { renamingID = nil }

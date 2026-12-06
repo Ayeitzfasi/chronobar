@@ -96,6 +96,8 @@ Dubai · Hyderabad · London · Toronto
 
 Change these any time in the Chronobar window: click **Open Chronobar** in the menu bar panel, then add, rename, reorder or remove places, or set the base. (An organisation's profile can preset the locations instead; see below.)
 
+Removed a location by mistake? Press ⌘Z or click Undo.
+
 ## Managed settings (for IT)
 
 An IT team can roll Chronobar out to staff and preset it with a configuration profile for the preference domain **`com.chronobar.app`**, delivered by your device management (MDM) system. A sample profile is in [`docs/managed-settings.mobileconfig`](docs/managed-settings.mobileconfig): it presets four locations, London as the base, and the prayer layer. Replace its placeholder UUIDs and "Example Co" with your own before you use it.

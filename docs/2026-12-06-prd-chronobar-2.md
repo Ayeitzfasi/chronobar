@@ -43,7 +43,7 @@ People who work across countries need to see the time where their colleagues and
 - Add a location by searching:
   - a city list of at least 150 cities, each with country, coordinates and time zone;
   - or any IANA time zone name.
-- Remove, rename, reorder, or set a location as the base. Each change shows in the menu bar panel at once and survives a restart.
+- Remove, rename, reorder, or set a location as the base. Each change shows in the menu bar panel at once and survives a restart. Removed a location by mistake? Press ⌘Z or click Undo.
 - A test checks every city's coordinates against its time zone: the longitude must fit the zone's standard offset within 3 hours, with listed exceptions. This catches a wrong sign or swapped numbers.
 - Every button, toggle and text field in the new views has an accessibility label, which the QA reviewer checks in the code. The window works by keyboard alone: Tab, Return, Delete and the arrow keys.
 
