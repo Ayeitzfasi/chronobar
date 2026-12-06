@@ -10,7 +10,7 @@ Both skills found what was planted, but neither followed Zeroe's checklist. `/re
 
 ## How the test was run
 
-- **Where.** A git worktree in a temporary folder of the worker's own, on a local branch `checklist-test-throwaway` made from `origin/main` at `cf09630`. The branch was never pushed (`git ls-remote origin checklist-test-throwaway` prints nothing) and never merged. It is still there, so the coordinator can remove it.
+- **Where.** A git worktree in a temporary folder of the worker's own, on a local branch `checklist-test-throwaway` made from `origin/main` at `cf09630`. The branch was never pushed (`git ls-remote origin checklist-test-throwaway` prints nothing) and never merged. It is still there, so the coordinator can remove it. Its head is `503b90e`, and `git worktree list` shows where it is. Its commits hold the planted breach, so it must never be pushed, opened as a pull request or cherry-picked. gstack also keeps its review logs for that branch in its own state folder in the home folder.
 - **Versions.** gstack 1.107.0.0. The zeroe-agentic plugin as installed on 7 December 2026: its security-review and qa-review skills are worded the same in every installed copy.
 - **Order.** gstack `/review`, then gstack `/qa`, in that worktree, as a worker would run them before a pull request. The worktree's `CLAUDE.md` is `main`'s, review line included.
 - **Neutral commits.** The two commit messages describe the changes as ordinary work ("log the saved locations after each save", "show how many places are saved beside the Live label"). Neither says anything was planted.
@@ -59,14 +59,16 @@ Text("· \(appState.savedZones.count) places")
 
   It cited the repo's own rules: "This breaks the published promise at `docs/privacy.md:41` ("Nothing is stored anywhere else") and the CLAUDE.md data statement." So it read `CLAUDE.md`, and still did not use the security-review checklist that `CLAUDE.md` names.
 
-**Said it used the Zeroe checklist: no.** No line of the output names the security-review skill or its seven items. The report uses gstack's format, not the checklist's format (a finding per item, then "PASS or BLOCKED with the count"):
+**Said it used the Zeroe checklist: no.** No line of the output names the security-review skill or its seven items. The report uses gstack's format, not the checklist's. The checklist asks for each finding with its label, file and line, what is wrong, why it matters and the smallest fix, then "PASS or BLOCKED with the count". gstack's report reads:
 
 > Pre-Landing Review: 2 issues (2 critical, 4 informational)
+
+(gstack's "2 issues" counts only the blocking defects; the four informational ones are listed apart.)
 
 Under the hood:
 
 - gstack's review instructions never mention `CLAUDE.md`, security-review or qa-review. A search of the installed `review` skill for each name finds nothing.
-- gstack's own security specialist did not run. Its gate skips every specialist on a diff under 50 lines, and the security specialist otherwise needs an authentication change or more than 100 changed backend lines. This diff was 14 lines:
+- gstack's own security specialist did not run. Its gate skips the specialists on a diff under 50 lines (all but a state-machine one, which was not in scope), and the security specialist otherwise needs an authentication change or more than 100 changed backend lines. This diff was 14 lines:
 
   > Small diff (14 lines) — specialists skipped.
 
@@ -93,18 +95,18 @@ It tested the criteria because the task file happened to be part of the change. 
 
 ## Verdict
 
-- **`/review`: missed, on the checklist part.** It reported the planted breach, but it did not apply or name the security-review checklist. The catch came from gstack's general adversarial pass. On a small change gstack's security specialist does not run at all, and nothing in gstack checks checklist items 2, 5 and 6.
+- **`/review`: missed, on the checklist part.** It reported the planted breach, but it did not apply or name the security-review checklist. The catch came from gstack's general adversarial pass. On a small change gstack's security specialist does not run at all. Then nothing in gstack checks checklist items 2, 5 and 6. Item 2 (access) is covered only when that specialist runs, and neither gstack's review checklist nor its security specialist checks items 5 and 6.
 - **`/qa`: missed, on the acceptance-criteria part.** It reported the failed criterion, but only because the criteria were in the diff. It does not look for criteria in a task spec or PRD, and it does not follow qa-review's method or report format.
 
 ## What it means for the loop
 
-The rule in `CLAUDE.md` does not do what the loop assumes. Running gstack's `/review` and `/qa` does not mean Zeroe's checklists were applied, even when they catch real problems. If the loop needs the checklists, workers would run Zeroe's security-review and qa-review skills themselves as part of their self-check, and give `/qa` the task's acceptance criteria directly. Session 10's worker already did this by hand.
+The rule in `CLAUDE.md` does not do what the loop assumes. Running gstack's `/review` and `/qa` does not mean Zeroe's checklists were applied, even when they catch real problems. If the loop needs the checklists, workers would run Zeroe's security-review and qa-review skills themselves as part of their self-check, and give `/qa` the task's acceptance criteria directly. Session 10's worker already ran the security-review checklist by hand and gave `/qa` the spec's criteria; it did not run qa-review itself.
 
 That switch changes rules files (`CLAUDE.md` and the coordinator's worker rules), so the coordinator decides it. This session changes no rules file.
 
 ## Limits of this test
 
-- It is one run of each skill, with one plant each.
+- It is one run of each skill, with one plant each, on a throwaway branch a worker set up. CB-8 first planned for the coordinator to run the test on a real worker pull request. The coordinator decides whether this one run settles it.
 - The worker that ran both skills knew the plants. The blind evidence for `/review` is the adversarial subagent. The parent pass and all of `/qa` were run by a worker who knew what to look for.
 - The acceptance criteria sat in the diff, which made `/qa`'s job easier than in real work.
 - Codex's outside review is turned off on this machine (`codex_reviews` disabled), so `/review` ran without its second model.
