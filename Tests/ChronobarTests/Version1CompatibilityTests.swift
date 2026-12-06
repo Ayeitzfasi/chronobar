@@ -5,6 +5,8 @@ import Testing
 /// Chronobar 1.0 saves its zones as `JSONEncoder().encode([SavedTimeZone])` with default settings,
 /// as Data under the UserDefaults key "chronobar.savedZones". `Fixtures/v1-saved-zones.json` is that
 /// output. Both the key and the file are written out literally here, so a rename in the code fails the test.
+/// The fixture's exact bytes go into an in-memory store under that key and come back through
+/// PersistenceService's own decoding.
 @Suite("Zones saved by 1.0")
 @MainActor
 struct Version1CompatibilityTests {
@@ -16,10 +18,10 @@ struct Version1CompatibilityTests {
     }
 
     /// A store holding the fixture under the 1.0 key, as it would be after a 1.0 launch.
-    private func storeWithFixture() throws -> (store: TestSupport.TestDefaults, saved: Data) {
-        let store = TestSupport.TestDefaults()
+    private func storeWithFixture() throws -> (store: TestSupport.InMemoryStore, saved: Data) {
+        let store = TestSupport.InMemoryStore()
         let saved = try fixtureData()
-        store.defaults.set(saved, forKey: version1Key)
+        store.setData(saved, forKey: version1Key)
         return (store, saved)
     }
 
@@ -31,9 +33,8 @@ struct Version1CompatibilityTests {
     @Test("PersistenceService loads a 1.0 save unchanged")
     func persistenceLoadsFixture() throws {
         let (store, _) = try storeWithFixture()
-        defer { store.cleanup() }
 
-        let zones = PersistenceService(defaults: store.defaults).loadZones()
+        let zones = PersistenceService(store: store).loadZones()
         #expect(zones.map(\.label) == ["Dubai", "Hyderabad", "London", "Toronto", "Mumbai"])
         #expect(zones.map(\.identifier) == ["Asia/Dubai", "Asia/Kolkata", "Europe/London", "America/Toronto", "Asia/Kolkata"])
         #expect(zones.map(\.sortOrder) == [0, 1, 2, 3, 4])
@@ -44,14 +45,13 @@ struct Version1CompatibilityTests {
     @Test("AppState starts from a 1.0 save and does not replace it with the defaults")
     func appStateLoadsFixture() throws {
         let (store, saved) = try storeWithFixture()
-        defer { store.cleanup() }
 
         let state = TestSupport.makeState(store: store)
         #expect(state.savedZones.count == 5)
         #expect(state.baseZone?.label == "Dubai")
         #expect(state.conversionResults.map(\.zone.label) == ["Dubai", "Hyderabad", "London", "Toronto", "Mumbai"])
         // Loading must not rewrite the save.
-        #expect(store.defaults.data(forKey: version1Key) == saved)
+        #expect(store.data(forKey: version1Key) == saved)
     }
 
     @Test("the fixture is what 1.0's encoder writes: the same JSON as encoding the same zones today")
@@ -68,12 +68,11 @@ struct Version1CompatibilityTests {
     @Test("a 1.0 save survives a change made in this version and is still readable as 1.0 wrote it")
     func roundTripKeepsFormat() throws {
         let (store, _) = try storeWithFixture()
-        defer { store.cleanup() }
 
         let state = TestSupport.makeState(store: store)
         state.setBaseZone(state.savedZones[2])
 
-        let data = try #require(store.defaults.data(forKey: version1Key))
+        let data = try #require(store.data(forKey: version1Key))
         let keys = try #require((try JSONSerialization.jsonObject(with: data) as? [[String: Any]])?.first?.keys)
         #expect(Set(keys) == ["id", "label", "identifier", "sortOrder", "isBaseZone"])
     }

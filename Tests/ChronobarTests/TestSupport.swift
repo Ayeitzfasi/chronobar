@@ -6,29 +6,20 @@ enum TestSupport {
     /// Europe's has not begun, so Toronto is on UTC-4 and London on UTC+0.
     static let fixedDate = Date(timeIntervalSince1970: 1_805_067_000)
 
-    /// A UserDefaults suite of its own, so no test touches the real user defaults.
-    /// `cleanup` removes it.
-    struct TestDefaults {
-        let suiteName = "com.chronobar.tests.\(UUID().uuidString)"
-        let defaults: UserDefaults
+    /// A store that keeps its data in memory, so a test never touches UserDefaults and writes nothing to disk.
+    /// (A UserDefaults suite cannot be used here: the preferences daemon writes a plist for it into
+    /// ~/Library/Preferences, after the test has finished, and it cannot be cleaned up reliably.)
+    final class InMemoryStore: DataStore {
+        private var values: [String: Data] = [:]
 
-        init() {
-            defaults = UserDefaults(suiteName: suiteName)!
-        }
-
-        func cleanup() {
-            defaults.removePersistentDomain(forName: suiteName)
-            // That empties the suite but leaves its plist file in ~/Library/Preferences. Remove the file too.
-            let preferences = FileManager.default.urls(for: .libraryDirectory, in: .userDomainMask)[0]
-                .appendingPathComponent("Preferences/\(suiteName).plist")
-            try? FileManager.default.removeItem(at: preferences)
-        }
+        func data(forKey key: String) -> Data? { values[key] }
+        func setData(_ data: Data, forKey key: String) { values[key] = data }
     }
 
     /// An AppState on its own store and a fixed clock. `savedZones` are saved first, as an earlier launch would have.
     @MainActor
-    static func makeState(store: TestDefaults, savedZones: [SavedTimeZone]? = nil, now: Date = fixedDate) -> AppState {
-        let persistence = PersistenceService(defaults: store.defaults)
+    static func makeState(store: InMemoryStore, savedZones: [SavedTimeZone]? = nil, now: Date = fixedDate) -> AppState {
+        let persistence = PersistenceService(store: store)
         if let savedZones { persistence.saveZones(savedZones) }
         return AppState(persistence: persistence, now: { now })
     }

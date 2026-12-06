@@ -26,12 +26,11 @@ struct SnapshotTests {
     }
 
     /// An AppState with the default zones, or with `zones` when given (an empty list, for the empty panel), at the sample date.
-    private func makeState(zones: [SavedTimeZone]?) -> (AppState, TestSupport.TestDefaults) {
-        let store = TestSupport.TestDefaults()
-        let state = TestSupport.makeState(store: store, now: Self.sampleDate)
+    private func makeState(zones: [SavedTimeZone]?) -> AppState {
+        let state = TestSupport.makeState(store: TestSupport.InMemoryStore(), now: Self.sampleDate)
         // Set after loading: saving an empty list would be read back as "no zones" and bring the defaults back.
         if let zones { state.savedZones = zones }
-        return (state, store)
+        return state
     }
 
     /// Draws the view in an NSHostingView inside an offscreen window and caches its display, so
@@ -73,14 +72,12 @@ struct SnapshotTests {
     @Test("render the menu bar panel and the settings views", .enabled(if: snapshotsEnabled))
     func renderScreens() throws {
         for scheme in [ColorScheme.light, .dark] {
-            let (state, store) = makeState(zones: nil)
-            defer { store.cleanup() }
+            let state = makeState(zones: nil)
             let viewModel = SettingsViewModel()
 
             try write(MenuBarContentView().environmentObject(state), name: "menu-bar-panel", scheme: scheme)
 
-            let (empty, emptyStore) = makeState(zones: [])
-            defer { emptyStore.cleanup() }
+            let empty = makeState(zones: [])
             try write(MenuBarContentView().environmentObject(empty), name: "menu-bar-panel-empty", scheme: scheme)
 
             try write(SettingsView().environmentObject(state), name: "settings", scheme: scheme)
