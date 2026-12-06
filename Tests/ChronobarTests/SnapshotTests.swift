@@ -171,6 +171,24 @@ struct SnapshotTests {
             .environmentObject(state)
     }
 
+    @Test("render the window after a launch that could not read the saved places, with one kept copy and with two", .enabled(if: snapshotsEnabled))
+    func renderUnreadableSaveNotice() throws {
+        for scheme in [ColorScheme.light, .dark] {
+            // One launch that could not read the save: the default places, and the notice for one copy.
+            let store = TestSupport.InMemoryStore()
+            let one = AppStateTests.failedLaunch(store, saved: AppStateTests.unreadable).state
+            try write(WorldClockWindowView().environmentObject(one).frame(width: 560, height: 680),
+                      name: "window-unreadable-notice", scheme: scheme)
+            // A later launch with a different save that could not be read either: two copies.
+            let two = AppStateTests.failedLaunch(store, saved: AppStateTests.otherUnreadable).state
+            try write(WorldClockWindowView().environmentObject(two).frame(width: 560, height: 680),
+                      name: "window-unreadable-notice-two", scheme: scheme)
+            // The longer message at the smallest window width, where it wraps most.
+            try write(WorldClockWindowView().environmentObject(two).frame(width: 460, height: 680),
+                      name: "window-unreadable-notice-two-narrow", scheme: scheme)
+        }
+    }
+
     @Test("render the Coming changes section, at a normal and at the smallest window width", .enabled(if: snapshotsEnabled))
     func renderComingChanges() throws {
         for scheme in [ColorScheme.light, .dark] {

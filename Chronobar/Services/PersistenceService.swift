@@ -45,6 +45,10 @@ class PersistenceService {
     /// person's newer list. A later different one replaces it, so at most two copies are ever kept
     /// (decided by the coordinator in session 08).
     static let latestUnreadableZonesKey = "chronobar.savedZones.unreadable.latest"
+    /// The fingerprint of the kept copies the person dismissed the window's notice for (CB-21): the copies'
+    /// names and SHA-256 digests (`UnreadableSaveNotice.fingerprint`), never their data. It is written only by
+    /// Dismiss, and the copies themselves are never changed.
+    static let dismissedUnreadableNoticeKey = "chronobar.savedZones.unreadable.dismissed"
     /// The prayer times layer's settings, one plain value each (a Bool and two strings), so each can be
     /// read and set on its own. They can show a person's religious practice: they stay in the app's
     /// sandbox container and never leave the Mac (`docs/privacy.md`).
@@ -132,6 +136,33 @@ class PersistenceService {
         }
         store.set(value, forKey: Self.latestUnreadableZonesKey)
         return .copiedAsLatest
+    }
+
+    /// The unreadable saves kept so far (`keepUnreadable`), the first before the latest, each as its stored
+    /// bytes. Reads only: nothing here changes a kept copy.
+    func keptUnreadableSaves() -> [KeptUnreadableSave] {
+        [(KeptUnreadableSave.Which.first, Self.unreadableZonesKey), (.latest, Self.latestUnreadableZonesKey)]
+            .compactMap { which, key in
+                guard let value = store.object(forKey: key), let bytes = Self.storedBytes(of: value) else { return nil }
+                return KeptUnreadableSave(which: which, bytes: bytes)
+            }
+    }
+
+    /// A stored value's bytes: data as it is, and any other property list value (a string or number written by
+    /// hand) as XML, the form the preferences file keeps it in. Nil only for a value no property list can hold.
+    static func storedBytes(of value: Any) -> Data? {
+        if let data = value as? Data { return data }
+        return try? PropertyListSerialization.data(fromPropertyList: value, format: .xml, options: 0)
+    }
+
+    /// The fingerprint of the copies whose notice the person dismissed, if any.
+    func dismissedUnreadableNotice() -> String? {
+        store.string(forKey: Self.dismissedUnreadableNoticeKey)
+    }
+
+    /// Remembers that the notice for these copies was dismissed. Writes only its own key.
+    func saveDismissedUnreadableNotice(_ fingerprint: String) {
+        store.set(fingerprint, forKey: Self.dismissedUnreadableNoticeKey)
     }
 
     /// Saves the locations. If they cannot be encoded the failure is reported and the last good save is kept.

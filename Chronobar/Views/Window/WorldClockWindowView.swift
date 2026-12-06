@@ -35,6 +35,11 @@ struct WorldClockWindowView: View {
         VStack(spacing: 0) {
             header
             Divider()
+            // A saved list that could not be read (CB-21): above the list, until dismissed.
+            if let notice = appState.unreadableSaveNotice {
+                UnreadableSaveNoticeView(notice: notice) { appState.dismissUnreadableSaveNotice() }
+                Divider()
+            }
             // The times move on at each whole minute (and only while this window is on screen), on the same
             // minute timeline as the panel, and stop while a time is picked.
             TimelineView(appState.timelineSchedule) { _ in
@@ -287,7 +292,7 @@ struct WorldClockWindowView: View {
         if canUndo {
             undoManager?.undo()
         } else {
-            announce(Self.refusedUndoMessage)
+            Self.announce(Self.refusedUndoMessage)
         }
         isListFocused = true
     }
@@ -303,8 +308,8 @@ struct WorldClockWindowView: View {
         undoManager.canUndo && undoManager.undoActionName == offer.actionName
     }
 
-    /// Tells VoiceOver what a remove or an Undo click did, without moving its focus.
-    private func announce(_ announcement: String) {
+    /// Tells VoiceOver what a remove, an Undo click or a copy from the notice did, without moving its focus.
+    static func announce(_ announcement: String) {
         NSAccessibility.post(element: NSApp as Any, notification: .announcementRequested, userInfo: [
             .announcement: announcement,
             .priority: NSAccessibilityPriorityLevel.high.rawValue,
@@ -458,7 +463,7 @@ struct WorldClockWindowView: View {
         if let zone = removed.first?.zone, undoManager != nil {
             undoOffer = UndoOffer(zone: zone, listAfterRemove: appState.savedZones,
                                   actionName: AppState.removeActionName(for: removed))
-            announce("Removed \(zone.label). Command-Z to undo.")
+            Self.announce("Removed \(zone.label). Command-Z to undo.")
         }
         let remaining = appState.orderedZones
         selection = remaining.isEmpty ? nil : remaining[min(index, remaining.count - 1)].id

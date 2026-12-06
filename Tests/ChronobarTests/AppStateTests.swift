@@ -308,9 +308,11 @@ struct AppStateTests {
     /// A third unreadable save, different from both others.
     static let thirdUnreadable = Data("[{\"label\":\"Third Place\"}]".utf8)
 
-    /// A launch with `value` saved under `chronobar.savedZones` that cannot be read. Returns what it reported and
-    /// which keys it wrote.
-    private static func failedLaunch(_ store: TestSupport.InMemoryStore, saved value: Data) -> (reports: [String], written: [String]) {
+    /// A launch with `value` saved under `chronobar.savedZones` that cannot be read. Returns what it reported,
+    /// which keys it wrote and the app's state. `UnreadableSaveNoticeTests` launches this way too.
+    @discardableResult
+    static func failedLaunch(_ store: TestSupport.InMemoryStore, saved value: Data)
+        -> (reports: [String], written: [String], state: AppState) {
         store.setData(value, forKey: PersistenceService.zonesKey)
         let writesBefore = store.writtenKeys.count
         var reports: [String] = []
@@ -318,7 +320,7 @@ struct AppStateTests {
                              now: { TestSupport.fixedDate })
         #expect(state.savedZones.map(\.label) == SavedTimeZone.defaults.map(\.label))
         #expect(store.data(forKey: PersistenceService.zonesKey) == value, "nothing saved over it")
-        return (reports, Array(store.writtenKeys.dropFirst(writesBefore)))
+        return (reports, Array(store.writtenKeys.dropFirst(writesBefore)), state)
     }
 
     @Test("A then B: a later, different unreadable save is kept as the latest copy, and the first copy stays")
