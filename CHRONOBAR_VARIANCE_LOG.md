@@ -12,7 +12,7 @@ distinct:
 
 **Related:** `CHRONOBAR_OPEN_ITEMS.md` (forward work) ·
 `docs/CHRONOBAR_BUILD_STATUS.md` (scoreboard).
-**Last updated:** 6 December 2026 (session 01).
+**Last updated:** 6 December 2026 (session 02).
 
 ---
 
@@ -41,6 +41,11 @@ distinct:
 **What's written:** a line under the README's setup or usage text says default time zones are changed from the gear icon, then Manage Time Zones.
 **What's actually true:** from task 3 on (once PR #4 merges) zones are managed in the "Chronobar" window, opened from "Open Chronobar" in the panel; the settings window only holds Launch at Login, and Manage Time Zones no longer exists.
 **Action needed:** correct the line when the README is rewritten in CB-6. Task 3 may touch only the README's Features and Roadmap sections, so it left this line alone. **Severity:** low.
+
+### VAR-4 — The PRD says the London–Toronto gap is 5 hours "otherwise", but it is 4 hours in two weeks of the year  · status: open · logged 6 December 2026 (session 02)
+**What's written:** PRD F4 (`docs/2026-12-06-prd-chronobar-2.md`) and the task spec say that with London as the base and Toronto added, from 1 March 2027 the gap is 4 hours from 14 to 28 March 2027 and 5 hours otherwise.
+**What's actually true:** the gap is also 4 hours from 31 October 2027 01:00 UTC to 7 November 2027 06:00 UTC (the UK has gone back and the US has not yet). The tests in `DaylightSavingServiceTests.swift` check the March period exactly as specified and the autumn week as well, and the Coming changes list shows both.
+**Action needed:** Fasi or the coordinator corrects the PRD's test line ("5 hours otherwise, except 31 October to 7 November"). The task could not edit the PRD (not on its file list). **Severity:** low.
 
 ---
 
