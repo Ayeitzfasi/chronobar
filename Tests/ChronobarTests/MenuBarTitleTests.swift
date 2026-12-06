@@ -86,6 +86,41 @@ struct MenuBarTitleTests {
         #expect(announcements == 0)
     }
 
+    @Test("the title timer fires at the same moment as before: a second after the base zone's next change, asked of Foundation")
+    func titleTimerMoment() throws {
+        // The moment the timer was set for before it read DaylightSavingService: worked out from Foundation directly.
+        func formerDelay(_ identifier: String, at date: Date) -> TimeInterval? {
+            guard let change = TimeZone(identifier: identifier)?.nextDaylightSavingTimeTransition(after: date) else { return nil }
+            return max(change.timeIntervalSince(date) + 1, 1)
+        }
+        let zones = ["Europe/London", "America/Toronto", "Australia/Sydney", "Australia/Lord_Howe", "Asia/Dubai", "Asia/Kolkata"]
+        // Months away, a second or half a second before a change (the one-second floor), at the change itself.
+        let dates = ["2027-02-01T12:00:00Z", "2027-03-14T06:59:59Z", "2027-03-28T01:00:00Z",
+                     "2027-06-01T12:00:00Z", "2027-11-07T05:59:00Z", "2027-12-31T23:59:59Z"].map(TestSupport.utc)
+            + [TestSupport.utc("2027-03-28T01:00:00Z").addingTimeInterval(-0.5)]
+        for identifier in zones {
+            for date in dates {
+                #expect(AppState.titleTimerDelay(forZone: identifier, at: date) == formerDelay(identifier, at: date),
+                        "\(identifier) at \(date)")
+            }
+        }
+        // London on 1 February 2027: the next change is 01:00 UTC on 28 March, so the timer is for a second after it.
+        let february = TestSupport.utc("2027-02-01T12:00:00Z")
+        #expect(AppState.titleTimerDelay(forZone: "Europe/London", at: february)
+                == TestSupport.utc("2027-03-28T01:00:01Z").timeIntervalSince(february))
+        #expect(AppState.titleTimerDelay(forZone: "Asia/Dubai", at: february) == nil, "no daylight saving, no timer")
+        #expect(AppState.titleTimerDelay(forZone: "Not/AZone", at: february) == nil)
+
+        // The state sets its one timer for that delay from now (the delay is taken from its clock).
+        let before = Date()
+        let state = makeState(zones: london, clock: Clock(february))
+        let fireDate = try #require(state.titleTimerFireDate)
+        let delay = try #require(formerDelay("Europe/London", at: february))
+        #expect(fireDate >= before.addingTimeInterval(delay) && fireDate <= Date().addingTimeInterval(delay))
+        let dubai = makeState(zones: [TestSupport.zone("Dubai", "Asia/Dubai", order: 0, base: true)], clock: Clock(february))
+        #expect(dubai.titleTimerFireDate == nil)
+    }
+
     @Test("a change of the Mac's time zone refreshes the title")
     func systemTimeZoneChange() async {
         let clock = Clock(TestSupport.utc("2027-03-28T00:30:00Z"))

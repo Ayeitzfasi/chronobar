@@ -54,13 +54,6 @@ struct PrayerTimesTests {
         return formatter.string(from: date)
     }
 
-    /// A local wall-clock time in `identifier`'s zone.
-    static func local(_ year: Int, _ month: Int, _ day: Int, _ hour: Int, _ minute: Int = 0, in identifier: String) -> Date {
-        var calendar = Calendar(identifier: .gregorian)
-        calendar.timeZone = TimeZone(identifier: identifier)!
-        return calendar.date(from: DateComponents(year: year, month: month, day: day, hour: hour, minute: minute))!
-    }
-
     /// The app's own times for `place` on its local day containing `date`.
     static func todaysTimes(_ place: SavedTimeZone, at date: Date, settings: PrayerSettings = on) -> [ScheduledPrayer] {
         guard case let .times(today, _, _) = PrayerTimesCache().outlook(for: place, at: date, settings: settings) else { return [] }
@@ -111,7 +104,7 @@ struct PrayerTimesTests {
         #expect(!reference.times.isEmpty)
         for day in reference.times {
             let parts = day.date.split(separator: "-").compactMap { Int($0) }
-            let noon = local(parts[0], parts[1], parts[2], 12, in: reference.params.timezone)
+            let noon = TestSupport.local(parts[0], parts[1], parts[2], 12, in: reference.params.timezone)
             let today = todaysTimes(place, at: noon, settings: settings)
             #expect(today.map(\.prayer) == Prayer.allCases, "\(name) \(day.date): six times in order")
             for scheduled in today {
@@ -130,12 +123,12 @@ struct PrayerTimesTests {
 
     @Test("after Isha, the next prayer is the next day's Fajr, and today's six times stay today's")
     func afterIshaIsTomorrowsFajr() throws {
-        let midday = Self.local(2027, 3, 15, 12, in: "Europe/London")
+        let midday = TestSupport.local(2027, 3, 15, 12, in: "Europe/London")
         let today = Self.todaysTimes(Self.london, at: midday)
         let isha = try #require(today.last)
         #expect(isha.prayer == .isha)
 
-        let tomorrowNoon = Self.local(2027, 3, 16, 12, in: "Europe/London")
+        let tomorrowNoon = TestSupport.local(2027, 3, 16, 12, in: "Europe/London")
         let tomorrowsFajr = try #require(Self.todaysTimes(Self.london, at: tomorrowNoon).first)
 
         let afterIsha = isha.date.addingTimeInterval(60)
@@ -158,7 +151,7 @@ struct PrayerTimesTests {
 
     @Test("after local midnight and before Fajr, the next prayer is that day's Fajr")
     func afterMidnightIsTodaysFajr() throws {
-        let earlyMorning = Self.local(2027, 3, 16, 1, 30, in: "Asia/Dubai")
+        let earlyMorning = TestSupport.local(2027, 3, 16, 1, 30, in: "Asia/Dubai")
         let dubai = Self.place("Dubai", "Asia/Dubai", 25.20, 55.27)
         guard case let .times(today, next, isTomorrow) = PrayerTimesCache().outlook(for: dubai, at: earlyMorning, settings: Self.on) else {
             Issue.record("no times"); return
@@ -169,7 +162,7 @@ struct PrayerTimesTests {
 
     @Test("Sunrise is never the next prayer: between Fajr and sunrise, and at sunrise, the next is Dhuhr")
     func sunriseIsNeverNext() throws {
-        let midday = Self.local(2027, 3, 15, 12, in: "Europe/London")
+        let midday = TestSupport.local(2027, 3, 15, 12, in: "Europe/London")
         let today = Self.todaysTimes(Self.london, at: midday)
         let fajr = try #require(today.first { $0.prayer == .fajr })
         let sunrise = try #require(today.first { $0.prayer == .sunrise })
@@ -213,7 +206,7 @@ struct PrayerTimesTests {
     @Test("the panel line is the next prayer and its time in the place's zone")
     func panelLine() throws {
         let zone = try #require(TimeZone(identifier: "Europe/London"))
-        let midday = Self.local(2027, 3, 15, 12, in: "Europe/London")
+        let midday = TestSupport.local(2027, 3, 15, 12, in: "Europe/London")
         let outlook = PrayerTimesCache().outlook(for: Self.london, at: midday, settings: Self.on)
         guard case let .times(_, next, _) = outlook else { Issue.record("no times"); return }
         #expect(PrayerWording.panelLine(outlook, in: zone) == "\(PrayerWording.name(next.prayer)) \(PrayerWording.time(next.date, in: zone))")
@@ -263,7 +256,7 @@ struct PrayerTimesTests {
         }
     }
 
-    @Test("valid saved coordinates, the edges of the globe included, are used as saved")
+    @Test("valid saved coordinates, the edges of the globe included, are used as saved, and the poles give times or say none")
     func validCoordinatesAreUsed() throws {
         let zone = try #require(TimeZone(identifier: "Europe/London"))
         let own = try #require(PrayerTimesService.coordinates(of: Self.place("London", "Europe/London", 51.6, -0.2), in: zone))
@@ -272,6 +265,20 @@ struct PrayerTimesTests {
             let edge = Self.place("Nowhere", "Europe/London", latitude, longitude)
             let coordinates = try #require(PrayerTimesService.coordinates(of: edge, in: zone))
             #expect(coordinates.latitude == latitude && coordinates.longitude == longitude)
+
+            // The outlook at the pole, through the same cache the window uses, on a midsummer and a midwinter
+            // day: Adhan either gives six times or the layer says there are none. It must not fail.
+            for date in [TestSupport.fixedDate, TestSupport.utc("2027-06-21T12:00:00Z"), TestSupport.utc("2027-12-21T12:00:00Z")] {
+                switch PrayerTimesCache().outlook(for: edge, at: date, settings: Self.on) {
+                case let .times(today, next, _):
+                    #expect(today.map(\.prayer) == Prayer.allCases, "\(latitude), \(longitude) at \(date)")
+                    #expect(PrayerTimesService.prayersThatCanBeNext.contains(next.prayer))
+                case .unavailable:
+                    break
+                case .needsCity:
+                    Issue.record("\(latitude), \(longitude) at \(date): coordinates on the globe must not ask for a city")
+                }
+            }
         }
     }
 
@@ -299,6 +306,30 @@ struct PrayerTimesTests {
             "Qatar", "Kuwait", "Singapore", "Turkey", "Tehran", "Moonsighting Committee",
         ])
         #expect(PrayerSettings.asrMethods.map(\.displayName) == ["Standard", "Hanafi"])
+    }
+
+    @Test("a launch writes nothing to the prayer keys, even when the saved settings differ from the defaults")
+    func launchWritesNoPrayerKey() {
+        let prayerKeys: Set = [PersistenceService.prayerEnabledKey, PersistenceService.prayerMethodKey,
+                               PersistenceService.prayerAsrKey, PersistenceService.earlierPrayerMethodKey]
+        let saves: [[String: Any]] = [
+            [:],
+            [PersistenceService.prayerEnabledKey: true, PersistenceService.prayerMethodKey: "ummAlQura",
+             PersistenceService.prayerAsrKey: "hanafi"],
+            // A save from task 5, with only the old method key.
+            [PersistenceService.prayerEnabledKey: true, PersistenceService.earlierPrayerMethodKey: "tehran"],
+        ]
+        for values in saves {
+            let store = TestSupport.InMemoryStore(values)
+            let state = TestSupport.makeState(store: store, savedZones: [Self.london])
+            #expect(store.writtenKeys.filter(prayerKeys.contains).isEmpty, "\(values.keys.sorted())")
+            #expect(state.prayerSettings == PersistenceService(store: store).loadPrayerSettings(), "the loaded settings show")
+        }
+        // A profile's prayer settings are shown at launch, and still not saved as the person's own.
+        let managedStore = TestSupport.InMemoryStore(managed: [ManagedSettings.prayerMethodKey: "turkey"])
+        let managedState = TestSupport.makeState(store: managedStore)
+        #expect(managedState.prayerSettings.method == .fixed(.turkey))
+        #expect(managedStore.writtenKeys.filter(prayerKeys.contains).isEmpty)
     }
 
     @Test("the settings are saved and survive a restart")
@@ -332,7 +363,7 @@ struct PrayerTimesTests {
         let dubai = Coordinates(latitude: 25.20, longitude: 55.27)
         #expect(PrayerTimesService.parameters(for: .muslimWorldLeague, madhab: .shafi, at: dubai).highLatitudeRule == .middleOfTheNight)
 
-        let midday = Self.local(2027, 3, 15, 12, in: "Europe/London")
+        let midday = TestSupport.local(2027, 3, 15, 12, in: "Europe/London")
         let standardAsr = Self.todaysTimes(Self.london, at: midday)[3]
         let hanafiAsr = Self.todaysTimes(Self.london, at: midday, settings: PrayerSettings(isEnabled: true, madhab: .hanafi))[3]
         #expect(standardAsr.prayer == .asr && hanafiAsr.date > standardAsr.date)
@@ -345,7 +376,7 @@ struct PrayerTimesTests {
         let state = TestSupport.makeState(store: TestSupport.InMemoryStore(), savedZones: [Self.london])
         state.prayerSettings.isEnabled = true
         let zone = state.savedZones[0]
-        let morning = Self.local(2027, 3, 15, 9, in: "Europe/London")
+        let morning = TestSupport.local(2027, 3, 15, 9, in: "Europe/London")
 
         // A whole morning of minute redraws: one calculation.
         for minute in 0..<180 {

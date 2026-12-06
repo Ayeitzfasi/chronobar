@@ -187,4 +187,86 @@ struct AppStateTests {
         let f = Fixture()
         #expect(f.state.conversionResults.map(\.zone.label) == ["Dubai", "Hyderabad", "London", "Toronto"])
     }
+
+    // MARK: - The organisation's locations stay first (one rule, AppState's)
+
+    @Test("managed locations cannot be edited or moved, and nothing moves above them")
+    func managedStayFirst() {
+        var managed = TestSupport.zone("HQ", "Europe/London", order: 0, base: true)
+        managed.isManaged = true
+        // Set after launch: without a profile, a launch drops saved managed locations.
+        let f = Fixture()
+        f.state.savedZones = [managed, TestSupport.zone("Dubai", "Asia/Dubai", order: 1),
+                              TestSupport.zone("Tokyo", "Asia/Tokyo", order: 2)]
+        #expect(f.labelsInOrder == ["HQ", "Dubai", "Tokyo"])
+        #expect(!f.state.canEdit(f.zone("HQ")) && f.state.canEdit(f.zone("Dubai")) && !f.state.canEdit(nil))
+        #expect(f.state.canMove(from: [2], to: 1), "the person's own swap places")
+        #expect(!f.state.canMove(from: [1], to: 0), "nothing goes above a managed location")
+        #expect(!f.state.canMove(from: [0], to: 2), "a managed location does not move")
+        #expect(!f.state.canMove(from: [5], to: 0), "a position that does not exist")
+
+        f.state.moveZones(from: [1], to: 0)
+        f.state.removeZones(at: [0])
+        f.state.updateLabel(f.zone("HQ"), label: "Office")
+        #expect(f.labelsInOrder == ["HQ", "Dubai", "Tokyo"], "refused: moved, removed and renamed nothing")
+        f.state.moveZones(from: [2], to: 1)
+        #expect(f.labelsInOrder == ["HQ", "Tokyo", "Dubai"])
+    }
+
+    @Test("a place counts as saved by its zone and name together")
+    func isSaved() {
+        let f = Fixture()
+        #expect(f.state.isSaved(identifier: "Asia/Kolkata", label: "Hyderabad"))
+        #expect(!f.state.isSaved(identifier: "Asia/Kolkata", label: "Mumbai"))
+        #expect(!f.state.isSaved(identifier: "Asia/Tokyo", label: "Hyderabad"))
+    }
+
+    // MARK: - When the saved locations cannot be written or read
+
+    @Test("locations that cannot be encoded are reported, without their data, and the last good save is kept")
+    func encodeFailureKeepsLastSave() throws {
+        let store = TestSupport.InMemoryStore()
+        var reports: [String] = []
+        let persistence = PersistenceService(store: store, reportFailure: { reports.append($0) })
+        let good = [TestSupport.zone("Kept Place", "Asia/Dubai", order: 0, base: true)]
+        persistence.saveZones(good)
+        #expect(reports.isEmpty)
+
+        // JSON has no NaN, so a NaN coordinate cannot be encoded.
+        let bad = [TestSupport.zone("Secret Place", "Europe/London", order: 0, latitude: .nan, longitude: 1)]
+        persistence.saveZones(bad)
+        #expect(persistence.loadZones() == good, "the last good save is kept")
+        let report = try #require(reports.first)
+        #expect(reports.count == 1)
+        #expect(report.hasPrefix("Could not save the saved locations: EncodingError: "))
+        #expect(!report.contains("Secret Place") && !report.contains("Europe/London"), "never the zone data")
+    }
+
+    @Test("a save that cannot be read is reported, without its data, and read as no locations")
+    func decodeFailureIsReported() throws {
+        let store = TestSupport.InMemoryStore([PersistenceService.zonesKey: Data("[{\"label\":\"Secret Place\"}]".utf8)])
+        var reports: [String] = []
+        let persistence = PersistenceService(store: store, reportFailure: { reports.append($0) })
+        #expect(persistence.loadZones().isEmpty)
+        let report = try #require(reports.first)
+        #expect(report.hasPrefix("Could not read the saved locations: DecodingError: "))
+        #expect(!report.contains("Secret Place"), "never the zone data")
+
+        // Nothing saved is not a failure.
+        var none: [String] = []
+        _ = PersistenceService(store: TestSupport.InMemoryStore(), reportFailure: { none.append($0) }).loadZones()
+        #expect(none.isEmpty)
+    }
+
+    /// Records what the app does today after a save it cannot read (CB-20, not changed here): it starts from the
+    /// default places and saves them at launch, over the person's unreadable data.
+    @Test("after a save that cannot be read, a launch starts from the defaults and saves them over it (CB-20)")
+    func unreadableSaveIsOverwrittenAtLaunch() {
+        let unreadable = Data("[{\"label\":\"Secret Place\"}]".utf8)
+        let store = TestSupport.InMemoryStore([PersistenceService.zonesKey: unreadable])
+        let state = TestSupport.makeState(store: store)
+        #expect(state.savedZones.map(\.label) == SavedTimeZone.defaults.map(\.label))
+        #expect(store.data(forKey: PersistenceService.zonesKey) != unreadable, "the unreadable save is gone")
+        #expect(store.writtenKeys == [PersistenceService.zonesKey])
+    }
 }
