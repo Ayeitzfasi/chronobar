@@ -97,7 +97,8 @@ struct WorldClockWindowView: View {
                             isBase: result.id == appState.baseZone?.id,
                             isRenaming: renamingID == result.id,
                             onRename: { rename(result.zone, to: $0) },
-                            onCancelRename: { renamingID = nil }
+                            onCancelRename: { renamingID = nil },
+                            prayer: appState.prayerOutlook(for: result.zone, at: result.convertedDate)
                         )
                         .tag(result.id)
                         // Separators start at the card's left edge, whatever the facts line holds.

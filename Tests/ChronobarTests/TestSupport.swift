@@ -23,10 +23,13 @@ enum TestSupport {
     /// (A UserDefaults suite cannot be used here: the preferences daemon writes a plist for it into
     /// ~/Library/Preferences, after the test has finished, and it cannot be cleaned up reliably.)
     final class InMemoryStore: DataStore {
-        private var values: [String: Data] = [:]
+        private var values: [String: Any] = [:]
 
-        func data(forKey key: String) -> Data? { values[key] }
+        func data(forKey key: String) -> Data? { values[key] as? Data }
         func setData(_ data: Data, forKey key: String) { values[key] = data }
+        func bool(forKey key: String) -> Bool { values[key] as? Bool ?? false }
+        func string(forKey key: String) -> String? { values[key] as? String }
+        func set(_ value: Any?, forKey key: String) { values[key] = value }
     }
 
     /// An AppState on its own store and a fixed clock. `savedZones` are saved first, as an earlier launch would have.

@@ -11,8 +11,14 @@ class AppState: ObservableObject {
     /// The menu bar label: the base zone's abbreviation. It is stored, and changed only when the text
     /// changes, so the label redraws only then. See `refreshMenuBarTitle()`.
     @Published private(set) var menuBarTitle: String = "TZ"
+    /// The prayer times layer's settings. Each change is saved, and a new method or Asr choice drops the
+    /// times worked out with the old one.
+    @Published var prayerSettings = PrayerSettings() {
+        didSet { prayerSettingsDidChange(from: oldValue) }
+    }
 
     private let persistence: PersistenceService
+    private let prayerCache = PrayerTimesCache()
     private let now: () -> Date
     private let settingsWindow = SingleWindow()
     private let mainWindow = SingleWindow()
@@ -51,6 +57,7 @@ class AppState: ObservableObject {
             savedZones = SavedTimeZone.defaults
             persistence.saveZones(savedZones)
         }
+        prayerSettings = persistence.loadPrayerSettings()   // in init, so didSet does not save it straight back
         refreshMenuBarTitle()
         observeSystemChanges()
     }
@@ -122,18 +129,39 @@ class AppState: ObservableObject {
         ]
     }
 
+    // MARK: - Prayer times
+
+    /// What the prayer layer shows for `zone` at `date` (the time a row shows), or nil while the layer is off.
+    /// Each place's times are worked out once per day and settings (`PrayerTimesCache`); the views call this
+    /// on their minute redraw, which only looks the times up and counts down. No timer of its own.
+    func prayerOutlook(for zone: SavedTimeZone, at date: Date) -> PrayerOutlook? {
+        guard prayerSettings.isEnabled else { return nil }
+        return prayerCache.outlook(for: zone, at: date, settings: prayerSettings)
+    }
+
+    /// How many times Adhan has been asked, for the tests that check times are worked out once per day.
+    var prayerCalculationCount: Int { prayerCache.calculationCount }
+
+    private func prayerSettingsDidChange(from old: PrayerSettings) {
+        guard prayerSettings != old else { return }
+        persistence.savePrayerSettings(prayerSettings)
+        if prayerSettings.method != old.method || prayerSettings.madhab != old.madhab {
+            prayerCache.removeAll()
+        }
+    }
+
     func resetToNow() {
         selectedDate = Date()
         isUsingNow = true
     }
 
-    /// Opens the settings window (Launch at Login), or brings the open one forward.
-    /// Closing it frees it: see `SingleWindow`.
+    /// Opens the settings window (Launch at Login and the prayer times layer), or brings the open one forward.
+    /// Closing it frees it, and with it its hold on this AppState: see `SingleWindow`.
     func openSettings() {
         settingsWindow.show {
-            makeWindow(title: "Chronobar Settings", size: NSSize(width: 360, height: 110),
+            makeWindow(title: "Chronobar Settings", size: SettingsView.size,
                        styleMask: [.titled, .closable, .miniaturizable],
-                       content: SettingsView())
+                       content: SettingsView().environmentObject(self))
         }
     }
 
