@@ -6,6 +6,19 @@ enum TestSupport {
     /// Europe's has not begun, so Toronto is on UTC-4 and London on UTC+0.
     static let fixedDate = Date(timeIntervalSince1970: 1_805_067_000)
 
+    /// A UTC instant from an ISO 8601 string such as "2027-03-28T01:00:00Z".
+    static func utc(_ text: String) -> Date {
+        ISO8601DateFormatter().date(from: text)!
+    }
+
+    /// Runs the main run loop for `seconds`, where SwiftUI's timers and notifications are delivered.
+    /// For tests that must see the app react without a real event loop.
+    @MainActor
+    static func runMainLoop(for seconds: Double, step: Double = 0.01) {
+        let end = Date().addingTimeInterval(seconds)
+        while Date() < end { RunLoop.current.run(until: Date().addingTimeInterval(step)) }
+    }
+
     /// A store that keeps its data in memory, so a test never touches UserDefaults and writes nothing to disk.
     /// (A UserDefaults suite cannot be used here: the preferences daemon writes a plist for it into
     /// ~/Library/Preferences, after the test has finished, and it cannot be cleaned up reliably.)

@@ -36,16 +36,9 @@ struct MinuteTickTests {
         host.frame = NSRect(origin: .zero, size: size)
         window.orderFrontRegardless()
 
-        // Runs the main run loop, where SwiftUI's timeline timers fire, for this long.
-        func settle(_ seconds: Double) {
-            let end = Date().addingTimeInterval(seconds)
-            while Date() < end {
-                RunLoop.current.run(until: Date().addingTimeInterval(0.05))
-            }
-        }
         func times() -> [String] { live.conversionResults.map { "\($0.zone.label) \($0.formattedTime)" } }
 
-        settle(1)
+        TestSupport.runMainLoop(for: 1)
         let boundary = RefreshSchedule.nextMinute(after: Date())
         // If the boundary is under 3 seconds away, take the one after, so the first picture is clearly before it.
         let target = boundary.timeIntervalSinceNow < 3 ? RefreshSchedule.nextMinute(after: boundary) : boundary
@@ -55,7 +48,7 @@ struct MinuteTickTests {
         let before = try SnapshotTests.pngData(of: host, name: "before")
         print("MINUTE_TICK before \(Date()): \(beforeTimes); next boundary \(target)")
 
-        settle(target.timeIntervalSinceNow + 2)
+        TestSupport.runMainLoop(for: target.timeIntervalSinceNow + 2)
         host.displayIfNeeded()
         let afterTimes = times()
         let after = try SnapshotTests.pngData(of: host, name: "after")

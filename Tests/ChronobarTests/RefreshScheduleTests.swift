@@ -5,10 +5,6 @@ import Testing
 
 @Suite("Minute refresh schedule")
 struct RefreshScheduleTests {
-    private func utc(_ text: String) -> Date {
-        ISO8601DateFormatter().date(from: text)!
-    }
-
     private func calendar(_ identifier: String) -> Calendar {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = TimeZone(identifier: identifier)!
@@ -17,27 +13,27 @@ struct RefreshScheduleTests {
 
     @Test("part way through a minute, the next refresh is the start of the next minute")
     func midMinute() {
-        #expect(RefreshSchedule.nextMinute(after: utc("2027-03-15T12:00:30Z")) == utc("2027-03-15T12:01:00Z"))
-        #expect(RefreshSchedule.nextMinute(after: utc("2027-03-15T12:00:01Z")) == utc("2027-03-15T12:01:00Z"))
-        #expect(RefreshSchedule.nextMinute(after: utc("2027-03-15T12:00:59Z")) == utc("2027-03-15T12:01:00Z"))
+        #expect(RefreshSchedule.nextMinute(after: TestSupport.utc("2027-03-15T12:00:30Z")) == TestSupport.utc("2027-03-15T12:01:00Z"))
+        #expect(RefreshSchedule.nextMinute(after: TestSupport.utc("2027-03-15T12:00:01Z")) == TestSupport.utc("2027-03-15T12:01:00Z"))
+        #expect(RefreshSchedule.nextMinute(after: TestSupport.utc("2027-03-15T12:00:59Z")) == TestSupport.utc("2027-03-15T12:01:00Z"))
     }
 
     @Test("a fraction of a second before the boundary still lands on that boundary")
     func justBeforeBoundary() {
-        let boundary = utc("2027-03-15T12:01:00Z")
+        let boundary = TestSupport.utc("2027-03-15T12:01:00Z")
         #expect(RefreshSchedule.nextMinute(after: boundary.addingTimeInterval(-0.001)) == boundary)
     }
 
     @Test("exactly on a boundary, the next refresh is a whole minute later, never the same instant")
     func onBoundary() {
-        #expect(RefreshSchedule.nextMinute(after: utc("2027-03-15T12:00:00Z")) == utc("2027-03-15T12:01:00Z"))
+        #expect(RefreshSchedule.nextMinute(after: TestSupport.utc("2027-03-15T12:00:00Z")) == TestSupport.utc("2027-03-15T12:01:00Z"))
     }
 
     @Test("it rolls over the hour, the day and the year")
     func rollovers() {
-        #expect(RefreshSchedule.nextMinute(after: utc("2027-03-15T12:59:40Z")) == utc("2027-03-15T13:00:00Z"))
-        #expect(RefreshSchedule.nextMinute(after: utc("2027-03-15T23:59:59Z")) == utc("2027-03-16T00:00:00Z"))
-        #expect(RefreshSchedule.nextMinute(after: utc("2027-12-31T23:59:30Z")) == utc("2028-01-01T00:00:00Z"))
+        #expect(RefreshSchedule.nextMinute(after: TestSupport.utc("2027-03-15T12:59:40Z")) == TestSupport.utc("2027-03-15T13:00:00Z"))
+        #expect(RefreshSchedule.nextMinute(after: TestSupport.utc("2027-03-15T23:59:59Z")) == TestSupport.utc("2027-03-16T00:00:00Z"))
+        #expect(RefreshSchedule.nextMinute(after: TestSupport.utc("2027-12-31T23:59:30Z")) == TestSupport.utc("2028-01-01T00:00:00Z"))
     }
 
     @Test("for any instant, the result is later, less than a minute away, and on a whole minute")
@@ -60,7 +56,7 @@ struct RefreshScheduleTests {
         for identifier in zones {
             let tz = try #require(TimeZone(identifier: identifier))
             let cal = calendar(identifier)
-            var from = utc("2027-01-01T00:00:00Z")
+            var from = TestSupport.utc("2027-01-01T00:00:00Z")
             var changesChecked = 0
             while changesChecked < 2, let change = tz.nextDaylightSavingTimeTransition(after: from) {
                 // Walk from five minutes before the change to five minutes after it.
@@ -85,39 +81,39 @@ struct RefreshScheduleTests {
     @Test("when the clocks go forward in Toronto, the refresh at 07:00 UTC reads 03:00 there")
     func clocksGoForward() {
         // US daylight saving began at 07:00 UTC on 14 March 2027: Toronto went from 01:59 to 03:00.
-        let next = RefreshSchedule.nextMinute(after: utc("2027-03-14T06:59:30Z"))
-        #expect(next == utc("2027-03-14T07:00:00Z"))
+        let next = RefreshSchedule.nextMinute(after: TestSupport.utc("2027-03-14T06:59:30Z"))
+        #expect(next == TestSupport.utc("2027-03-14T07:00:00Z"))
         let parts = calendar("America/Toronto").dateComponents([.hour, .minute, .second], from: next)
         #expect(parts.hour == 3 && parts.minute == 0 && parts.second == 0)
-        #expect(RefreshSchedule.nextMinute(after: next) == utc("2027-03-14T07:01:00Z"))
+        #expect(RefreshSchedule.nextMinute(after: next) == TestSupport.utc("2027-03-14T07:01:00Z"))
     }
 
     @Test("when the clocks go back in Toronto, the repeated hour gets its minutes once each")
     func clocksGoBack() {
         // US daylight saving ended at 06:00 UTC on 7 November 2027: Toronto went from 01:59 EDT back to 01:00 EST.
         let cal = calendar("America/Toronto")
-        let before = RefreshSchedule.nextMinute(after: utc("2027-11-07T05:59:30Z"))
-        #expect(before == utc("2027-11-07T06:00:00Z"))
+        let before = RefreshSchedule.nextMinute(after: TestSupport.utc("2027-11-07T05:59:30Z"))
+        #expect(before == TestSupport.utc("2027-11-07T06:00:00Z"))
         let parts = cal.dateComponents([.hour, .minute], from: before)
         #expect(parts.hour == 1 && parts.minute == 0)
-        #expect(RefreshSchedule.nextMinute(after: before) == utc("2027-11-07T06:01:00Z"))
+        #expect(RefreshSchedule.nextMinute(after: before) == TestSupport.utc("2027-11-07T06:01:00Z"))
     }
 
     @Test("the timeline schedule starts at the start date, then ticks on each minute")
     func timelineEntries() {
-        let start = utc("2027-03-15T12:00:30Z")
+        let start = TestSupport.utc("2027-03-15T12:00:30Z")
         let entries = Array(MinuteTimelineSchedule().entries(from: start, mode: .normal).prefix(4))
         #expect(entries == [
             start,
-            utc("2027-03-15T12:01:00Z"),
-            utc("2027-03-15T12:02:00Z"),
-            utc("2027-03-15T12:03:00Z"),
+            TestSupport.utc("2027-03-15T12:01:00Z"),
+            TestSupport.utc("2027-03-15T12:02:00Z"),
+            TestSupport.utc("2027-03-15T12:03:00Z"),
         ])
     }
 
     @Test("when the time shown is not live, the timeline never ticks again")
     func timelineEntriesNotLive() {
-        let start = utc("2027-03-15T12:00:30Z")
+        let start = TestSupport.utc("2027-03-15T12:00:30Z")
         let entries = Array(MinuteTimelineSchedule(isLive: false).entries(from: start, mode: .normal))
         #expect(entries == [start])
     }

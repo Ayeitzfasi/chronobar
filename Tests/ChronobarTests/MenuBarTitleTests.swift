@@ -14,7 +14,6 @@ struct MenuBarTitleTests {
         init(_ date: Date) { self.date = date }
     }
 
-    private func utc(_ text: String) -> Date { ISO8601DateFormatter().date(from: text)! }
 
     private func abbreviation(_ identifier: String, at date: Date) -> String {
         TimeZone(identifier: identifier)!.abbreviation(for: date)!
@@ -38,7 +37,7 @@ struct MenuBarTitleTests {
 
     @Test("the title is the base zone's abbreviation, and TZ when there are no zones")
     func initialTitle() {
-        let clock = Clock(utc("2027-02-01T12:00:00Z"))
+        let clock = Clock(TestSupport.utc("2027-02-01T12:00:00Z"))
         let state = makeState(zones: london, clock: clock)
         #expect(state.menuBarTitle == abbreviation("Europe/London", at: clock.date))
 
@@ -48,7 +47,7 @@ struct MenuBarTitleTests {
 
     @Test("changing the base zone changes the title at once")
     func baseZoneChange() {
-        let clock = Clock(utc("2027-02-01T12:00:00Z"))
+        let clock = Clock(TestSupport.utc("2027-02-01T12:00:00Z"))
         let state = makeState(zones: [
             TestSupport.zone("London", "Europe/London", order: 0, base: true),
             TestSupport.zone("Toronto", "America/Toronto", order: 1),
@@ -62,12 +61,12 @@ struct MenuBarTitleTests {
     @Test("a refresh after daylight saving starts shows the new abbreviation")
     func refreshAcrossDaylightSaving() {
         // Europe's daylight saving begins at 01:00 UTC on 28 March 2027.
-        let clock = Clock(utc("2027-03-28T00:30:00Z"))
+        let clock = Clock(TestSupport.utc("2027-03-28T00:30:00Z"))
         let state = makeState(zones: london, clock: clock)
         let winter = state.menuBarTitle
         #expect(winter == abbreviation("Europe/London", at: clock.date))
 
-        clock.date = utc("2027-03-28T01:30:00Z")
+        clock.date = TestSupport.utc("2027-03-28T01:30:00Z")
         #expect(state.menuBarTitle == winter, "nothing redraws the title until a refresh")
         state.refreshMenuBarTitle()
         #expect(state.menuBarTitle == abbreviation("Europe/London", at: clock.date))
@@ -76,7 +75,7 @@ struct MenuBarTitleTests {
 
     @Test("a refresh that changes nothing does not announce a change, so the label is not redrawn")
     func unchangedTitleIsQuiet() {
-        let clock = Clock(utc("2027-02-01T12:00:00Z"))
+        let clock = Clock(TestSupport.utc("2027-02-01T12:00:00Z"))
         let state = makeState(zones: london, clock: clock)
         var announcements = 0
         let subscription = state.objectWillChange.sink { announcements += 1 }
@@ -89,11 +88,11 @@ struct MenuBarTitleTests {
 
     @Test("a change of the Mac's time zone refreshes the title")
     func systemTimeZoneChange() async {
-        let clock = Clock(utc("2027-03-28T00:30:00Z"))
+        let clock = Clock(TestSupport.utc("2027-03-28T00:30:00Z"))
         let state = makeState(zones: london, clock: clock)
         let before = state.menuBarTitle
 
-        clock.date = utc("2027-03-28T01:30:00Z")
+        clock.date = TestSupport.utc("2027-03-28T01:30:00Z")
         NotificationCenter.default.post(name: .NSSystemTimeZoneDidChange, object: nil)
         await waitUntil { state.menuBarTitle != before }
         #expect(state.menuBarTitle == abbreviation("Europe/London", at: clock.date))
@@ -101,11 +100,11 @@ struct MenuBarTitleTests {
 
     @Test("waking from sleep refreshes the title")
     func wakeFromSleep() async {
-        let clock = Clock(utc("2027-03-28T00:30:00Z"))
+        let clock = Clock(TestSupport.utc("2027-03-28T00:30:00Z"))
         let state = makeState(zones: london, clock: clock)
         let before = state.menuBarTitle
 
-        clock.date = utc("2027-03-28T01:30:00Z")
+        clock.date = TestSupport.utc("2027-03-28T01:30:00Z")
         NSWorkspace.shared.notificationCenter.post(name: NSWorkspace.didWakeNotification, object: nil)
         await waitUntil { state.menuBarTitle != before }
         #expect(state.menuBarTitle == abbreviation("Europe/London", at: clock.date))

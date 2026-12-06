@@ -32,11 +32,6 @@ struct MemoryGrowthTests {
         NSApplication.shared.setActivationPolicy(.accessory)
         let state = AppState(persistence: PersistenceService(store: TestSupport.InMemoryStore()))
 
-        func spin(_ seconds: Double) {
-            let end = Date().addingTimeInterval(seconds)
-            while Date() < end { RunLoop.current.run(until: Date().addingTimeInterval(0.01)) }
-        }
-
         final class Weak { weak var window: NSWindow?; weak var content: NSView? }
         let weakRefs = Weak()
         // In an autorelease pool, so nothing here is kept alive by the pool after the window closes.
@@ -48,7 +43,7 @@ struct MemoryGrowthTests {
             weakRefs.content = window?.contentView
             window?.close()
         }
-        spin(0.5)
+        TestSupport.runMainLoop(for: 0.5)
         #expect(weakRefs.window == nil, "the window is released once it is closed")
         #expect(weakRefs.content == nil, "so is its SwiftUI content")
 
@@ -56,7 +51,7 @@ struct MemoryGrowthTests {
         state.openSettings()
         #expect(NSApp.windows.contains { $0.title == "Chronobar Settings" && $0.isVisible })
         NSApp.windows.first { $0.title == "Chronobar Settings" }?.close()
-        spin(0.2)
+        TestSupport.runMainLoop(for: 0.2)
     }
 
     @Test("1,250 redraws of the panel, after 250 to settle, add under 8 MB", .enabled(if: memoryProbeEnabled))
@@ -70,18 +65,14 @@ struct MemoryGrowthTests {
         window.contentView = host
         window.orderFrontRegardless()
 
-        func spin(_ seconds: Double) {
-            let end = Date().addingTimeInterval(seconds)
-            while Date() < end { RunLoop.current.run(until: Date().addingTimeInterval(0.01)) }
-        }
         func redraw(_ times: Int) {
             for _ in 0..<times {
                 state.objectWillChange.send()
-                spin(0.01)
+                TestSupport.runMainLoop(for: 0.01)
             }
         }
 
-        spin(1)
+        TestSupport.runMainLoop(for: 1)
         redraw(250)   // let caches and one-off allocations settle first
         let settled = physicalFootprintMB()
         redraw(1_250)
