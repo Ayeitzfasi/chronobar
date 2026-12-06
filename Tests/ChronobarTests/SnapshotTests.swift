@@ -1,0 +1,98 @@
+import AppKit
+import SwiftUI
+import Testing
+@testable import Chronobar
+
+private let snapshotsEnabled = ProcessInfo.processInfo.environment["SNAPSHOTS"] == "1"
+
+/// Renders the screens to PNGs in `docs/screenshots/`, at 2x, in light and dark, from fixed sample data
+/// and a fixed date. This needs no screen recording permission. It runs only when SNAPSHOTS=1
+/// (see scripts/snapshots.sh).
+/// Set SNAPSHOT_DIR to write somewhere else.
+@Suite("Screenshots", .serialized)
+@MainActor
+struct SnapshotTests {
+    /// 21:30 UTC on Monday 15 March 2027: Dubai is already on the 16th, London and Toronto on the 15th.
+    static let sampleDate = Date(timeIntervalSince1970: 1_805_146_200)
+
+    static var outputDirectory: URL {
+        if let custom = ProcessInfo.processInfo.environment["SNAPSHOT_DIR"], !custom.isEmpty {
+            return URL(fileURLWithPath: custom, isDirectory: true)
+        }
+        // Tests/ChronobarTests/SnapshotTests.swift -> repository root
+        return URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("docs/screenshots", isDirectory: true)
+    }
+
+    private func makeState(zones: [SavedTimeZone]?) -> (AppState, TestSupport.TestDefaults) {
+        let store = TestSupport.TestDefaults()
+        let persistence = PersistenceService(defaults: store.defaults)
+        // An empty array saved is read back as "no zones": the defaults come back. Build the empty state by hand.
+        let state = AppState(persistence: persistence, now: { Self.sampleDate })
+        if let zones { state.savedZones = zones }
+        return (state, store)
+    }
+
+    /// Draws the view in an NSHostingView inside an offscreen window and caches its display, so
+    /// AppKit-backed controls (text fields, date picker, slider, lists) draw as they do on screen.
+    /// SwiftUI's ImageRenderer draws those as yellow "no entry" placeholders, which is no use for
+    /// judging a screen. Nothing is shown on screen and no screen recording permission is needed.
+    private func write<V: View>(_ view: V, name: String, scheme: ColorScheme) throws {
+        let appearance = NSAppearance(named: scheme == .dark ? .darkAqua : .aqua)
+        let host = NSHostingView(rootView: view
+            .background(Color(nsColor: .windowBackgroundColor))
+            .environment(\.colorScheme, scheme))
+        host.appearance = appearance
+        let size = host.fittingSize
+        let window = NSWindow(contentRect: NSRect(origin: .zero, size: size),
+                              styleMask: [.borderless], backing: .buffered, defer: false)
+        window.appearance = appearance
+        window.backgroundColor = .windowBackgroundColor
+        window.contentView = host
+        host.frame = NSRect(origin: .zero, size: size)
+        host.layoutSubtreeIfNeeded()
+        host.displayIfNeeded()
+
+        // A bitmap with twice the pixels of the view's size, so it draws at 2x.
+        let scale = 2
+        let rep = try #require(NSBitmapImageRep(
+            bitmapDataPlanes: nil,
+            pixelsWide: Int(size.width) * scale, pixelsHigh: Int(size.height) * scale,
+            bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false,
+            colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0
+        ), "\(name): no bitmap")
+        rep.size = size
+        host.cacheDisplay(in: host.bounds, to: rep)
+        let png = try #require(rep.representation(using: .png, properties: [:]))
+        try FileManager.default.createDirectory(at: Self.outputDirectory, withIntermediateDirectories: true)
+        let file = Self.outputDirectory.appendingPathComponent("\(name)-\(scheme == .dark ? "dark" : "light").png")
+        try png.write(to: file)
+    }
+
+    @Test("render the menu bar panel and the settings views", .enabled(if: snapshotsEnabled))
+    func renderScreens() throws {
+        for scheme in [ColorScheme.light, .dark] {
+            let (state, store) = makeState(zones: nil)
+            defer { store.cleanup() }
+            let viewModel = SettingsViewModel()
+
+            try write(MenuBarContentView().environmentObject(state), name: "menu-bar-panel", scheme: scheme)
+
+            let (empty, emptyStore) = makeState(zones: [])
+            defer { emptyStore.cleanup() }
+            try write(MenuBarContentView().environmentObject(empty), name: "menu-bar-panel-empty", scheme: scheme)
+
+            try write(SettingsView().environmentObject(state), name: "settings", scheme: scheme)
+
+            try write(
+                AddZoneView(isPresented: .constant(true))
+                    .environmentObject(state)
+                    .environmentObject(viewModel)
+                    .frame(width: 380),
+                name: "settings-add-zone",
+                scheme: scheme
+            )
+        }
+    }
+}
