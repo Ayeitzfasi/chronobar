@@ -55,7 +55,7 @@ Decided by the coordinator, 6 December 2026 (Zeroe decision 32): no code change 
 
 ## Resolved (carried for the resolution trail)
 
-### CB-24, items 2, 3 and 6 — Release checklist: review notes from PR #13 — RESOLVED (7 December 2026, session 16, PR #PRNUM, open until the coordinator merges it)
+### CB-24, items 2, 3 and 6 — Release checklist: review notes from PR #13 — RESOLVED (7 December 2026, session 16, PR #19, open until the coordinator merges it)
 Items 1, 4, 5 and 7 stay open under CB-24.
 - (2) Step 3's `git rev-parse HEAD^2` was unquoted, and zsh with `extendedglob` on reads `^` as a glob: the command and its sentence now say `'HEAD^2'` (unquoted, zsh printed "no matches found"; quoted, it printed the commit).
 - (3) Step 3's clean-tree check skipped `Tests/`, which `scripts/test.sh` builds and runs: `Tests` is now among its paths.

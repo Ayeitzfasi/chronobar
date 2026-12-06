@@ -4,7 +4,7 @@
 
 **Disposition:** **DONE**, with the gaps below. The CB-9 steps for session 13's check now set the container path once and stop at any doubt before the backup is deleted. Session 15's close-out says which step numbers it uses. The release checklist's step 3 quotes `'HEAD^2'` and checks `Tests`, and the deploy runbook matches today's `prod` and checklist. No app code changed. The coordinator merges the pull request (it changes no rules file or workflow).
 
-**PR:** #PRNUM — "docs: tighter CB-9 restore check and three release-checklist fixes"
+**PR:** #19 — "docs: tighter CB-9 restore check and three release-checklist fixes"
 **Effort:** not measured. This worker cannot see token totals or active time (no `/cost` or status line). By commit times the session ran on 7 December 2026.
 
 ## What was built — the arc
