@@ -26,7 +26,7 @@ Does gstack's `/review` follow Zeroe's checklist? The coordinator runs it.
 
 ### CB-9 — Drive the Chronobar window by keyboard in the real app  · severity: medium
 Task 3 covers Tab, Return (rename), Delete, the arrow keys, ⌥⌘↑/↓ and ⌘N in code and unit tests only; a person has not yet tried them in the running app, and nobody has confirmed at UI level that `TimelineView` starts ticking again after "Now" is pressed (the schedule and `isUsingNow` are tested). Task 4 adds two more to the walk: **Delete and Backspace while a name is being edited must edit the text and leave the location in the list** (the guard `locationToRemove` is unit-tested, but whether macOS even sends Delete to the list while the field has focus is unchecked), and the Coming changes section scrolls with the list and wraps at the 460-wide minimum. Someone with the app open walks the list in the pull request's manual checklist; if a key does nothing, that is a defect to log. Task 5 adds: **with "Show prayer times" on in Settings, each card shows six times with the next marked and the countdown moves on at the minute; each panel row shows its next prayer; a bare zone says "Add a city to see prayer times"; the settings survive a restart.** These were checked by tests and offscreen screenshots only. CB-15 adds: **under "Automatic (by country)" each card names its method at the end of the prayer line (Makkah "Umm al-Qura", Toronto "Moonsighting Committee"), picking one method in Settings removes the names and moves every card to that method, and VoiceOver reads "Calculation method: …" on the card.** Session 06 adds: **the Dubai card says "Dubai method" (Makkah still "Umm al-Qura", Toronto "Moonsighting Committee") with the tooltip and VoiceOver "Calculation method: Dubai"; a wrapped Coming changes line never splits a date; and a launch with prayer settings saved leaves `chronobar.prayer.*` as they were until a setting is changed.**
-**Trigger:** the person who merges PR #TBD, or any later task that has a way to open the menu bar panel from a script. (PRs #5 to #8 are merged; the trigger moved to the newest pull request.)
+**Trigger:** the person who merges PR #9, or any later task that has a way to open the menu bar panel from a script. (PRs #5 to #8 are merged; the trigger moved to the newest pull request.)
 
 ### CB-10 — Undo on Remove in the Chronobar window  · severity: low
 Removing a location is immediate and cannot be undone; the design pass suggested an Undo for it (a reversible action should have Undo, not a confirm). Not built in task 3 because it needs a place to hold the removed zone and its position.
@@ -46,27 +46,27 @@ Decided by the coordinator, 6 December 2026 (Zeroe decision 32): no code change 
 
 ## Resolved (carried for the resolution trail)
 
-### CB-11 — Small cleanups after the daylight-saving view — RESOLVED (once PR #TBD merges)
+### CB-11 — Small cleanups after the daylight-saving view — RESOLVED (once PR #9 merges)
 From the design review and the reuse review of task 4. Done in session 06: (1) kept "UTC" (decision below); (2) the Coming changes list joins each date's day, month and year with no-break spaces (`DaylightSavingWording.listDate`), so "until 7 / Nov 2027" cannot happen, and the tests expect `\u{00A0}`; (3) `TimeConversionResult.isDaylightSaving` removed, the one test that read it reads `DaylightSavingService`; (4) `AppState.titleTimerDelay` takes the next change from `DaylightSavingService.status(forIdentifier:at:)`, and a test shows it fires at the same moment as the former Foundation call.
 (1) Decided by the coordinator, 6 December 2026 (Zeroe decision 32): keep "UTC". The cards and the panel already say "UTC", and it is the usual way to write a zero offset. To undo: change `OffsetWording` and both screens' tests.
 
-### CB-13 — One short-time formatter for a zone — RESOLVED (once PR #TBD merges)
+### CB-13 — One short-time formatter for a zone — RESOLVED (once PR #9 merges)
 `TimeZoneService.shortTimeFormatter(in:)` builds it; `TimeZoneService.convert`, `PrayerWording.time` and `TestSupport.hourAndMinute` use it. The text shown is unchanged.
 
-### CB-14 — One zone-calendar builder for the tests — RESOLVED (once PR #TBD merges)
+### CB-14 — One zone-calendar builder for the tests — RESOLVED (once PR #9 merges)
 `TestSupport.calendar(_:)` (with `TestSupport.local(...)` built on it) replaces `PrayerTimesTests.local`, `RefreshScheduleTests.calendar(_:)` and the builder in `TestSupport.hourAndMinute`.
 
-### CB-16 — The Xcode project asks for location, calendars and user-selected files — RESOLVED (once PR #TBD merges)
+### CB-16 — The Xcode project asks for location, calendars and user-selected files — RESOLVED (once PR #9 merges)
 In both build configurations `ENABLE_RESOURCE_ACCESS_LOCATION` and `ENABLE_RESOURCE_ACCESS_CALENDARS` are `NO` and `ENABLE_USER_SELECTED_FILES` is gone (six lines, nothing else in the project). `docs/privacy.md`'s Xcode paragraph says so. An Xcode build's entitlements are still unchecked: this Mac has no Xcode.
 
-### CB-17 — Reuse notes from PR #7's review — RESOLVED (once PR #TBD merges)
+### CB-17 — Reuse notes from PR #7's review — RESOLVED (once PR #9 merges)
 `AppState.isSaved(identifier:label:)` on `SavedTimeZone.isSamePlace` (used by `addZone` and `AddLocationView.isAdded`); the managed-first rule is `AppState.canEdit` and `AppState.canMove(from:to:)`, used by the window and by `moveZones`, `removeZones` and `updateLabel`; `AppState.defaultLabel` removed; `SnapshotTests` uses `TestSupport.repositoryRoot`; `Bundle.isAppBundle` is the one bundle check.
 
-### CB-18 — A card's method can read like its place name — RESOLVED (once PR #TBD merges)
+### CB-18 — A card's method can read like its place name — RESOLVED (once PR #9 merges)
 `PrayerWording.cardMethod` adds "method" after the eight methods named after a place (`PrayerWording.placeNamedMethods`): "Dubai method", "Karachi method", "Kuwait method", "Qatar method", "Singapore method", "Tehran method", "Turkey method", "Egyptian method". Every other name stays bare. The tooltip and VoiceOver still say "Calculation method: <name>". At 460 points no card is cut off, London's evening line included (`window-prayer-evening-narrow`).
 Decided by the coordinator, 6 December 2026 (Zeroe decision 32): add "method" only after a method name that is also a place name, such as "Dubai method"; long names stay bare, so nothing is cut off at the minimum width. To undo: change the rule in `Chronobar/Models/PrayerWording.swift` (`placeNamedMethods` and `cardMethod`).
 
-### CB-19 — A launch saves the prayer settings, though AppState's comment says it does not — RESOLVED (once PR #TBD merges)
+### CB-19 — A launch saves the prayer settings, though AppState's comment says it does not — RESOLVED (once PR #9 merges)
 `AppState.init` sets the loaded prayer settings with `isApplyingLaunchSettings` on, and `prayerSettingsDidChange` saves nothing while it is; a test shows a launch writes no prayer key, whatever was saved. The next change the person makes saves `chronobar.prayer.methodChoice` and removes task 5's `chronobar.prayer.method`.
 
 ### OQ-2 — Is Chronobar for Zeroe staff only, or also for clients? — RESOLVED (the coordinator, 6 December 2026)

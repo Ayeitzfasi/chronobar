@@ -2,9 +2,9 @@
 
 **Type:** outcome · **Date:** 2026-12-06 · **Brief:** [`BRIEF-session-06-review-cleanup.md`](./BRIEF-session-06-review-cleanup.md)
 
-**Disposition:** **DONE**, with the gaps below. CB-11, CB-13, CB-14, CB-16, CB-17, CB-18, CB-19 and the PR #8 review notes are done, tested and documented, and the pull request is open. Nothing is merged, so each is "resolved once PR #TBD merges". PR #8 merged at `ba87de5`, so session 05's node is now Current and CB-15 merged.
+**Disposition:** **DONE**, with the gaps below. CB-11, CB-13, CB-14, CB-16, CB-17, CB-18, CB-19 and the PR #8 review notes are done, tested and documented, and the pull request is open. Nothing is merged, so each is "resolved once PR #9 merges". PR #8 merged at `ba87de5`, so session 05's node is now Current and CB-15 merged.
 
-**PR:** #TBD — "refactor: clear the small open items from earlier reviews"
+**PR:** #9 — "refactor: clear the small open items from earlier reviews"
 **Effort:** not measured. Token totals and active time are not visible to this worker (no `/cost` or status line); the session's commits run from `ba1aa73` (brief) to this close-out on 6 December 2026.
 
 ## What was built — the arc
