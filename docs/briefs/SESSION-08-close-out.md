@@ -34,7 +34,7 @@
 ## Evidence
 - `scripts/test.sh`: before 203 tests in 18 suites (195 run, 8 skipped); after 212 tests in 18 suites, all passed (204 run, 8 skipped). Every test that passed before still passes; `unreadableSaveIsOverwrittenAtLaunch` was replaced, as the spec asked.
 - `swift build`: 0 warnings. `scripts/build-app.sh`: 2.0.0 built and zipped; `codesign --verify --deep --strict dist/Chronobar.app` OK; entitlements: `com.apple.security.app-sandbox` only.
-- `scripts/measure.sh`: 14.1 MB peak footprint, 0 idle wake-ups in 120 s, CPU 0.02% (ps), 0.0% (top), 0.117% from CPU time on a busy Mac (the same figure `main` gave in session 07). The change adds nothing to the idle path.
+- `scripts/measure.sh` on the final build: 14.4 MB peak footprint, 0 idle wake-ups in 120 s, CPU 0.03% (ps), 0.1% (top), and 0.125% from CPU time, just over the 0.1% target, as `main` was on this busy Mac (0.117% in session 07). An earlier run on this branch gave 0.117% and 14.1 MB. The change adds nothing to the idle path: no timer, and it runs only at launch.
 - The person's settings file was unchanged (checked by hash). Its contents were never printed. The person's own Chronobar was left running.
 
 ## Known gaps / still open
