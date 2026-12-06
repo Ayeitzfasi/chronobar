@@ -16,7 +16,7 @@ enum ReleasesService {
     /// "Version 2.0.0", from the app bundle's `CFBundleShortVersionString` (set by `scripts/build-app.sh`).
     /// Run outside an app bundle (`swift run`, the tests) there is no app version to show, so it says so.
     static func versionText(bundle: Bundle = .main) -> String {
-        versionText(info: bundle.infoDictionary, isAppBundle: bundle.bundleURL.pathExtension == "app")
+        versionText(info: bundle.infoDictionary, isAppBundle: bundle.isAppBundle)
     }
 
     static func versionText(info: [String: Any]?, isAppBundle: Bool) -> String {
@@ -25,4 +25,10 @@ enum ReleasesService {
         }
         return "Version \(version)"
     }
+}
+
+extension Bundle {
+    /// True when this runs from an app bundle (`scripts/build-app.sh`'s Chronobar.app), false under
+    /// `swift run` and the tests. The one check for it: `ReleasesService` and `ChronobarApp` both ask.
+    var isAppBundle: Bool { bundleURL.pathExtension == "app" }
 }

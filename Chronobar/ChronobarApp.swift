@@ -8,7 +8,7 @@ struct ChronobarApp: App {
     init() {
         // Run from `swift run`, there is no app bundle and so no LSUIElement. Behave as a
         // menu bar app anyway: no Dock icon.
-        if Bundle.main.bundleURL.pathExtension != "app" {
+        if !Bundle.main.isAppBundle {
             NSApplication.shared.setActivationPolicy(.accessory)
         }
     }

@@ -42,7 +42,12 @@ struct SavedTimeZone: Identifiable, Codable, Equatable {
 
     /// The same place: the same time zone and the same name (Mumbai and Hyderabad share a zone but are two places).
     func isSamePlace(as other: SavedTimeZone) -> Bool {
-        identifier == other.identifier && label == other.label
+        isSamePlace(identifier: other.identifier, label: other.label)
+    }
+
+    /// The same check against a place not yet saved, by its zone and name.
+    func isSamePlace(identifier: String, label: String) -> Bool {
+        self.identifier == identifier && self.label == label
     }
 
     /// The pair when both are on the globe (latitude -90...90, longitude -180...180), else nil. NaN and
