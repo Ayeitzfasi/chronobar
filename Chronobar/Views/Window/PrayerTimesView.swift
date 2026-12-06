@@ -5,7 +5,7 @@ import SwiftUI
 /// times. It draws only; the times come from `AppState.prayerOutlook` and move on with the card's minute redraw.
 /// The card speaks the whole layer in one line (`PrayerWording.spokenSummary`, the method included), so
 /// nothing here is spoken alone, except while the card is renaming and its children are reachable: then
-/// the method's own label says what the bare name is.
+/// the method's own label says "Calculation method: …".
 struct PrayerTimesView: View {
     let outlook: PrayerOutlook
     /// The location's zone: every time is shown in it.
@@ -36,7 +36,8 @@ struct PrayerTimesView: View {
     // MARK: - Pieces
 
     /// "Asr in 1 h 12 min", and after Isha "Fajr in 6 h 3 min · tomorrow 5:31 AM", since tomorrow's Fajr is
-    /// not one of the six shown. Under Automatic the method follows at the end of the line ("Umm al-Qura"),
+    /// not one of the six shown. Under Automatic the method follows at the end of the line ("Umm al-Qura",
+    /// "Dubai method": `PrayerWording.cardMethod`),
     /// and is the part that gives way when the window is narrow.
     private func nextLine(_ next: ScheduledPrayer, isTomorrow: Bool) -> some View {
         // On one baseline: the countdown is 13 points and the rest 12.
@@ -52,7 +53,7 @@ struct PrayerTimesView: View {
             }
             if let method {
                 Spacer(minLength: 8)
-                Text(method.displayName)
+                Text(PrayerWording.cardMethod(method))
                     .truncationMode(.tail)
                     .help(PrayerWording.spokenMethod(method))
                     .accessibilityLabel(PrayerWording.spokenMethod(method))

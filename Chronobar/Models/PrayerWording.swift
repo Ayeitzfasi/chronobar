@@ -37,14 +37,10 @@ enum PrayerWording {
     }
 
     /// A prayer's time in the location's zone, in the Mac's short time style, as the clocks are shown:
-    /// "3:12 PM" or "15:12". The same formatter settings as `TimeZoneService.convert` on purpose, so a prayer
-    /// time and a clock are always written alike; that one keeps its own formatter for a whole batch of zones.
+    /// "3:12 PM" or "15:12". The same formatter as the clocks (`TimeZoneService.shortTimeFormatter`), so a
+    /// prayer time and a clock are always written alike.
     static func time(_ date: Date, in zone: TimeZone) -> String {
-        let formatter = DateFormatter()
-        formatter.timeStyle = .short
-        formatter.dateStyle = .none
-        formatter.timeZone = zone
-        return formatter.string(from: date)
+        TimeZoneService.shortTimeFormatter(in: zone).string(from: date)
     }
 
     /// The panel row's one line: "Asr 3:12 PM", or "Fajr 5:31 AM tomorrow" after Isha. Nil when there is
@@ -60,8 +56,22 @@ enum PrayerWording {
         return "Next prayer: \(name(next.prayer)) at \(time(next.date, in: zone))" + (nextIsTomorrow ? " tomorrow" : "")
     }
 
-    /// The method a card names under Automatic, for VoiceOver: "Calculation method: Umm al-Qura". The card
-    /// shows the method's name alone (`CalculationMethod.displayName`).
+    /// The methods whose names are also place names (or a people's, "Egyptian"). On a card "Dubai" under the
+    /// place name "Dubai" would read as the place, so these get "method" after them (CB-18).
+    static let placeNamedMethods: Set<CalculationMethod> = [
+        .dubai, .karachi, .kuwait, .qatar, .singapore, .tehran, .turkey, .egyptian,
+    ]
+
+    /// The method a card names under Automatic: "Dubai method" for a method named after a place, and the bare
+    /// name for every other ("Umm al-Qura", "Moonsighting Committee"), which already reads as a method and
+    /// stays short enough not to be cut off at the window's 460-point minimum width. The coordinator's
+    /// decision on CB-18, 6 December 2026 (Zeroe decision 32). The tooltip and VoiceOver say `spokenMethod`.
+    static func cardMethod(_ method: CalculationMethod) -> String {
+        placeNamedMethods.contains(method) ? "\(method.displayName) method" : method.displayName
+    }
+
+    /// The method a card names under Automatic, for VoiceOver and the tooltip: "Calculation method: Umm al-Qura".
+    /// The card itself shows `cardMethod`.
     static func spokenMethod(_ method: CalculationMethod) -> String {
         "Calculation method: \(method.displayName)"
     }
