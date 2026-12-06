@@ -2,7 +2,7 @@
 
 **Type:** intent · **Date:** 2026-12-06 · **Mode:** interactive
 
-The approved intent for this session is the coordinator's task spec "Chronobar CB-10: Undo on Remove" (task `task_c2ece1aeab37`), scheduled on 6 December 2026 under Zeroe decision 32. This brief restates it. Nobody was watching when it was opened, so there was no eyeball pass; the spec stands in for it. Ledger's usage guard (`npx -y ccusage`) is skipped in the loop because it downloads a package. The session also marks session 06's node Current, since PR #9 merged at `1f3ce27`.
+The approved intent for this session is the coordinator's task spec "Chronobar CB-10: Undo on Remove", scheduled on 6 December 2026 under Zeroe decision 32. This brief restates it. Nobody was watching when it was opened, so there was no eyeball pass; the spec stands in for it. Ledger's usage guard (`npx -y ccusage`) is skipped in the loop because it downloads a package. The session also marks session 06's node Current, since PR #9 merged at `1f3ce27`.
 
 ## Goal
 A person who removes a location in the Chronobar window by mistake can get it back, with ⌘Z or a visible Undo control.
@@ -17,7 +17,7 @@ A person who removes a location in the Chronobar window by mistake can get it ba
 
 ## Constraints
 - Touch only the files the spec lists: Swift under `Chronobar/` (never `Chronobar/Vendor/Adhan/`), `project.pbxproj` only for a new file's lines, `Tests/`, `docs/screenshots/`, the PRD's F3 remove bullet, README's one line, Ledger files, `CHRONOBAR_OPEN_ITEMS.md`.
-- Anything that changes the list in the built app runs in a renamed copy (`com.chronobar.app.undo-check`) in a temporary folder; the person's preferences file has the same SHA-256 before the first launch and after the last.
+- Anything that changes the list in the built app runs in a renamed copy (`com.chronobar.app.undo-check`) in a temporary folder; the person's settings file is unchanged (checked by hash).
 - No timer for the Undo control. Leave CB-20 and the other open items alone.
 - Write files with the Write and Edit tools; delete nothing; no installs; never quit a process I did not start; nothing into `/Applications`.
 - Stop at the open pull request. Never merge, release, tag or deploy.

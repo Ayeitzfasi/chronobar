@@ -22,8 +22,29 @@ extension UserDefaults: DataStore {
     }
 }
 
+/// What `PersistenceService.loadZones` found: the saved locations, nothing saved (a new install), or a save
+/// it could not read. A launch saves the default places over "nothing saved", never over "could not read".
+enum ZonesLoad: Equatable {
+    case saved([SavedTimeZone])
+    case nothingSaved
+    case unreadable
+
+    /// The locations, or none for nothing saved and for a save that could not be read.
+    var zones: [SavedTimeZone] {
+        if case .saved(let zones) = self { return zones }
+        return []
+    }
+}
+
 class PersistenceService {
     static let zonesKey = "chronobar.savedZones"
+    /// A copy of the first `zonesKey` value that could not be read, as it was, so a later save cannot lose it
+    /// (CB-20). Written once and never overwritten: it is the one most likely to be the person's real list.
+    static let unreadableZonesKey = "chronobar.savedZones.unreadable"
+    /// A copy of the latest unreadable `zonesKey` value that differs from the first copy, which may be the
+    /// person's newer list. A later different one replaces it, so at most two copies are ever kept
+    /// (decided by the coordinator in session 08).
+    static let latestUnreadableZonesKey = "chronobar.savedZones.unreadable.latest"
     /// The prayer times layer's settings, one plain value each (a Bool and two strings), so each can be
     /// read and set on its own. They can show a person's religious practice: they stay in the app's
     /// sandbox container and never leave the Mac (`docs/privacy.md`).
@@ -41,17 +62,19 @@ class PersistenceService {
     /// Where a failure to read or write the saved locations is reported: the unified log by default.
     private let reportFailure: (String) -> Void
 
-    /// `reportFailure` is injectable so a test can see what would be logged.
-    init(store: DataStore = UserDefaults.standard, reportFailure: @escaping (String) -> Void = PersistenceService.log) {
+    /// `reportFailure` is injectable so a test can see what would be logged; nil logs to the unified log.
+    init(store: DataStore = UserDefaults.standard, reportFailure: ((String) -> Void)? = nil) {
         self.store = store
-        self.reportFailure = reportFailure
+        self.reportFailure = reportFailure ?? Self.log
     }
 
     /// The unified log, under the app's bundle id and the category "persistence". Chronobar wrote nothing to
     /// it before; Console.app or `log show` reads it.
     private static let logger = Logger(subsystem: Bundle.main.bundleIdentifier ?? "com.chronobar.app", category: "persistence")
 
-    static func log(_ message: String) {
+    /// Private, so only this file's fixed messages (`failureMessage`, `unreadableCopyMessage`), which hold no
+    /// place name or coordinates, reach the log in public.
+    private static func log(_ message: String) {
         logger.error("\(message, privacy: .public)")
     }
 
@@ -61,16 +84,54 @@ class PersistenceService {
         "Could not \(action) the saved locations: \(type(of: error)): \(error.localizedDescription)"
     }
 
-    /// The saved locations, or none when nothing is saved. A save that cannot be read is reported and read as
-    /// none too, so the app starts from its default places (see CB-20 for what that does to the save).
-    func loadZones() -> [SavedTimeZone] {
-        guard let data = store.data(forKey: Self.zonesKey) else { return [] }
+    /// What happened to a save that could not be read, in one fixed line that names the key and nothing from the save.
+    static func unreadableCopyMessage(_ outcome: UnreadableCopy) -> String {
+        switch outcome {
+        case .copied: return "Kept a copy of the unreadable saved locations under \(unreadableZonesKey)."
+        case .copiedAsLatest: return "Kept the first copy under \(unreadableZonesKey) and this different unreadable save under \(latestUnreadableZonesKey)."
+        case .alreadyKept: return "The unreadable saved locations are already kept; nothing new was copied."
+        }
+    }
+
+    /// What `keepUnreadable` did with a save that could not be read.
+    enum UnreadableCopy {
+        case copied, copiedAsLatest, alreadyKept
+    }
+
+    /// The saved value is not data at all (a string or a number written by hand, say), so it cannot be read.
+    struct NotData: Error {}
+
+    /// The saved locations, nothing saved, or a save that could not be read: data that does not decode, or a
+    /// value that is not data. Before it returns "could not read", the value is copied to `unreadableZonesKey`
+    /// (unless a copy is already there), so nothing saved later can lose it. Both the failure and the copy are
+    /// reported, without the data.
+    func loadZones() -> ZonesLoad {
+        guard let value = store.object(forKey: Self.zonesKey) else { return .nothingSaved }
         do {
-            return try JSONDecoder().decode([SavedTimeZone].self, from: data)
+            guard let data = value as? Data else { throw NotData() }
+            return .saved(try JSONDecoder().decode([SavedTimeZone].self, from: data))
         } catch {
             reportFailure(Self.failureMessage("read", error))
-            return []
+            reportFailure(Self.unreadableCopyMessage(keepUnreadable(value)))
+            return .unreadable
         }
+    }
+
+    /// Keeps `value`, at most two copies in all. The first unreadable save goes to `unreadableZonesKey` and,
+    /// whatever its type, is never overwritten. A later one that differs from it goes to
+    /// `latestUnreadableZonesKey`, replacing an earlier different one there. A value equal to either copy is
+    /// not copied again.
+    private func keepUnreadable(_ value: Any) -> UnreadableCopy {
+        guard let first = store.object(forKey: Self.unreadableZonesKey) else {
+            store.set(value, forKey: Self.unreadableZonesKey)
+            return .copied
+        }
+        let latest = store.object(forKey: Self.latestUnreadableZonesKey)
+        if (first as AnyObject).isEqual(value) || (latest.map { ($0 as AnyObject).isEqual(value) } ?? false) {
+            return .alreadyKept
+        }
+        store.set(value, forKey: Self.latestUnreadableZonesKey)
+        return .copiedAsLatest
     }
 
     /// Saves the locations. If they cannot be encoded the failure is reported and the last good save is kept.

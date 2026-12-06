@@ -10,7 +10,7 @@ but keep their ID and a one-line resolution. `CB-1` to `CB-6` are the PRD's task
 `CHRONOBAR_VARIANCE_LOG.md` (what diverged) · `CHRONOBAR-OVERVIEW.md` (frame) ·
 `docs/briefs/` (per-session intent + close-out).
 
-**Last reconciled:** 6 December 2026 (post session 07).
+**Last reconciled:** 6 December 2026 (post session 08).
 
 ---
 
@@ -28,8 +28,17 @@ Does gstack's `/review` follow Zeroe's checklist? The coordinator runs it.
 Task 3 covers Tab, Return (rename), Delete, the arrow keys, ⌥⌘↑/↓ and ⌘N in code and unit tests only; a person has not yet tried them in the running app, and nobody has confirmed at UI level that `TimelineView` starts ticking again after "Now" is pressed (the schedule and `isUsingNow` are tested). Task 4 adds two more to the walk: **Delete and Backspace while a name is being edited must edit the text and leave the location in the list** (the guard `locationToRemove` is unit-tested, but whether macOS even sends Delete to the list while the field has focus is unchecked), and the Coming changes section scrolls with the list and wraps at the 460-wide minimum. Someone with the app open walks the list in the pull request's manual checklist; if a key does nothing, that is a defect to log. Task 5 adds: **with "Show prayer times" on in Settings, each card shows six times with the next marked and the countdown moves on at the minute; each panel row shows its next prayer; a bare zone says "Add a city to see prayer times"; the settings survive a restart.** These were checked by tests and offscreen screenshots only. CB-15 adds: **under "Automatic (by country)" each card names its method at the end of the prayer line (Makkah "Umm al-Qura", Toronto "Moonsighting Committee"), picking one method in Settings removes the names and moves every card to that method, and VoiceOver reads "Calculation method: …" on the card.** Session 06 adds: **the Dubai card says "Dubai method" (Makkah still "Umm al-Qura", Toronto "Moonsighting Committee") with the tooltip and VoiceOver "Calculation method: Dubai"; a wrapped Coming changes line never splits a date; and a launch with prayer settings saved leaves `chronobar.prayer.*` as they were until a setting is changed.** Session 07 adds: **in the real app (the one in `/Applications` or `dist/`, not a renamed copy), remove a location, then check that ⌘Z, the Undo control and ⇧⌘Z behave as they did in session 07's renamed copy, and that VoiceOver says "Removed <name>. Command-Z to undo." and reads the button as "Undo remove <name>".** Session 07 checked these in a renamed copy, driven by accessibility actions, not by a person's keyboard.
 **Trigger:** the person who merges PR #10, or any later task that has a way to open the menu bar panel from a script. (PRs #5 to #9 are merged; the trigger moved to the newest pull request.)
 
-### CB-20 — A save that cannot be read is overwritten by the default places at the next launch  · severity: medium
-Found in session 06. When `chronobar.savedZones` cannot be decoded (a damaged plist, or a save from a later version with a field this one cannot read), `PersistenceService.loadZones` now logs the failure (type and description, never the data) and returns no locations, as it did before. `AppState.init` then starts from `SavedTimeZone.defaults` and, because they differ from what was loaded, saves them at once, so the person's unreadable locations are gone before they see anything (`AppStateTests.unreadableSaveIsOverwrittenAtLaunch` records this). Not changed in session 06, which only logs it. Fix: when the load failed (as opposed to nothing saved), show the defaults without saving them, or copy the unreadable data to a second key first. Logged as BUG-6 in `docs/bugs/bugs_log.md`.
+### CB-21 — A notice in the window when the saved list could not be read  · severity: low
+Session 08 (CB-20) keeps a save that could not be read in `chronobar.savedZones.unreadable` (the first) and `chronobar.savedZones.unreadable.latest` (the latest different one), shows the default places and says nothing on screen; nothing reads the copies back. Add a short notice in the Chronobar window that says the saved list could not be read and that the old data is kept. When both copies exist, the notice offers both. No screen was built in session 08, by the coordinator's decision 32 (Fasi can change it).
+**Trigger:** at the coordinator's call.
+
+### CB-22 — Undo on remove: review notes from PR #10  · severity: low
+From the review of PR #10 (merged as `407523c`). Not fixed in session 08, by the coordinator's call.
+1. A rename that is cancelled still ends the Undo offer: stop clearing the offer in `startRenaming`; the visible-offer and `canUndo` guards already cover it.
+2. ⌘Z does not select the location it brings back, so the next Delete hits the neighbour.
+3. The Undo button is a 22-point bordered button, smaller than the action bar's 40 by 32 targets.
+4. An Undo click that finds a different top of the undo stack clears the offer with no message.
+5. The test comment at `UndoRemoveTests.swift:223` promises more cases than it checks.
 **Trigger:** at the coordinator's call.
 
 ### OQ-4 — Can a launch argument override a value a profile forces?  · open question
@@ -41,7 +50,10 @@ Decided by the coordinator, 6 December 2026 (Zeroe decision 32): no code change 
 
 ## Resolved (carried for the resolution trail)
 
-### CB-10 — Undo on Remove in the Chronobar window — RESOLVED (once PR #10 merges)
+### CB-20 — A save that cannot be read is overwritten by the default places at the next launch — RESOLVED (once PR #11 merges)
+Fixed in session 08 (BUG-6). `PersistenceService.loadZones` returns `ZonesLoad`: saved, nothing saved, or unreadable (data that does not decode, or a value that is not data). On "unreadable" it first copies the value as it was to `chronobar.savedZones.unreadable`, or, when that holds a different value, to `chronobar.savedZones.unreadable.latest`, replacing an earlier one there; a value equal to either copy is not copied again, so at most two copies are kept (the coordinator's decision in session 08). `AppState` then shows the default places and saves nothing at launch; the list is saved only when the person changes it. `PersistenceService.log` is private, and its lines name no place or coordinates. `AppStateTests.unreadableSaveIsKeptAtLaunch` replaces `unreadableSaveIsOverwrittenAtLaunch`. The notice on screen is CB-21. Left open: see the session 08 close-out's gaps.
+
+### CB-10 — Undo on Remove in the Chronobar window — RESOLVED (merged 6 December 2026, PR #10, `407523c`)
 Built in session 07. Removing a location registers "Undo Remove <name>" with the window's undo manager. ⌘Z, or the "Undo" control that appears in the action bar, puts it back in the same place with its name, coordinates, country and base, and saves it. ⇧⌘Z removes it again. SwiftUI's hidden Edit menu already sends ⌘Z to the window in this menu bar app, so no change was needed for that. The control shows until the next change to the list, a rename or the window closing, with no timer. Its accessibility label is "Undo remove <name>". Managed locations cannot be removed and have no undo. A place added again in between is left alone. A removed base gets the flag back only if no other base was chosen since (before this change, a removed base left no location marked, and the first saved one stood in). Undo lives in memory and does not survive quitting. Left open: ⌘Z does not select the location it brings back (the button does); the redo name can lag after a rename; CB-9 carries the walk in the real app.
 
 ### CB-11 — Small cleanups after the daylight-saving view — RESOLVED (merged 6 December 2026, PR #9, `1f3ce27`)

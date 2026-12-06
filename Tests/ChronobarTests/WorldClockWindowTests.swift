@@ -148,7 +148,7 @@ struct WorldClockWindowTests {
     func managementIsSaved() {
         let f = Fixture()
         let state = f.state
-        func saved() -> [SavedTimeZone] { PersistenceService(store: f.store).loadZones().sorted { $0.sortOrder < $1.sortOrder } }
+        func saved() -> [SavedTimeZone] { PersistenceService(store: f.store).loadZones().zones.sorted { $0.sortOrder < $1.sortOrder } }
 
         state.updateLabel(state.savedZones[1], label: "Office")
         #expect(saved().map(\.label) == ["Dubai", "Office", "London", "Toronto"])
