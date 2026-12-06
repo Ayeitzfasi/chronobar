@@ -2,7 +2,7 @@
 
 **Type:** intent · **Date:** 2026-12-06 · **Mode:** interactive
 
-The approved intent for this session is the coordinator's task spec "Chronobar clean-up: small fixes and reuse notes" (task `task_934c9fbde6e4`). This brief restates it. Nobody was watching when it was opened, so there was no eyeball pass; the spec stands in for it. The coordinator made the product calls in it under Zeroe decision 32 (6 December 2026); Fasi can reverse any of them. The session also marks session 05's node Current and CB-15 merged, since PR #8 merged at `ba87de5`.
+The approved intent for this session is the coordinator's task spec "Chronobar clean-up: small fixes and reuse notes". This brief restates it. Nobody was watching when it was opened, so there was no eyeball pass; the spec stands in for it. The coordinator made the product calls in it under Zeroe decision 32 (6 December 2026); Fasi can reverse any of them. The session also marks session 05's node Current and CB-15 merged, since PR #8 merged at `ba87de5`.
 
 ## Goal
 Clear the small open items earlier reviews left (CB-11, CB-13, CB-14, CB-16, CB-17, CB-18, CB-19 and the PR #8 review notes), so later tasks start from tidy code, with no change a person would notice except the ones the spec names.
