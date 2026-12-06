@@ -4,7 +4,7 @@
 
 **Disposition:** **DONE**, with the gaps below. All five review notes from PR #10 are fixed, each with a test. CB-22 is resolved once the pull request merges. The session spanned a handoff between two workers, on purpose, to test a handoff note: part 1 fixed notes 1, 2 and 5 and wrote `handoffs/2026-12-07-cb22-undo-notes.md`; part 2 picked up the note, fixed notes 3 and 4, ran the checks, closed the session and opened the pull request. The coordinator merges it (it changes no rules file or workflow).
 
-**PR:** this session's pull request, "fix(undo): the review notes on Undo on remove (CB-22)" (number added after it opens)
+**PR:** #15 — "fix(undo): the review notes on Undo on remove (CB-22)"
 **Effort:** not measured. Neither worker can see token totals or active time (no `/cost` or status line). By commit times both parts ran on 7 December 2026.
 
 ## What was built — the arc

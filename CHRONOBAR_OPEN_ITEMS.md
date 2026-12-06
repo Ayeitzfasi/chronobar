@@ -48,7 +48,7 @@ Decided by the coordinator, 6 December 2026 (Zeroe decision 32): no code change 
 
 ## Resolved (carried for the resolution trail)
 
-### CB-22 — Undo on remove: review notes from PR #10 — RESOLVED (session 12, once its pull request merges)
+### CB-22 — Undo on remove: review notes from PR #10 — RESOLVED (session 12, once PR #15 merges)
 The five notes from the review of PR #10 (merged as `407523c`), each fixed with a test, in two parts across a handoff note. (1) A cancelled rename keeps the Undo offer: `startRenaming` no longer clears it (`WorldClockWindowView.startRename`). (2) ⌘Z and the Undo button select the location that came back (`AppState.zonesRestored`, `selectionAfterRestore`). (3) The Undo button is still the standard bordered button, now 32 high and at least 40 wide (`UndoButton`); it was 24 high. Measured on macOS 26; macOS 15 is checked by the CI run. (4) An Undo click that finds something else on top of the undo stack keeps the offer, refused, and the bar and VoiceOver say "Can’t undo: something was done after the remove. Use Edit > Undo." until the list next changes, with no timer (`offerAfterUndoClick`, `offerAfterRestore`). (5) `undoOfferVisibility` checks every case its comment names, each from a fresh remove. Not in a release. Left open: the real window was not driven (CB-9); after a redo nothing is selected, as before.
 
 ### CB-8 — The checklist test — RESOLVED (7 December 2026, session 11: missed)
