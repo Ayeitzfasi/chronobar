@@ -79,3 +79,12 @@
 
 ## What's next
 The coordinator reviews the pull request, checks the `macos-15` checks run, and merges it. CB-9's walk now has the notice in it. The `privacy.md` row and CB-25 wait for the coordinator's call.
+
+## Addendum (7 December 2026, after PR #16 opened)
+- **The first checks run on PR #16 failed** on one test.
+  - On the `macos-15` runner, `base64RoundTrip` expected base64 for data that starts with a UTF-8 byte-order mark, but got UTF-8 text.
+  - There, Foundation keeps the mark when it decodes. On this Mac (macOS 26) it drops it.
+  - The code was right on both: the bytes-unchanged check sends the text when it keeps the bytes and base64 when it does not. The test assumed this Mac's behaviour.
+- **The fix is in the test only.** `base64RoundTrip` now checks invalid UTF-8 alone. A new test, `byteOrderMarkKept`, accepts either form as long as it gives back the exact bytes.
+  - `scripts/test.sh`: **229 tests in 19 suites passed, 219 run, 10 skipped.**
+  - The UTF-8-check mutation above was caught by `base64RoundTrip` on this Mac. It is now caught by `byteOrderMarkKept` on this Mac only, since on macOS 15 the text keeps the mark.

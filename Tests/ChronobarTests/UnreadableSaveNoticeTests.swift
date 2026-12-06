@@ -118,11 +118,25 @@ struct UnreadableSaveNoticeTests {
 
     @Test("a copy that is not valid UTF-8 goes on the clipboard as base64, which decodes back to the stored bytes")
     func base64RoundTrip() throws {
-        for bytes in [Data([0xFF, 0xFE, 0x00, 0x80, 0x7F]),
-                      Data([0xEF, 0xBB, 0xBF]) + Data("[]".utf8)] {  // a byte-order mark a decoder might drop
-            let section = UnreadableSaveNotice.clipboardSection(Self.copy(.latest, bytes))
-            #expect(section.hasPrefix("Chronobar saved places that could not be read, latest copy, as base64:\n"))
-            #expect(try #require(Data(base64Encoded: String(Self.body(of: section)))) == bytes)
+        let bytes = Data([0xFF, 0xFE, 0x00, 0x80, 0x7F])
+        let section = UnreadableSaveNotice.clipboardSection(Self.copy(.latest, bytes))
+        #expect(section.hasPrefix("Chronobar saved places that could not be read, latest copy, as base64:\n"))
+        #expect(try #require(Data(base64Encoded: String(Self.body(of: section)))) == bytes)
+    }
+
+    /// Foundation drops a leading UTF-8 byte-order mark when it decodes on macOS 26, and keeps it on macOS 15 (the
+    /// checks workflow). Either way the section must give back the very bytes: as text when the text keeps them,
+    /// else as base64.
+    @Test("a copy that starts with a byte-order mark comes back as its exact bytes, as text or as base64")
+    func byteOrderMarkKept() throws {
+        let bytes = Data([0xEF, 0xBB, 0xBF]) + Data("[]".utf8)
+        let section = UnreadableSaveNotice.clipboardSection(Self.copy(.first, bytes))
+        let body = String(Self.body(of: section))
+        if section.contains(", as base64:\n") {
+            #expect(try #require(Data(base64Encoded: body)) == bytes)
+        } else {
+            #expect(section.contains(", as UTF-8 text:\n"))
+            #expect(Data(body.utf8) == bytes)
         }
     }
 
