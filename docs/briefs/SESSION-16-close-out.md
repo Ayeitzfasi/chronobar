@@ -53,3 +53,18 @@
 
 ## What's next
 The coordinator reviews the pull request, checks the checks run, and merges it.
+
+## Fix round 1 (after the coordinator's review of `db07c62`)
+The independent review blocked on one finding. The coordinator's decision 32 also asked for five notes to be fixed in the same round. The arc, the decision on step 8's "shortened" test and the review above describe the first round; they are kept as written, and this section supersedes them.
+1. **Blocking: an empty `P` reaches no command.** `e97edb9`: every CB-9 command that uses the variable now writes `"${P:?run step 1 in this Terminal window first}"` (11 uses, no bare `"$P"` left). zsh and bash both refuse to run such a command when `P` is unset or empty. The one-window line stays, and says so.
+2. **Step 8 compares whole values.** `e97edb9`: it exports the container again to `~/chronobar-preferences-after.plist`, with the full path written out, not `P`. It then compares the `plutil -extract … raw` output for `chronobar.savedZones` from both files, and for `.latest` if step 4 found it. The two must match exactly, and the after value must not be `broken`. Any difference or error means stop and keep both files. Step 9 deletes both files with one `rm`. The `plutil` step is marked unverified with steps 2 and 6.
+   - **One change from the spec's command:** the key path is written `'chronobar\.savedZones'`, not `chronobar.savedZones`. On this Mac (macOS 26.7.3), `plutil -extract chronobar.savedZones raw` on a sample plist failed with "No value at that key path", because `plutil` reads each `.` as a step into a nested key. The escaped form printed the whole value. `plutil -help` does not describe the escape, and it is unchecked on macOS 13.5. If it fails there, step 8 stops on the error, which is the safe side.
+3. **When step 8 stops,** one line says what to do: re-run step 6 with the full path written out, open Chronobar and check the places are back, and delete the two files only once they are. Otherwise leave them and tell the coordinator.
+4. **Settings saved during the walk.** Step 4 also runs `defaults read ~/chronobar-preferences-backup` once and notes which of `chronobar.prayer.enabled`, `.methodChoice` and `.asr` the backup has. These are the three prayer keys the app saves; the legacy `chronobar.prayer.method` is only read, and is removed on save. Step 7 deletes each of the three the backup lacked, with the guarded `P`, naming each key.
+5. **Session 15's close-out** (`dd86064`) says the Fix round section "describes how the steps became nine; the current steps are in CB-9".
+6. **The runbook** (`cbcec24`): Deploy step 2 is only the pointer to `docs/release-checklist.md`, and "Pre-deploy checks" points to the checklist's step 3 checks.
+
+Self-check on `cbcec24`:
+- **zeroe-agentic security-review:** PASS, 0 blocking, 1 note. The guarded `P` was tried in zsh (exit 1) and bash (exit 127), and neither ran the command. Step 8 and its stop path do not use `P`. Step 9's `rm` names the two files. The note: the `plutil` escape is checked on macOS 26 only.
+- **zeroe-agentic qa-review:** PASS, 0 blocking, the same note. Each of the six items was checked by command. On sample plists in the scratch folder, never the app's preferences, the two extracts matched as whole values (192 characters), and a `broken` value printed `broken`.
+- `scripts/test.sh`: 233 tests in 19 suites passed, 223 run, 10 skipped, the same as `main`. The ID and path grep over the added lines found nothing. The diff touches the same eight files.
