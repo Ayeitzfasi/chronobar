@@ -30,3 +30,6 @@ PreviewReplays/
 
 # Archives
 *.xcarchive
+
+# Build output
+dist/

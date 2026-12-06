@@ -53,6 +53,17 @@ Change these any time via the gear icon → Manage Time Zones.
 
 - macOS Ventura 13.5 or later
 - Apple Silicon or Intel Mac
+- To build and test from the command line: Swift Package Manager (Swift 5.9 or later, included in Xcode and in the Command Line Tools) and Swift Testing (`import Testing`, included in the same toolchains). Xcode itself is not required.
+
+## Build and test
+
+Run these from the repository root. They work with only the Command Line Tools installed.
+
+| Script | What it makes |
+| --- | --- |
+| `scripts/test.sh` | Runs the tests and exits non-zero if any fail. It adds the Command Line Tools framework flags when it needs them. Extra arguments go to `swift test`, for example `scripts/test.sh --filter AppStateTests`. |
+| `scripts/build-app.sh` | Builds a release `dist/Chronobar.app` (Apple silicon and Intel where the toolchain allows it) with its icon, signed ad hoc with the App Sandbox on and no network access, and zips it as `dist/Chronobar-2.0.0.zip`. |
+| `scripts/snapshots.sh` | Writes PNG screenshots of the menu bar panel and the settings views, in light and dark, to `docs/screenshots/`. It needs no screen recording permission. |
 
 ## Roadmap
 

@@ -7,12 +7,13 @@ class AppState: ObservableObject {
     @Published var selectedDate: Date = Date()
     @Published var isUsingNow: Bool = true
 
-    private let persistence = PersistenceService()
+    private let persistence: PersistenceService
+    private let now: () -> Date
     private var timer: AnyCancellable?
     private var settingsWindow: NSWindow?
 
     var effectiveDate: Date {
-        isUsingNow ? Date() : selectedDate
+        isUsingNow ? now() : selectedDate
     }
 
     var baseZone: SavedTimeZone? {
@@ -29,7 +30,10 @@ class AppState: ObservableObject {
         TimeZoneService.convert(date: effectiveDate, zones: savedZones)
     }
 
-    init() {
+    /// `persistence` and `now` are injectable so tests and screenshots use their own store and a fixed date.
+    init(persistence: PersistenceService = PersistenceService(), now: @escaping () -> Date = { Date() }) {
+        self.persistence = persistence
+        self.now = now
         savedZones = persistence.loadZones()
         if savedZones.isEmpty {
             savedZones = SavedTimeZone.defaults
