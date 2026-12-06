@@ -27,6 +27,10 @@ mirror adapter is configured).
 This project is **local-only** — no mirror adapter configured; the
 files in this repo are the whole ledger.
 
+## How this repo is worked on
+
+Agents work on their own branches and open pull requests into `main`; checks run on every pull request, and a merge into `main` releases nothing. A person releases from `prod`, following the [release checklist](docs/release-checklist.md). The working rules are in [`CLAUDE.md`](./CLAUDE.md).
+
 ## Install
 
 > **Temporary: the `xattr` step.** Chronobar's releases are not yet signed with an Apple Developer ID or notarised by Apple, so macOS's Gatekeeper refuses to open a downloaded copy until its quarantine flag is cleared. Both options below clear it with `xattr -cr`. This step is only needed **until notarised releases exist**; once a release is signed and notarised ([release checklist](docs/release-checklist.md)), it opens normally and this step will be removed from this README.
