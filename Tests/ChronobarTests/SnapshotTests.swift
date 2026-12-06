@@ -183,7 +183,8 @@ struct SnapshotTests {
             // button and Dismiss keep the places they have in the screenshot above.
             let notice = try #require(one.unreadableSaveNotice)
             try write(UnreadableSaveNoticeView(notice: notice, didCopy: true) {}.frame(width: 560),
-                      name: "window-unreadable-notice-copied", scheme: scheme)            // A later launch with a different save that could not be read either: two copies.
+                      name: "window-unreadable-notice-copied", scheme: scheme)
+            // A later launch with a different save that could not be read either: two copies.
             let two = AppStateTests.failedLaunch(store, saved: AppStateTests.otherUnreadable).state
             try write(WorldClockWindowView().environmentObject(two).frame(width: 560, height: 680),
                       name: "window-unreadable-notice-two", scheme: scheme)
