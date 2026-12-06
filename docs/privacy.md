@@ -31,13 +31,13 @@ Chronobar stores only settings, in its sandbox container at `~/Library/Container
 
 | Setting | Key | What it holds |
 | --- | --- | --- |
-| Your locations | `chronobar.savedZones` | Each place's name, time zone, order, whether it is the base, and, for a city from the list, its country and coordinates. While an organisation's profile is installed, its locations are saved here too, with the profile's country and coordinates and the flags `isManaged`, `replacesOwnLocation` and `isPersonalBase`, so their ids and the base choice survive a restart; they are dropped at the first launch after the profile is removed. |
+| Your locations | `chronobar.savedZones` | Each place's name, time zone, order, whether it is the base, and, for a city from the list, its country and coordinates. While an organisation's profile is installed, its locations are saved here too, with the profile's country and coordinates and the flags `isManaged`, `replacesOwnLocation` and `isPersonalBase`, so their ids and the base choice survive a restart. At the first launch after the profile is removed they are dropped, except one that took the place of your own copy of the same location (`replacesOwnLocation`): that one is given back to you and stays in your list, keeping the profile's country and coordinates. |
 | Prayer times on or off | `chronobar.prayer.enabled` | True or false. |
-| Prayer calculation method | `chronobar.prayer.method` | For example `muslimWorldLeague`. |
+| Prayer calculation method | `chronobar.prayer.methodChoice` | `automatic` (each place's country picks the method) or one method, for example `ummAlQura`. Chronobar 2.0.0 before this key saved the method as `chronobar.prayer.method`; that key is still read, only while the new one has never been saved, and is never written. |
 | Asr method | `chronobar.prayer.asr` | `standard` or `hanafi`. |
 | Launch at Login | (macOS's login items) | Managed by macOS, not by Chronobar's settings. |
 
-The coordinates are those of the city you picked from the list, or those your organisation's profile gives, never your own position. Nothing is stored anywhere else, and nothing is synced to iCloud or any server.
+The coordinates are those of the city you picked from the list, or those your organisation's profile gives, never your own position. Under the automatic prayer method, a place's country, which picks its method, comes from the city you picked (or the profile's location), never from where you are, and it never leaves the Mac. Nothing is stored anywhere else, and nothing is synced to iCloud or any server.
 
 To remove everything Chronobar has stored, quit it and delete `~/Library/Containers/com.chronobar.app/`.
 
@@ -45,7 +45,7 @@ To remove everything Chronobar has stored, quit it and delete `~/Library/Contain
 
 The prayer settings can show a person's religious practice:
 
-- `chronobar.prayer.enabled`, `chronobar.prayer.method` and `chronobar.prayer.asr` (the person's own settings);
+- `chronobar.prayer.enabled`, `chronobar.prayer.methodChoice` (and, from before it, `chronobar.prayer.method`) and `chronobar.prayer.asr` (the person's own settings);
 - `PrayerLayerEnabled`, `PrayerMethod` and `AsrMethod` (the same settings when an organisation presets them; see [Managed settings](../README.md#managed-settings-for-it)).
 
 Data that reveals religious beliefs is **special-category data** under the GDPR (Article 9), which needs extra care. Chronobar treats it that way:

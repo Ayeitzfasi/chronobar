@@ -63,7 +63,7 @@ People who work across countries need to see the time where their colleagues and
 - When on, each location that has coordinates shows today's Fajr, Sunrise, Dhuhr, Asr, Maghrib and Isha in that location's own time, plus the next prayer and the time left until it.
 - A location without coordinates (a bare time zone) says "Add a city to see prayer times".
 - Two settings:
-  - the calculation method: Muslim World League by default, plus Umm al-Qura, Egyptian, Karachi, North America (ISNA), Dubai, Qatar, Kuwait, Singapore, Turkey, Tehran and Moonsighting Committee;
+  - the calculation method: Automatic (by country) by default, so each location uses its country's usual method; a person, or IT with `PrayerMethod`, can pick one method for every location instead: Muslim World League, Umm al-Qura, Egyptian, Karachi, North America (ISNA), Dubai, Qatar, Kuwait, Singapore, Turkey, Tehran or Moonsighting Committee;
   - the Asr method: Standard or Hanafi.
 - Times are calculated on the Mac with no network, using the Adhan library (MIT licence). The library's code and licence are kept in the repo under `Chronobar/Vendor/Adhan/`.
 - Tests: in at least three reference cases from Adhan's own test data, every prayer time matches to the minute.
