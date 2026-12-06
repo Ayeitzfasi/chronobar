@@ -11,8 +11,9 @@ class AppState: ObservableObject {
     /// The menu bar label: the base zone's abbreviation. It is stored, and changed only when the text
     /// changes, so the label redraws only then. See `refreshMenuBarTitle()`.
     @Published private(set) var menuBarTitle: String = "TZ"
-    /// The prayer times layer's settings. Each change is saved, and a new method or Asr choice drops the
-    /// times worked out with the old one.
+    /// The prayer times layer's settings, with the organisation's values over the person's. A change to a
+    /// setting the profile locks goes straight back; any other change is saved as the person's own (never
+    /// the locked values), and a new method or Asr choice drops the times worked out with the old one.
     @Published var prayerSettings = PrayerSettings() {
         didSet { prayerSettingsDidChange(from: oldValue) }
     }
@@ -57,14 +58,14 @@ class AppState: ObservableObject {
         self.now = now
         managed = persistence.loadManagedSettings()
         let loaded = persistence.loadZones()
-        // A first launch gets the default places, unless the organisation presets its own.
-        let zones = loaded.isEmpty && managed.locations == nil ? SavedTimeZone.defaults : loaded
         // The organisation's values over the person's, in init so didSet does not save the prayer settings back.
-        let merged = managed.merged(zones: zones, prayer: persistence.loadPrayerSettings())
-        savedZones = merged.zones
+        let merged = managed.merged(zones: loaded, prayer: persistence.loadPrayerSettings())
+        // With no locations left (a first launch, or a profile removed that held them all), the default
+        // places. A profile with locations never leaves the list empty.
+        savedZones = merged.zones.isEmpty ? SavedTimeZone.defaults : merged.zones
         prayerSettings = merged.prayer
         // Saved only when something changed, so loading never rewrites a save (a 1.0 save stays as it was).
-        if merged.zones != loaded { persistence.saveZones(savedZones) }
+        if savedZones != loaded { persistence.saveZones(savedZones) }
         refreshMenuBarTitle()
         observeSystemChanges()
     }
@@ -211,9 +212,9 @@ class AppState: ObservableObject {
 
     // MARK: - Zone Management
 
-    /// The name a bare IANA zone is given when no label is: "America/New_York" becomes "New York".
+    /// The name a bare IANA zone is given when no label is: see `SavedTimeZone.defaultLabel(for:)`.
     static func defaultLabel(for identifier: String) -> String {
-        identifier.components(separatedBy: "/").last?.replacingOccurrences(of: "_", with: " ") ?? identifier
+        SavedTimeZone.defaultLabel(for: identifier)
     }
 
     /// Adds a location. A city from the list brings its country and coordinates; a bare IANA zone name has none.
@@ -233,7 +234,8 @@ class AppState: ObservableObject {
         savedZones.sorted { $0.sortOrder < $1.sortOrder }
     }
 
-    /// True when the organisation's profile names the base location: it cannot be changed here.
+    /// True when the organisation's profile names one of its locations as the base: it cannot be changed here.
+    /// Managed locations cannot be renamed or removed, so this holds for the whole session.
     var isBaseLocked: Bool {
         managed.lockedBase(in: savedZones) != nil
     }

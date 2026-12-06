@@ -103,7 +103,7 @@ An IT team can roll Chronobar out to staff and preset it with a configuration pr
 | Key | Type | What it sets |
 | --- | --- | --- |
 | `ManagedLocations` | Array of dictionaries | The organisation's locations, in order. Each has `label` (the name shown) and `identifier` (an IANA time zone such as `Europe/London`), and optionally `country` (text), `latitude` and `longitude` (numbers, both or neither). Without coordinates, a city in Chronobar's list with the same label and time zone gives them. |
-| `BaseLocation` | String | The base location: a location's `label`, or failing that its `identifier`. |
+| `BaseLocation` | String | The base location: one of the `ManagedLocations`, by its `label` or failing that its `identifier`. A person's own locations never match. |
 | `PrayerLayerEnabled` | Boolean | Whether prayer times show. |
 | `PrayerMethod` | String | The calculation method: `muslimWorldLeague`, `ummAlQura`, `egyptian`, `karachi`, `northAmerica`, `dubai`, `qatar`, `kuwait`, `singapore`, `turkey`, `tehran` or `moonsightingCommittee`. |
 | `AsrMethod` | String | `standard` or `hanafi`. |
@@ -111,8 +111,8 @@ An IT team can roll Chronobar out to staff and preset it with a configuration pr
 How Chronobar uses them:
 
 - **Managed values win over the person's, and are locked.** A managed setting shows a lock and cannot be changed in the app. A key you leave out stays the person's choice.
-- **Locations:** the organisation's locations come first, each with a lock; they cannot be renamed, moved or removed. People can still add their own places below them.
-- **Base:** when `BaseLocation` names one of the locations, it is the base and is locked. Otherwise people choose their own base, which may be one of the organisation's locations.
+- **Locations:** the organisation's locations come first, each with a lock; they cannot be renamed, moved or removed. People can still add their own places below them. A person's own copy of a managed location gives way to it, and comes back if the profile stops listing it.
+- **Base:** when `BaseLocation` names one of the managed locations, it is the base and is locked; the person's own base choice comes back if the profile stops setting it. Otherwise people choose their own base, which may be one of the organisation's locations.
 - **Prayer settings:** a managed setting is shown locked in Settings. The person's own choice is kept separately and comes back if the profile is removed.
 - **Only a profile locks a setting.** Chronobar reads each key only when macOS reports it as set by an administrator (`UserDefaults.objectIsForced(forKey:)`); a value written by hand with `defaults write` is ignored.
 - **Mistakes are ignored, not enforced:** an unknown time zone, a method name not in the list, or a value of the wrong type is left out, so it locks nothing.

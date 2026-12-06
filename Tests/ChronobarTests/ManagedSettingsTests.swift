@@ -133,12 +133,54 @@ struct ManagedSettingsTests {
         #expect(merged.zones.filter(\.isBaseZone).map(\.label) == ["Tokyo"])
     }
 
-    @Test("BaseLocation matches a label first, then an identifier, and names nothing it cannot find")
+    @Test("BaseLocation names a managed location by label, then identifier; the person's own never match")
     func baseMatching() {
         let zones = ManagedSettings(Self.profile).merged(zones: Self.ownZones, prayer: PrayerSettings()).zones
-        #expect(ManagedSettings(baseLocation: "Asia/Tokyo").lockedBase(in: zones)?.label == "Tokyo")
         #expect(ManagedSettings(baseLocation: "New York").lockedBase(in: zones)?.label == "New York")
+        #expect(ManagedSettings(baseLocation: "Asia/Dubai").lockedBase(in: zones)?.label == "Dubai")
+        #expect(ManagedSettings(baseLocation: "Tokyo").lockedBase(in: zones) == nil, "Tokyo is the person's own")
+        #expect(ManagedSettings(baseLocation: "Asia/Tokyo").lockedBase(in: zones) == nil)
         #expect(ManagedSettings(baseLocation: "Atlantis").lockedBase(in: zones) == nil)
+
+        // A person's own location named like a managed one's identifier does not take the base.
+        var renamed = zones
+        renamed[3].label = "Europe/London"
+        let byIdentifier = ManagedSettings(baseLocation: "Europe/London").lockedBase(in: renamed)
+        #expect(byIdentifier?.label == "London" && byIdentifier?.isManaged == true)
+    }
+
+    @Test("a list entry that is not a dictionary is skipped, not the whole list")
+    func skipsBadEntries() {
+        let managed = ManagedSettings([ManagedSettings.locationsKey: [
+            "London", 42, ["label": "Dubai", "identifier": "Asia/Dubai"],
+        ] as [Any]])
+        #expect(managed.locations?.map(\.label) == ["Dubai"])
+    }
+
+    @Test("a boolean is not a coordinate")
+    func booleanIsNotANumber() {
+        let managed = ManagedSettings([ManagedSettings.locationsKey: [
+            ["label": "A", "identifier": "Asia/Dubai", "latitude": true, "longitude": true],
+            ["label": "B", "identifier": "Asia/Tokyo", "latitude": kCFBooleanTrue as Any, "longitude": NSNumber(value: false)],
+            ["label": "C", "identifier": "Asia/Tokyo", "latitude": 35, "longitude": NSNumber(value: 139.69)],
+        ]])
+        let locations = managed.locations ?? []
+        #expect(locations.map(\.label) == ["A", "B", "C"])
+        #expect(locations[0].latitude == nil && locations[1].latitude == nil)
+        #expect(locations[2].latitude == 35 && locations[2].longitude == 139.69, "integers and reals still count")
+    }
+
+    @Test("with no base marked, the base stays the location the person had first")
+    func implicitBaseKept() {
+        let unmarked = Self.ownZones.map { zone -> SavedTimeZone in
+            var zone = zone
+            zone.isBaseZone = false
+            return zone
+        }
+        var values = Self.profile
+        values[ManagedSettings.baseLocationKey] = nil
+        let merged = ManagedSettings(values).merged(zones: unmarked, prayer: PrayerSettings())
+        #expect(merged.zones.filter(\.isBaseZone).map(\.label) == ["Tokyo"], "not London, now first in the list")
     }
 
     // MARK: - The loader and AppState
@@ -202,6 +244,64 @@ struct ManagedSettingsTests {
         #expect(relaunched.baseZone?.label == "New York", "the choice survives a restart")
     }
 
+    @Test("renaming, removing or adding the person's own locations never moves or lifts the base lock")
+    func baseLockHoldsAllSession() throws {
+        let (state, _) = Self.state(personal: try Self.personal(zones: Self.ownZones), managed: Self.profile)
+        let london = try #require(state.baseZone)
+        #expect(london.isManaged && state.isBaseLocked)
+
+        state.updateLabel(state.orderedZones[3], label: "Europe/London")     // Tokyo renamed to London's zone
+        state.addZone(identifier: "Europe/London", label: "London Office")
+        #expect(state.isBaseLocked && state.baseZone?.id == london.id)
+        state.removeZones(at: IndexSet(integer: 3))
+        #expect(state.isBaseLocked && state.baseZone?.id == london.id)
+
+        // A BaseLocation that names only one of the person's own locations locks nothing.
+        let (open, _) = Self.state(personal: try Self.personal(zones: Self.ownZones),
+                                   managed: [ManagedSettings.baseLocationKey: "Sydney"])
+        #expect(!open.isBaseLocked && open.baseZone?.label == "Tokyo")
+        open.updateLabel(open.orderedZones[2], label: "Sydney Harbour")
+        open.setBaseZone(open.orderedZones[1])
+        #expect(open.baseZone?.label == "Dubai")
+    }
+
+    @Test("removing the profile gives back the person's own copy of a managed location and their base")
+    func removalRestoresOwn() throws {
+        var own = Self.ownZones
+        own[0].isBaseZone = false
+        own[2].isBaseZone = true     // Sydney, the last, is the person's base
+        let store = TestSupport.InMemoryStore(try Self.personal(zones: own), managed: Self.profile)
+        let managed = TestSupport.makeState(store: store)
+        #expect(managed.baseZone?.label == "London")
+        let dubaiID = try #require(managed.orderedZones.first { $0.label == "Dubai" }).id
+        #expect(dubaiID == own[1].id, "the managed Dubai keeps the id of the person's own")
+
+        let after = TestSupport.makeState(store: TestSupport.InMemoryStore(Self.savedValues(of: store)))
+        #expect(after.orderedZones.map(\.label) == ["Dubai", "Tokyo", "Sydney"])
+        #expect(after.orderedZones.map(\.sortOrder) == [0, 1, 2])
+        #expect(after.orderedZones.allSatisfy { !$0.isManaged && !$0.replacesOwnLocation && !$0.isPersonalBase })
+        #expect(after.baseZone?.label == "Sydney", "their own base comes back")
+        #expect(after.orderedZones[0].id == dubaiID)
+    }
+
+    @Test("removing a profile that held every location gives the default places, not an empty list")
+    func removalWithNothingLeft() {
+        let store = TestSupport.InMemoryStore([:], managed: Self.profile)
+        #expect(TestSupport.makeState(store: store).orderedZones.count == 3)
+        let after = TestSupport.makeState(store: TestSupport.InMemoryStore(Self.savedValues(of: store)))
+        #expect(after.orderedZones.map(\.label) == SavedTimeZone.defaults.map(\.label))
+    }
+
+    /// The person's saved values in `store`, without the profile: as the Mac has them once the profile is removed.
+    static func savedValues(of store: TestSupport.InMemoryStore) -> [String: Any] {
+        var personal: [String: Any] = [:]
+        for key in [PersistenceService.zonesKey, PersistenceService.prayerEnabledKey,
+                    PersistenceService.prayerMethodKey, PersistenceService.prayerAsrKey] {
+            personal[key] = store.object(forKey: key)
+        }
+        return personal
+    }
+
     @Test("a locked prayer setting goes back, and the organisation's value is never saved as the person's")
     func prayerLock() throws {
         let managed: [String: Any] = [ManagedSettings.prayerEnabledKey: true]
@@ -225,15 +325,12 @@ struct ManagedSettingsTests {
         let ids = first.orderedZones.prefix(3).map(\.id)
         #expect(TestSupport.makeState(store: store).orderedZones.prefix(3).map(\.id) == ids)
 
-        // The same saved values with no profile: the person's own list and prayer settings come back.
-        var personal: [String: Any] = [:]
-        for key in [PersistenceService.zonesKey, PersistenceService.prayerEnabledKey,
-                    PersistenceService.prayerMethodKey, PersistenceService.prayerAsrKey] {
-            personal[key] = store.object(forKey: key)
-        }
-        let (after, _) = Self.state(personal: personal, managed: [:])
-        #expect(after.orderedZones.map(\.label) == ["Tokyo", "Sydney"])
+        // The same saved values with no profile: the person's own list, base and prayer settings come back.
+        // London and New York go; Dubai stays, as the person had their own Dubai before the profile.
+        let (after, _) = Self.state(personal: Self.savedValues(of: store), managed: [:])
+        #expect(after.orderedZones.map(\.label) == ["Dubai", "Tokyo", "Sydney"])
         #expect(after.orderedZones.filter(\.isManaged).isEmpty)
+        #expect(after.baseZone?.label == "Tokyo")
         #expect(after.prayerSettings == PrayerSettings(isEnabled: false, method: .egyptian, madhab: .shafi))
     }
 
@@ -243,8 +340,11 @@ struct ManagedSettingsTests {
         let data = try #require(store.data(forKey: PersistenceService.zonesKey))
         let saved = try #require(try JSONSerialization.jsonObject(with: data) as? [[String: Any]])
         #expect(saved[0]["isManaged"] as? Bool == true)
-        #expect(saved[3]["isManaged"] == nil)
-        #expect(Set(saved[3].keys) == ["id", "label", "identifier", "sortOrder", "isBaseZone"])
+        #expect(saved[0]["replacesOwnLocation"] == nil, "London was never the person's")
+        #expect(saved[2]["replacesOwnLocation"] as? Bool == true, "the managed Dubai replaced the person's own")
+        #expect(saved[3]["isPersonalBase"] as? Bool == true, "Tokyo, the person's base under the locked London")
+        #expect(saved[4]["isManaged"] == nil)
+        #expect(Set(saved[4].keys) == ["id", "label", "identifier", "sortOrder", "isBaseZone"])
     }
 
     @Test("the sample profile in docs/ passes the reader: four locations, a base and the prayer layer")

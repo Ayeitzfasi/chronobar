@@ -105,11 +105,8 @@ struct WorldClockWindowView: View {
                         // Separators start at the card's left edge, whatever the facts line holds.
                         .alignmentGuide(.listRowSeparatorLeading) { _ in 0 }
                         .contextMenu { actions(for: result.zone) }
-                        .accessibilityAction(named: "Set as base") { appState.setBaseZone(result.zone) }
-                        .accessibilityAction(named: "Rename") { startRenaming(result.zone) }
-                        .accessibilityAction(named: "Move up") { move(result.id, by: -1) }
-                        .accessibilityAction(named: "Move down") { move(result.id, by: 1) }
-                        .accessibilityAction(named: "Remove") { remove(result.id) }
+                        // VoiceOver offers only the actions that can work on this card, as the bar and menu do.
+                        .accessibilityActions { accessibilityActions(for: result.zone) }
                     }
                     .onMove { appState.moveZones(from: $0, to: $1) }
                 }
@@ -212,11 +209,11 @@ struct WorldClockWindowView: View {
         return zone.id != appState.baseZone?.id && !appState.isBaseLocked
     }
 
-    /// A person's own location can move, but not into the managed locations at the top.
+    /// A person's own location can move one place, but not past either end or into the managed locations at the top.
     private func canMove(_ zone: SavedTimeZone?, by step: Int) -> Bool {
         guard let zone, !zone.isManaged else { return false }
         let zones = appState.orderedZones
-        guard let index = zones.firstIndex(where: { $0.id == zone.id }), zones.indices.contains(index + step) else { return true }
+        guard let index = zones.firstIndex(where: { $0.id == zone.id }), zones.indices.contains(index + step) else { return false }
         return !zones[index + step].isManaged
     }
 
@@ -252,6 +249,16 @@ struct WorldClockWindowView: View {
         Divider()
         Button("Remove") { remove(zone.id) }
             .disabled(!canEdit(zone))
+    }
+
+    /// The card's VoiceOver actions: the same as the menu, leaving out the ones that cannot work.
+    @ViewBuilder
+    private func accessibilityActions(for zone: SavedTimeZone) -> some View {
+        if canSetBase(zone) { Button("Set as base") { appState.setBaseZone(zone) } }
+        if canEdit(zone) { Button("Rename") { startRenaming(zone) } }
+        if canMove(zone, by: -1) { Button("Move up") { move(zone.id, by: -1) } }
+        if canMove(zone, by: 1) { Button("Move down") { move(zone.id, by: 1) } }
+        if canEdit(zone) { Button("Remove") { remove(zone.id) } }
     }
 
     // MARK: - Changes, all through AppState

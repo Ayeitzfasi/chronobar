@@ -51,7 +51,7 @@ The prayer settings can show a person's religious practice:
 Data that reveals religious beliefs is **special-category data** under the GDPR (Article 9), which needs extra care. Chronobar treats it that way:
 
 - These settings **never leave the Mac**. Chronobar sends nothing anywhere, and the settings stay in its sandbox container.
-- The prayer layer is **off by default**. A person turns it on themselves in Settings.
+- The prayer layer is **off by default**. A person turns it on themselves in Settings, unless their organisation's profile sets `PrayerLayerEnabled`.
 - When an organisation's profile sets a prayer setting, Chronobar keeps it apart from the person's own choice and never saves the organisation's value as theirs. If the profile is removed, the person's own settings come back.
 
 **For IT teams:** a configuration profile that turns the prayer layer on, or picks a method or Asr school, for some staff and not others says something about those staff's religion. The profile and its assignment live in your device management system, not in Chronobar. Before presetting these keys, think about what that says about your staff, who in your organisation can see which profile a person has, and whether you need to preset them at all. Leaving them out leaves each person free to choose for themselves.
