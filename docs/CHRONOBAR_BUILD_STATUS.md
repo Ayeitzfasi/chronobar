@@ -28,7 +28,7 @@ A pull request that is open is not `Current`. A close-out marks a node `Current`
 
 ## One-line summary
 
-Chronobar 1.0 is Live (the v1.0.0 release, published 14 April 2026 with `Chronobar.dmg`). Two of the six Chronobar 2.0 tasks are merged to `main` and Current (command-line build, tests and screenshots; light on resources); nothing from 2.0 is in a release yet. The world clock window (task 3) is built and its pull request is open: it becomes Current once PR #TBD merges. The other three tasks (daylight-saving view, prayer times, ready for companies) are Planned, and 2.0.0 is not released.
+Chronobar 1.0 is Live (the v1.0.0 release, published 14 April 2026 with `Chronobar.dmg`). Two of the six Chronobar 2.0 tasks are merged to `main` and Current (command-line build, tests and screenshots; light on resources); nothing from 2.0 is in a release yet. The world clock window (task 3) is built and its pull request is open: it becomes Current once PR #4 merges. The other three tasks (daylight-saving view, prayer times, ready for companies) are Planned, and 2.0.0 is not released.
 
 ---
 
@@ -44,12 +44,12 @@ Chronobar 1.0 is Live (the v1.0.0 release, published 14 April 2026 with `Chronob
 |---|---|---|---|
 | F1. Command-line build, tests and screenshots (`scripts/test.sh`, `scripts/build-app.sh`, `scripts/snapshots.sh`), plus baseline tests for F7 | **Current** | — | Task 1, PR #1, merge commit `bdb4beb`. `scripts/test.sh`: 55 tests in 9 suites pass on 6 December 2026. Not in a release. |
 | F2. Light on resources (`scripts/measure.sh`, minute-boundary refresh, no polling timer) | **Current** | — | Task 2, PR #2, merge commit `c914bd5`. README quotes about 0.1% CPU and 14 MB idle, measured by `scripts/measure.sh` on 6 December 2026; not re-measured when this scoreboard was seeded. Not in a release (see VAR-2). |
-| F7. Nothing that works today breaks (1.0 saves load unchanged) | **Current** | — | Baseline test in `Version1CompatibilityTests.swift` passes. Re-checked on the task 3 branch (session 01): the 1.0 fixture still loads and the saved keys are unchanged; that holds on `main` once PR #TBD merges. The rest of F7 is re-checked as tasks 4 to 6 land. |
+| F7. Nothing that works today breaks (1.0 saves load unchanged) | **Current** | — | Baseline test in `Version1CompatibilityTests.swift` passes. Re-checked on the task 3 branch (session 01): the 1.0 fixture still loads and the saved keys are unchanged; that holds on `main` once PR #4 merges. The rest of F7 is re-checked as tasks 4 to 6 land. |
 
 ### Chronobar 2.0, built, pull request open (not merged)
 | Node | Status | Session | Notes |
 |---|---|---|---|
-| F3. World clock window: 195 cities with country and coordinates, one "Chronobar" window (add, remove, rename, reorder, set base), "Open Chronobar" in the panel, accessibility labels, window snapshots | **Planned** until PR #TBD merges; **Current once PR #TBD merges** | 01 | Task 3, branch `session-01-cb3-world-clock`. `scripts/test.sh`: 85 tests in 11 suites pass (80 run, 5 skipped). Not driven live by keyboard in the real app (CB-9). |
+| F3. World clock window: 195 cities with country and coordinates, one "Chronobar" window (add, remove, rename, reorder, set base), "Open Chronobar" in the panel, accessibility labels, window snapshots | **Planned** until PR #4 merges; **Current once PR #4 merges** | 01 | Task 3, branch `session-01-cb3-world-clock`. `scripts/test.sh`: 85 tests in 11 suites pass (80 run, 5 skipped). Not driven live by keyboard in the real app (CB-9). |
 
 ### Process
 | Node | Status | Session | Notes |

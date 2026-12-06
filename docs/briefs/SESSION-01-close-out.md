@@ -2,9 +2,9 @@
 
 **Type:** outcome · **Date:** 2026-12-06 · **Brief:** [`BRIEF-session-01-world-clock-window.md`](./BRIEF-session-01-world-clock-window.md)
 
-**Disposition:** **DONE**, with the gaps below. The "Chronobar" window is built, tested and has its pull request open. Nothing is merged, so the scoreboard says "Current once PR #TBD merges".
+**Disposition:** **DONE**, with the gaps below. The "Chronobar" window is built, tested and has its pull request open. Nothing is merged, so the scoreboard says "Current once PR #4 merges".
 
-**PR:** #TBD — "feat(window): add a world clock window like Apple's Clock"
+**PR:** #4 — "feat(window): add a world clock window like Apple's Clock"
 **Effort:** not measured. The active time and the token count are not visible to the worker that did this, so neither is stated. The work ran in one sitting and one context compaction.
 
 ## What was built — the arc

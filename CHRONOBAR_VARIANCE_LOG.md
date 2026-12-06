@@ -39,7 +39,7 @@ distinct:
 
 ### VAR-3 — README still says to add zones through "gear icon → Manage Time Zones"  · status: open · logged 6 December 2026
 **What's written:** a line under the README's setup or usage text says default time zones are changed from the gear icon, then Manage Time Zones.
-**What's actually true:** from task 3 on (once PR #TBD merges) zones are managed in the "Chronobar" window, opened from "Open Chronobar" in the panel; the settings window only holds Launch at Login, and Manage Time Zones no longer exists.
+**What's actually true:** from task 3 on (once PR #4 merges) zones are managed in the "Chronobar" window, opened from "Open Chronobar" in the panel; the settings window only holds Launch at Login, and Manage Time Zones no longer exists.
 **Action needed:** correct the line when the README is rewritten in CB-6. Task 3 may touch only the README's Features and Roadmap sections, so it left this line alone. **Severity:** low.
 
 ---
