@@ -252,16 +252,23 @@ struct WorldClockWindowView: View {
     }
 
     /// The Undo button: a standard bordered push button, at least as large as the bar's 40 by 32 targets
-    /// (CB-22). The bordered style puts 4 points above and below its label, so a label 24 points high makes
-    /// a button 32 high, the bar's own row height, and the bar does not grow when the offer appears.
+    /// (CB-22), and 32 high, the bar's own row height, so the bar does not grow when the offer appears.
     struct UndoButton: View {
         let place: String
         let action: () -> Void
 
+        /// The label height that makes the button 32 high. The bordered style pads its label by 4 points above
+        /// and below on macOS 26 and by 1 on macOS 15, as `undoButtonSize` measured on each (on this repo's Mac
+        /// and on the checks workflow's runner). Earlier versions are taken to draw as macOS 15 does.
+        static var labelHeight: CGFloat {
+            if #available(macOS 26, *) { return 24 }
+            return 30
+        }
+
         var body: some View {
             Button(action: action) {
                 Text("Undo")
-                    .frame(minWidth: 40, minHeight: 24)
+                    .frame(minWidth: 40, minHeight: Self.labelHeight)
             }
             .buttonStyle(.bordered)
             .fixedSize()
