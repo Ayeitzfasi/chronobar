@@ -58,3 +58,8 @@
 
 ## What's next
 The coordinator reviews the pull request, checks the `macos-15` CI run (and the Undo button's height there), and merges it.
+
+## Addendum (7 December 2026, after PR #15 opened)
+- **The first checks run on PR #15 failed**, as the review warned: on the `macos-15` runner (Xcode 16.4, Swift 6.1.2) `undoButtonSize` measured the button at 26 high, "(size.height → 26.0) >= (32 → 32.0)". The bordered style pads its label by 1 point there and by 4 on this Mac (macOS 26.7.3, SDK 26.5). This supersedes the "other macOS versions (unverified)" decision above.
+- **`d0aff65` sets the label height per macOS version** (`UndoButton.labelHeight`: 24 on macOS 26, 30 before it), so the button is 32 high on both. The second checks run passed: 218 tests, the size test included, then the build, the signature and the entitlements steps. Locally `scripts/test.sh` still passes (218, 209 run, 9 skipped) and `scripts/snapshots.sh` changed no PNG.
+- **Still unverified:** macOS 13 and 14 (taken to draw as macOS 15 does), and an app built with an SDK older than 26 and run on macOS 26, which may draw with the old padding and so be 26 high. The macOS 15 look has no screenshot: the runner draws none.
