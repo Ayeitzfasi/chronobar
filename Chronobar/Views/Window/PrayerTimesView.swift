@@ -3,13 +3,17 @@ import SwiftUI
 /// The prayer layer on a card in the Chronobar window: the next prayer and the time left, over today's six
 /// times in the location's own zone, with the next one marked. A place without coordinates says how to get
 /// times. It draws only; the times come from `AppState.prayerOutlook` and move on with the card's minute redraw.
-/// The card speaks the whole layer in one line (`PrayerWording.spokenSummary`), so nothing here is spoken alone.
+/// The card speaks the whole layer in one line (`PrayerWording.spokenSummary`, the method included), so
+/// nothing here is spoken alone, except while the card is renaming and its children are reachable: then
+/// the method's own label says what the bare name is.
 struct PrayerTimesView: View {
     let outlook: PrayerOutlook
     /// The location's zone: every time is shown in it.
     let zone: TimeZone
     /// The time the card shows, which the countdown counts from.
     let date: Date
+    /// Under Automatic, the method these times use: the next line names it. Nil when one method is set.
+    var method: CalculationMethod? = nil
 
     var body: some View {
         switch outlook {
@@ -32,15 +36,26 @@ struct PrayerTimesView: View {
     // MARK: - Pieces
 
     /// "Asr in 1 h 12 min", and after Isha "Fajr in 6 h 3 min · tomorrow 5:31 AM", since tomorrow's Fajr is
-    /// not one of the six shown.
+    /// not one of the six shown. Under Automatic the method follows at the end of the line ("Umm al-Qura"),
+    /// and is the part that gives way when the window is narrow.
     private func nextLine(_ next: ScheduledPrayer, isTomorrow: Bool) -> some View {
-        HStack(spacing: 4) {
+        // On one baseline: the countdown is 13 points and the rest 12.
+        HStack(alignment: .firstTextBaseline, spacing: 4) {
             Text(PrayerWording.countdown(to: next, from: date))
                 .font(.system(size: 13, weight: .semibold))
                 .foregroundStyle(.primary)
+                .layoutPriority(2)
             if isTomorrow {
                 Text("·")
                 Text("tomorrow \(PrayerWording.time(next.date, in: zone))")
+                    .layoutPriority(1)
+            }
+            if let method {
+                Spacer(minLength: 8)
+                Text(method.displayName)
+                    .truncationMode(.tail)
+                    .help(PrayerWording.spokenMethod(method))
+                    .accessibilityLabel(PrayerWording.spokenMethod(method))
             }
         }
         .font(.system(size: 12))

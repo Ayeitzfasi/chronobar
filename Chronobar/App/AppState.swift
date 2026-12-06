@@ -147,6 +147,13 @@ class AppState: ObservableObject {
         return prayerCache.outlook(for: zone, at: date, settings: prayerSettings)
     }
 
+    /// The method Automatic picks for `zone`, for its card to name. Nil while the layer is off, or when one
+    /// method is set for every location (the settings already say which).
+    func automaticPrayerMethod(for zone: SavedTimeZone) -> CalculationMethod? {
+        guard prayerSettings.isEnabled, prayerSettings.method == .automatic else { return nil }
+        return prayerSettings.calculationMethod(for: zone)
+    }
+
     /// How many times Adhan has been asked, for the tests that check times are worked out once per day.
     var prayerCalculationCount: Int { prayerCache.calculationCount }
 

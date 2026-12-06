@@ -260,6 +260,12 @@ enum CityTimeZoneMap {
         all.first { $0.label == zone.label && $0.identifier == zone.identifier }
     }
 
+    /// A saved location's country: its own, or the list's city with the same name and zone. Nil for a bare
+    /// time zone that matches no city. The window shows it, and Automatic picks the prayer method by it.
+    static func country(of zone: SavedTimeZone) -> String? {
+        zone.country ?? city(for: zone)?.country
+    }
+
     /// IANA zone names that match `query`, for a person who types a zone such as "Asia/Dubai" or
     /// "america/new york" instead of picking a city. An exact name comes first. Only names this Mac knows.
     static func zoneIdentifiers(matching query: String, limit: Int = 12) -> [String] {

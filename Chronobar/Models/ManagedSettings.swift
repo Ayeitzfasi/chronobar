@@ -16,7 +16,8 @@ struct ManagedSettings: Equatable {
     static let baseLocationKey = "BaseLocation"
     /// Whether the prayer times layer shows (a Bool).
     static let prayerEnabledKey = "PrayerLayerEnabled"
-    /// The calculation method, by Adhan's case name: "muslimWorldLeague", "ummAlQura", "egyptian", ...
+    /// The calculation method: "automatic" (each location's country decides), or one method for every
+    /// location by Adhan's case name: "muslimWorldLeague", "ummAlQura", "egyptian", ...
     static let prayerMethodKey = "PrayerMethod"
     /// The Asr method: "standard" or "hanafi".
     static let asrMethodKey = "AsrMethod"
@@ -27,7 +28,7 @@ struct ManagedSettings: Equatable {
     var locations: [SavedTimeZone]?
     var baseLocation: String?
     var prayerEnabled: Bool?
-    var prayerMethod: CalculationMethod?
+    var prayerMethod: PrayerMethodChoice?
     var asrMethod: Madhab?
 
     var isEmpty: Bool { self == ManagedSettings() }
@@ -153,7 +154,7 @@ extension ManagedSettings {
             baseLocation = base
         }
         prayerEnabled = values[Self.prayerEnabledKey] as? Bool
-        prayerMethod = (values[Self.prayerMethodKey] as? String).flatMap(CalculationMethod.init(savedValue:))
+        prayerMethod = (values[Self.prayerMethodKey] as? String).flatMap(PrayerMethodChoice.init(savedValue:))
         asrMethod = (values[Self.asrMethodKey] as? String).flatMap(Madhab.init(savedValue:))
     }
 

@@ -84,7 +84,7 @@ Turn on **Show prayer times** in Settings (the gear in the panel). It is off by 
 
 - **Next prayer:** only the five prayers count. Sunrise is shown with the day's times but is never the next prayer: before sunrise, the countdown is to Dhuhr.
 - **Calculation:** on your Mac, with no network, by the [Adhan](https://github.com/batoulapps/adhan-swift) Swift library (MIT licence, Copyright (c) 2016 Batoul Apps). Its code and licence are copied into this repo, unchanged, under `Chronobar/Vendor/Adhan/`; `VENDOR.md` there names the commit.
-- **Calculation methods:** Muslim World League (the default), Umm al-Qura, Egyptian, Karachi, North America (ISNA), Dubai, Qatar, Kuwait, Singapore, Turkey, Tehran and Moonsighting Committee. One method applies to every place.
+- **Calculation methods:** **Automatic (by country)** is the default: each place uses its country's usual method, for example Umm al-Qura in Saudi Arabia, Karachi in Pakistan and Moonsighting Committee in Canada, and its card in the window names the method. A country Adhan's documentation names for no method uses Muslim World League. The table, with its sources, is in [`docs/research/2026-12-06-prayer-method-by-country.md`](docs/research/2026-12-06-prayer-method-by-country.md). Instead, you can pick one method for every place: Muslim World League, Umm al-Qura, Egyptian, Karachi, North America (ISNA), Dubai, Qatar, Kuwait, Singapore, Turkey, Tehran or Moonsighting Committee. A method you picked before Automatic existed is kept; Muslim World League, the old default, becomes Automatic.
 - **Asr:** Standard (Shafi, Maliki, Hanbali) or Hanafi.
 - **High latitudes:** each place uses Adhan's recommended rule for its latitude.
 - **Which places:** a place added from the city list has coordinates, and so do the default places. A bare time zone name has none and says "Add a city to see prayer times".
@@ -105,7 +105,7 @@ An IT team can roll Chronobar out to staff and preset it with a configuration pr
 | `ManagedLocations` | Array of dictionaries | The organisation's locations, in order. Each has `label` (the name shown) and `identifier` (an IANA time zone such as `Europe/London`), and optionally `country` (text), `latitude` and `longitude` (numbers, both or neither). Without coordinates, a city in Chronobar's list with the same label and time zone gives them. |
 | `BaseLocation` | String | The base location: one of the `ManagedLocations`, by its `label` or failing that its `identifier`. A person's own locations never match. |
 | `PrayerLayerEnabled` | Boolean | Whether prayer times show. |
-| `PrayerMethod` | String | The calculation method: `muslimWorldLeague`, `ummAlQura`, `egyptian`, `karachi`, `northAmerica`, `dubai`, `qatar`, `kuwait`, `singapore`, `turkey`, `tehran` or `moonsightingCommittee`. |
+| `PrayerMethod` | String | The calculation method: `automatic` (each location uses its country's usual method), or one method for every location: `muslimWorldLeague`, `ummAlQura`, `egyptian`, `karachi`, `northAmerica`, `dubai`, `qatar`, `kuwait`, `singapore`, `turkey`, `tehran` or `moonsightingCommittee`. |
 | `AsrMethod` | String | `standard` or `hanafi`. |
 
 How Chronobar uses them:

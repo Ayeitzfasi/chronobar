@@ -1,15 +1,25 @@
 import Foundation
 
 /// The prayer times layer's settings: whether it shows, how the times are worked out and how Asr is reckoned.
-/// The method and the Asr choice are Adhan's own types (`CalculationMethod`, `Madhab`), so nothing here
+/// The methods and the Asr choice are Adhan's own types (`CalculationMethod`, `Madhab`), so nothing here
 /// restates the library. `PersistenceService` saves each as a plain value under its own key.
 /// The high-latitude rule is not a setting: each place uses Adhan's recommended rule for its latitude.
 struct PrayerSettings: Equatable {
     /// "Show prayer times". Off until the person turns it on.
     var isEnabled = false
-    var method: CalculationMethod = .muslimWorldLeague
+    /// Automatic (each place's country decides) until the person, or the organisation, picks one method.
+    var method: PrayerMethodChoice = .automatic
     /// `.shafi` is shown as "Standard" (Shafi, Maliki and Hanbali reckon Asr the same way).
     var madhab: Madhab = .shafi
+
+    /// The method `location`'s times are worked out with: the one picked, or under Automatic its country's
+    /// (`PrayerMethodByCountry`).
+    func calculationMethod(for location: SavedTimeZone) -> CalculationMethod {
+        switch method {
+        case .automatic: return PrayerMethodByCountry.method(for: location)
+        case let .fixed(method): return method
+        }
+    }
 
     /// The methods offered, in the order the picker lists them. Adhan's `.other` (angles of 0, for a custom
     /// method) is left out: it gives no usable times on its own.
@@ -20,6 +30,46 @@ struct PrayerSettings: Equatable {
 
     /// The Asr choices, in the order the picker lists them.
     static let asrMethods: [Madhab] = [.shafi, .hanafi]
+}
+
+/// The method setting: Automatic, or one method for every location. The settings picker, the saved value
+/// and an organisation's `PrayerMethod` all hold one of these.
+enum PrayerMethodChoice: Hashable {
+    /// Each location uses its country's usual method (`PrayerMethodByCountry`).
+    case automatic
+    /// One of `PrayerSettings.methods`, for every location.
+    case fixed(CalculationMethod)
+
+    /// How Automatic is saved, and written in a configuration profile.
+    static let automaticSavedValue = "automatic"
+
+    /// The name the settings show.
+    var displayName: String {
+        switch self {
+        case .automatic: return "Automatic (by country)"
+        case let .fixed(method): return method.displayName
+        }
+    }
+
+    /// How the choice is saved: "automatic", or the method's name ("ummAlQura").
+    var savedValue: String {
+        switch self {
+        case .automatic: return Self.automaticSavedValue
+        case let .fixed(method): return method.rawValue
+        }
+    }
+
+    /// A saved or managed value: "automatic", or a method name `CalculationMethod(savedValue:)` accepts.
+    /// Nil for anything else.
+    init?(savedValue: String) {
+        if savedValue == Self.automaticSavedValue {
+            self = .automatic
+        } else if let method = CalculationMethod(savedValue: savedValue) {
+            self = .fixed(method)
+        } else {
+            return nil
+        }
+    }
 }
 
 extension CalculationMethod {

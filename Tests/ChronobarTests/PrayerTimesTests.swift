@@ -4,7 +4,8 @@ import Testing
 
 /// One of Adhan's reference files: a place, the parameters, and the expected times for a set of days.
 /// The files in `Fixtures/` are copied unchanged from Adhan's `Tests/Resources/Times/` (see `Fixtures/ADHAN-SOURCE.md`).
-private struct AdhanReference: Decodable {
+/// `PrayerMethodByCountryTests` reads them too.
+struct AdhanReference: Decodable {
     struct Params: Decodable {
         let latitude: Double
         let longitude: Double
@@ -75,13 +76,12 @@ struct PrayerTimesTests {
     @Test("the app's prayer service matches Adhan's reference times to the minute",
           arguments: ["Doha-Qatar", "Makkah-UmmAlQura", "London-MoonsightingCommittee"])
     func matchesReference(_ name: String) throws {
-        let url = try #require(Bundle.module.url(forResource: name, withExtension: "json", subdirectory: "Fixtures"))
-        let reference = try JSONDecoder().decode(AdhanReference.self, from: Data(contentsOf: url))
+        let reference = try Self.reference(name)
         let methods: [String: CalculationMethod] = ["Qatar": .qatar, "UmmAlQura": .ummAlQura,
                                                     "MoonsightingCommittee": .moonsightingCommittee]
         let method = try #require(methods[reference.params.method])
         #expect(PrayerSettings.methods.contains(method), "the settings offer the reference's method")
-        let settings = PrayerSettings(isEnabled: true, method: method,
+        let settings = PrayerSettings(isEnabled: true, method: .fixed(method),
                                       madhab: reference.params.madhab == "Hanafi" ? .hanafi : .shafi)
         let zone = try #require(TimeZone(identifier: reference.params.timezone))
         let place = Self.place(name, reference.params.timezone, reference.params.latitude, reference.params.longitude)
@@ -93,15 +93,29 @@ struct PrayerTimesTests {
         if method != .moonsightingCommittee {
             #expect(HighLatitudeRule.recommended(for: coordinates).rawValue.lowercased() == reference.params.highLatitudeRule.lowercased())
         }
+        Self.expectMatches(reference, name: name, place: place, settings: settings)
+    }
 
+    /// One of Adhan's reference files in `Fixtures/`, by name ("Makkah-UmmAlQura").
+    static func reference(_ name: String) throws -> AdhanReference {
+        let url = try #require(Bundle.module.url(forResource: name, withExtension: "json", subdirectory: "Fixtures"))
+        return try JSONDecoder().decode(AdhanReference.self, from: Data(contentsOf: url))
+    }
+
+    /// Checks every prayer on every day of `reference`, worked out for `place` with `settings` through the
+    /// app's own service, against the reference's times to the minute.
+    static func expectMatches(_ reference: AdhanReference, name: String, place: SavedTimeZone, settings: PrayerSettings) {
+        guard let zone = TimeZone(identifier: reference.params.timezone) else {
+            Issue.record("\(name): unknown zone \(reference.params.timezone)"); return
+        }
         #expect(!reference.times.isEmpty)
         for day in reference.times {
             let parts = day.date.split(separator: "-").compactMap { Int($0) }
-            let noon = Self.local(parts[0], parts[1], parts[2], 12, in: reference.params.timezone)
-            let today = Self.todaysTimes(place, at: noon, settings: settings)
+            let noon = local(parts[0], parts[1], parts[2], 12, in: reference.params.timezone)
+            let today = todaysTimes(place, at: noon, settings: settings)
             #expect(today.map(\.prayer) == Prayer.allCases, "\(name) \(day.date): six times in order")
             for scheduled in today {
-                #expect(Self.clock(scheduled.date, in: zone) == day.expected(scheduled.prayer),
+                #expect(clock(scheduled.date, in: zone) == day.expected(scheduled.prayer),
                         "\(name) \(day.date) \(PrayerWording.name(scheduled.prayer))")
             }
         }
@@ -263,11 +277,12 @@ struct PrayerTimesTests {
 
     // MARK: - Settings
 
-    @Test("defaults: prayer times off, Muslim World League, Standard Asr")
+    @Test("defaults: prayer times off, Automatic (by country), Standard Asr")
     func defaults() {
         let settings = PrayerSettings()
         #expect(settings.isEnabled == false)
-        #expect(settings.method == .muslimWorldLeague)
+        #expect(settings.method == .automatic)
+        #expect(settings.method.displayName == "Automatic (by country)")
         #expect(settings.madhab == .shafi)
         #expect(settings.madhab.displayName == "Standard")
 
@@ -291,11 +306,11 @@ struct PrayerTimesTests {
         let store = TestSupport.InMemoryStore()
         let state = TestSupport.makeState(store: store)
         state.prayerSettings.isEnabled = true
-        state.prayerSettings.method = .ummAlQura
+        state.prayerSettings.method = .fixed(.ummAlQura)
         state.prayerSettings.madhab = .hanafi
 
         let relaunched = TestSupport.makeState(store: store)
-        #expect(relaunched.prayerSettings == PrayerSettings(isEnabled: true, method: .ummAlQura, madhab: .hanafi))
+        #expect(relaunched.prayerSettings == PrayerSettings(isEnabled: true, method: .fixed(.ummAlQura), madhab: .hanafi))
         #expect(store.string(forKey: PersistenceService.prayerAsrKey) == "hanafi", "saved as a plain word")
     }
 
@@ -305,7 +320,7 @@ struct PrayerTimesTests {
         store.set("other", forKey: PersistenceService.prayerMethodKey)
         store.set("shafi?", forKey: PersistenceService.prayerAsrKey)
         let settings = PersistenceService(store: store).loadPrayerSettings()
-        #expect(settings.method == .muslimWorldLeague)
+        #expect(settings.method == .automatic)
         #expect(settings.madhab == .shafi)
     }
 
@@ -313,9 +328,9 @@ struct PrayerTimesTests {
     func parameters() throws {
         let zone = try #require(TimeZone(identifier: "Europe/London"))
         let londonCoordinates = try #require(PrayerTimesService.coordinates(of: Self.london, in: zone))
-        #expect(PrayerTimesService.parameters(for: Self.on, at: londonCoordinates).highLatitudeRule == .seventhOfTheNight)
+        #expect(PrayerTimesService.parameters(for: .muslimWorldLeague, madhab: .shafi, at: londonCoordinates).highLatitudeRule == .seventhOfTheNight)
         let dubai = Coordinates(latitude: 25.20, longitude: 55.27)
-        #expect(PrayerTimesService.parameters(for: Self.on, at: dubai).highLatitudeRule == .middleOfTheNight)
+        #expect(PrayerTimesService.parameters(for: .muslimWorldLeague, madhab: .shafi, at: dubai).highLatitudeRule == .middleOfTheNight)
 
         let midday = Self.local(2027, 3, 15, 12, in: "Europe/London")
         let standardAsr = Self.todaysTimes(Self.london, at: midday)[3]
@@ -350,7 +365,7 @@ struct PrayerTimesTests {
         #expect(state.prayerCalculationCount == 2)
 
         // A new method drops what was worked out with the old one.
-        state.prayerSettings.method = .egyptian
+        state.prayerSettings.method = .fixed(.egyptian)
         _ = state.prayerOutlook(for: zone, at: morning)
         #expect(state.prayerCalculationCount == 3)
     }
