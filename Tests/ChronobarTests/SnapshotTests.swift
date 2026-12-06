@@ -159,6 +159,24 @@ struct SnapshotTests {
         }
     }
 
+    @Test("render the window after an Undo click that undid nothing, at the smallest window width", .enabled(if: snapshotsEnabled))
+    func renderUndoRefused() throws {
+        for scheme in [ColorScheme.light, .dark] {
+            let state = makeState(zones: Self.sampleLocations())
+            let london = state.orderedZones[2]
+            state.removeZones(at: IndexSet(integer: 2))
+            let offer = WorldClockWindowView.UndoOffer(zone: london, listAfterRemove: state.savedZones, actionName: "Remove London")
+            // The message wraps most at the narrowest window, so it is drawn there.
+            try write(
+                WorldClockWindowView(selection: state.orderedZones[2].id,
+                                     undoOffer: WorldClockWindowView.offerAfterUndoClick(offer, canUndo: false))
+                    .environmentObject(state)
+                    .frame(width: 460, height: 680),
+                name: "window-undo-refused", scheme: scheme
+            )
+        }
+    }
+
     @Test("render the Coming changes section, at a normal and at the smallest window width", .enabled(if: snapshotsEnabled))
     func renderComingChanges() throws {
         for scheme in [ColorScheme.light, .dark] {

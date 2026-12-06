@@ -352,6 +352,43 @@ struct UndoRemoveTests {
         #expect(f.labelsInOrder == ["Dubai", "Hyderabad", "London", "Toronto"])
     }
 
+    @Test("an Undo click that finds something else on top undoes nothing and says so, until the list next changes")
+    func refusedUndoSaysSo() {
+        let f = Fixture(zones: Self.places)
+        let london = f.state.savedZones[2]
+        f.remove("London")
+        let offer = WorldClockWindowView.UndoOffer(zone: london, listAfterRemove: f.state.savedZones, actionName: "Remove London")
+
+        // When the remove is the next undo, a click undoes it and leaves the offer as it was.
+        #expect(WorldClockWindowView.offerAfterUndoClick(offer, canUndo: true) == offer)
+
+        // Something else registered on top, as a name's typing would be: the click undoes nothing.
+        f.undo.beginUndoGrouping()
+        f.undo.registerUndo(withTarget: f.state) { _ in }
+        f.undo.setActionName("Typing")
+        f.undo.endUndoGrouping()
+        let clicked = WorldClockWindowView.offerAfterUndoClick(offer, canUndo: WorldClockWindowView.canUndo(offer, with: f.undo))
+
+        // The bar says so: the offer stays, for London, refused, and the list is as the remove left it.
+        let shown = WorldClockWindowView.visibleUndoOffer(clicked, zones: f.state.savedZones, renamingID: nil)
+        #expect(shown?.isRefused == true)
+        #expect(shown?.zone == london)
+        #expect(f.labelsInOrder == ["Dubai", "Hyderabad", "Toronto"])
+
+        // Edit > Undo, twice (the typing, then the remove), changes the list, which ends the message.
+        f.undo.undo()
+        f.undo.undo()
+        #expect(f.labelsInOrder == ["Dubai", "Hyderabad", "London", "Toronto"])
+        #expect(WorldClockWindowView.visibleUndoOffer(clicked, zones: f.state.savedZones, renamingID: nil) == nil)
+
+        // That undo put London back, so the refusal is over: a redo removes London again, and the bar offers
+        // a working Undo, not the old message.
+        let restored = WorldClockWindowView.offerAfterRestore(clicked)
+        f.undo.redo()
+        #expect(WorldClockWindowView.visibleUndoOffer(restored, zones: f.state.savedZones, renamingID: nil) == offer)
+        #expect(WorldClockWindowView.canUndo(offer, with: f.undo))
+    }
+
     @Test("the Undo button is at least as large as the action bar's 40 by 32 targets, and no taller than its row")
     func undoButtonSize() {
         let size = NSHostingView(rootView: WorldClockWindowView.UndoButton(place: "London") {}).fittingSize
