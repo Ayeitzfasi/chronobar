@@ -1,3 +1,4 @@
+import Combine
 import Foundation
 import Testing
 @testable import Chronobar
@@ -205,6 +206,57 @@ struct UndoRemoveTests {
         f.undo.undo()
         #expect(f.labelsInOrder == ["Dubai", "Toronto", "London", "Hyderabad"])   // London at its place, third
         #expect(f.saved == f.state.savedZones)
+    }
+
+    // MARK: - What the window selects after an undo
+
+    /// Collects what `zonesRestored` sends while it is alive.
+    @MainActor private final class RestoredLog {
+        private(set) var sent: [[UUID]] = []
+        private var subscription: AnyCancellable?
+        init(_ state: AppState) { subscription = state.zonesRestored.sink { [unowned self] in sent.append($0) } }
+    }
+
+    @Test("an undo says which location came back, each time, and the window selects it, not its neighbour")
+    func undoSelectsTheLocationItBringsBack() throws {
+        let f = Fixture(zones: Self.places)
+        let london = f.state.savedZones[2]
+        let log = RestoredLog(f.state)
+
+        f.remove("London")
+        #expect(log.sent.isEmpty)
+        f.undo.undo()   // Command-Z, or the Undo control, which undoes on the same undo manager
+        #expect(log.sent == [[london.id]])
+        let restored = try #require(log.sent.first)
+        #expect(WorldClockWindowView.selectionAfterRestore(restored, in: f.state.orderedZones) == london.id)
+
+        // Redo removes it again; the next undo brings it back and says so again.
+        f.undo.redo()
+        f.undo.undo()
+        #expect(log.sent == [[london.id], [london.id]])
+    }
+
+    @Test("after an undo of several, the first of them in the order shown is selected; an undo that puts nothing back sends nothing")
+    func selectionAfterRestoringSeveralOrNone() throws {
+        let f = Fixture(zones: Self.places)
+        let log = RestoredLog(f.state)
+        f.undo.beginUndoGrouping()
+        f.state.removeZones(at: IndexSet([3, 1]), undoManager: f.undo)   // Toronto and Hyderabad
+        f.undo.endUndoGrouping()
+        f.undo.undo()
+        #expect(log.sent.count == 1)
+        let restored = try #require(log.sent.first)
+        #expect(WorldClockWindowView.selectionAfterRestore(restored.reversed(), in: f.state.orderedZones)
+                == f.state.orderedZones[1].id)   // Hyderabad, above Toronto, whatever order the ids come in
+        #expect(WorldClockWindowView.selectionAfterRestore([UUID()], in: f.state.orderedZones) == nil)
+
+        // London removed, then added again: the undo leaves the list alone, so nothing new is selected.
+        let g = Fixture(zones: Self.places)
+        let quiet = RestoredLog(g.state)
+        g.remove("London")
+        g.state.addZone(identifier: "Europe/London", label: "London")
+        g.undo.undo()
+        #expect(quiet.sent.isEmpty)
     }
 
     // MARK: - The window's Undo control

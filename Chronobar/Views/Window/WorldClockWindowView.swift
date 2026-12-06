@@ -6,9 +6,9 @@ import SwiftUI
 ///
 /// Keyboard: Tab moves between the controls; in the list the arrow keys move the selection, Return
 /// renames it and Delete removes it (not while a name is being edited, when Delete edits the text); Option-Command with the up or down arrow moves it; Command-N adds.
-/// Command-Z undoes a remove and Shift-Command-Z redoes it, on the window's undo manager. As in any Mac
-/// window, that one undo stack also holds a name's typing: while a name is edited, Command-Z undoes the
-/// typing first, then the last remove.
+/// Command-Z undoes a remove, and selects the location it brings back; Shift-Command-Z redoes it, on the
+/// window's undo manager. As in any Mac window, that one undo stack also holds a name's typing: while a name
+/// is edited, Command-Z undoes the typing first, then the last remove.
 struct WorldClockWindowView: View {
     @EnvironmentObject var appState: AppState
     /// The window's undo manager: a remove is registered here, so Command-Z (Edit > Undo) puts it back.
@@ -44,6 +44,10 @@ struct WorldClockWindowView: View {
             actionBar
         }
         .frame(minWidth: 460, minHeight: 420)
+        // An undo of a remove, by Command-Z or the Undo control, selects what came back.
+        .onReceive(appState.zonesRestored) { restored in
+            if let id = Self.selectionAfterRestore(restored, in: appState.orderedZones) { selection = id }
+        }
         .sheet(isPresented: $isAdding) {
             AddLocationView { selection = $0 }
                 .environmentObject(appState)
@@ -215,16 +219,22 @@ struct WorldClockWindowView: View {
     }
 
     /// Undoes this remove on the window's undo manager, as Command-Z would when it is the last thing done; then
-    /// the location is selected and the list has the keyboard again. If something else is on top of the undo
-    /// stack, the button undoes nothing it does not name: the offer ends instead.
+    /// the location is selected (through `zonesRestored`, as after Command-Z) and the list has the keyboard
+    /// again. If something else is on top of the undo stack, the button undoes nothing it does not name: the
+    /// offer ends instead.
     private func undo(_ offer: UndoOffer) {
         guard let undoManager, Self.canUndo(offer, with: undoManager) else {
             undoOffer = nil
             return
         }
         undoManager.undo()
-        if appState.savedZones.contains(where: { $0.id == offer.zone.id }) { selection = offer.zone.id }
         isListFocused = true
+    }
+
+    /// The location to select after an undo puts locations back (`AppState.zonesRestored`): the first of them
+    /// in the order shown, so the next Delete takes what came back, not its neighbour. Nil if none is listed.
+    static func selectionAfterRestore(_ restored: [UUID], in zones: [SavedTimeZone]) -> UUID? {
+        zones.first { restored.contains($0.id) }?.id
     }
 
     /// True when the next undo is this offer's remove.
