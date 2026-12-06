@@ -23,6 +23,11 @@ struct SavedTimeZone: Identifiable, Codable, Equatable {
         set { managedFlag = newValue ? true : nil }
     }
 
+    /// The same place: the same time zone and the same name (Mumbai and Hyderabad share a zone but are two places).
+    func isSamePlace(as other: SavedTimeZone) -> Bool {
+        identifier == other.identifier && label == other.label
+    }
+
     private enum CodingKeys: String, CodingKey {
         case id, label, identifier, sortOrder, isBaseZone, country, latitude, longitude
         case managedFlag = "isManaged"

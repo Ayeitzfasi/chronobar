@@ -20,9 +20,7 @@ struct ReleasesServiceTests {
 
     @Test("the address is written in one place in the app's code")
     func oneDefinition() throws {
-        let root = URL(fileURLWithPath: #filePath)
-            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
-            .appendingPathComponent("Chronobar")
+        let root = TestSupport.repositoryRoot.appendingPathComponent("Chronobar")
         let files = try #require(FileManager.default.enumerator(at: root, includingPropertiesForKeys: nil))
         var count = 0
         for case let url as URL in files where url.pathExtension == "swift" {

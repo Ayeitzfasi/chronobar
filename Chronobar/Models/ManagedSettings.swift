@@ -101,15 +101,15 @@ struct ManagedSettings: Equatable {
                               own: [SavedTimeZone]) -> [SavedTimeZone] {
         var zones: [SavedTimeZone] = []
         for location in locations {
-            let earlier = earlierManaged.first { Self.isSamePlace($0, location) }
-            let ownCopy = own.first { Self.isSamePlace($0, location) }
+            let earlier = earlierManaged.first { $0.isSamePlace(as: location) }
+            let ownCopy = own.first { $0.isSamePlace(as: location) }
             zones.append(SavedTimeZone(
                 id: earlier?.id ?? location.id, label: location.label, identifier: location.identifier,
                 sortOrder: zones.count, isBaseZone: (earlier?.isBaseZone ?? false) || (ownCopy?.isBaseZone ?? false),
                 country: location.country, latitude: location.latitude, longitude: location.longitude,
                 isManaged: true))
         }
-        for var zone in own where !zones.contains(where: { Self.isSamePlace($0, zone) }) {
+        for var zone in own where !zones.contains(where: { $0.isSamePlace(as: zone) }) {
             zone.sortOrder = zones.count
             zones.append(zone)
         }
@@ -140,10 +140,6 @@ struct ManagedSettings: Equatable {
 
     // MARK: - Reading the profile
 
-    private static func isSamePlace(_ a: SavedTimeZone, _ b: SavedTimeZone) -> Bool {
-        a.identifier == b.identifier && a.label == b.label
-    }
-
     /// The profile's locations that the app can show, without repeats. An entry needs an identifier this Mac
     /// knows; a missing label is made from the identifier, as for a typed zone. Coordinates count only as a
     /// pair; `PrayerTimesService` still checks that they are on the globe.
@@ -161,7 +157,7 @@ struct ManagedSettings: Equatable {
                                          country: entry["country"] as? String,
                                          latitude: hasPair ? latitude : nil, longitude: hasPair ? longitude : nil,
                                          isManaged: true)
-            if !result.contains(where: { isSamePlace($0, location) }) { result.append(location) }
+            if !result.contains(where: { $0.isSamePlace(as: location) }) { result.append(location) }
         }
         return result
     }

@@ -249,9 +249,7 @@ struct ManagedSettingsTests {
 
     @Test("the sample profile in docs/ passes the reader: four locations, a base and the prayer layer")
     func sampleProfile() throws {
-        let url = URL(fileURLWithPath: #filePath)
-            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
-            .appendingPathComponent("docs/managed-settings.mobileconfig")
+        let url = TestSupport.repositoryRoot.appendingPathComponent("docs/managed-settings.mobileconfig")
         let plist = try PropertyListSerialization.propertyList(from: Data(contentsOf: url), format: nil)
         let payloads = try #require((plist as? [String: Any])?["PayloadContent"] as? [[String: Any]])
         let settings = try #require(payloads.first { $0["PayloadType"] as? String == "com.chronobar.app" })

@@ -21,11 +21,7 @@ struct TimeScrubbingView: View {
 
     /// The slider's value as VoiceOver says it: the time shown at the base, not a number of minutes.
     private var spokenTime: String {
-        let formatter = DateFormatter()
-        formatter.timeStyle = .short
-        formatter.dateStyle = .none
-        formatter.timeZone = baseTZ
-        return formatter.string(from: appState.effectiveDate)
+        PrayerWording.time(appState.effectiveDate, in: baseTZ)
     }
 
     private func setMinuteOfDay(_ minutes: Double) {

@@ -6,6 +6,10 @@ enum TestSupport {
     /// Europe's has not begun, so Toronto is on UTC-4 and London on UTC+0.
     static let fixedDate = Date(timeIntervalSince1970: 1_805_067_000)
 
+    /// The repository's root folder (this file is at Tests/ChronobarTests/TestSupport.swift).
+    static let repositoryRoot = URL(fileURLWithPath: #filePath)
+        .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+
     /// A UTC instant from an ISO 8601 string such as "2027-03-28T01:00:00Z".
     static func utc(_ text: String) -> Date {
         ISO8601DateFormatter().date(from: text)!
