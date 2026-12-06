@@ -18,6 +18,7 @@ struct TimeZoneRowView: View {
                             .font(.system(size: 5))
                             .foregroundStyle(.blue)
                     }
+                    clocksChangeMarker
                 }
                 Text(result.formattedDate)
                     .font(.system(size: 11))
@@ -66,6 +67,22 @@ struct TimeZoneRowView: View {
         .padding(.horizontal, 14)
         .padding(.vertical, 9)
         .contentShape(Rectangle())
+    }
+
+    /// A small marker when this zone's clocks change within the next 7 days of the time shown.
+    /// The words are in the tooltip and the spoken label ("DST starts 14 Mar 2027"), not only the symbol.
+    @ViewBuilder
+    private var clocksChangeMarker: some View {
+        if let zone = TimeZone(identifier: result.zone.identifier) {
+            let status = DaylightSavingService.status(for: zone, at: appState.effectiveDate)
+            if DaylightSavingService.changesSoon(status, from: appState.effectiveDate) {
+                Image(systemName: "clock.arrow.2.circlepath")
+                    .font(.system(size: 10))
+                    .foregroundStyle(.orange)
+                    .help(DaylightSavingWording.statusLine(status, in: zone))
+                    .accessibilityLabel("Clocks change soon. " + DaylightSavingWording.spokenStatusLine(status, in: zone))
+            }
+        }
     }
 
     // Parse the typed time (in this row's timezone) and update the global selectedDate

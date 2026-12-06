@@ -76,25 +76,30 @@ struct LocationRowView: View {
     }
 
     private var facts: some View {
-        HStack(spacing: 8) {
-            Text(result.utcOffsetLabel)
-            Text("·").accessibilityHidden(true)
-            Text(isBase ? "Base time" : result.differenceFromBaseLabel)
-            if result.isDaylightSaving {
+        VStack(alignment: .leading, spacing: 2) {
+            HStack(spacing: 8) {
+                Text(result.utcOffsetLabel)
                 Text("·").accessibilityHidden(true)
+                Text(isBase ? "Base time" : result.differenceFromBaseLabel)
+            }
+            .lineLimit(1)
+            // On its own line, so "DST on until 28 Mar 2027" is never cut off at the window's smallest width.
+            if let daylightSaving {
                 HStack(spacing: 4) {
                     // The one semantic colour on a card: orange means daylight saving is on. The words say it too.
-                    Image(systemName: "sun.max.fill")
-                        .foregroundStyle(.orange)
-                        .accessibilityHidden(true)
-                    Text("Daylight saving")
+                    if daylightSaving.status.isOn {
+                        Image(systemName: "sun.max.fill")
+                            .foregroundStyle(.orange)
+                            .accessibilityHidden(true)
+                    }
+                    Text(daylightSaving.text)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
             }
         }
         .font(.system(size: 12))
         .monospacedDigit()
         .foregroundStyle(.secondary)
-        .lineLimit(1)
     }
 
     /// "4:30 PM" as a large "4:30" with a smaller "PM"; a 24-hour time has no suffix and stays whole.
@@ -123,12 +128,20 @@ struct LocationRowView: View {
         return (String(formatted[..<space]).trimmingCharacters(in: .whitespaces), String(period))
     }
 
+    /// Where the location stands with daylight saving, and the words for it, as of the time the card shows.
+    /// Nil for a zone name this Mac does not know.
+    private var daylightSaving: (status: DaylightSavingStatus, text: String, spoken: String)? {
+        guard let zone = TimeZone(identifier: result.zone.identifier) else { return nil }
+        let status = DaylightSavingService.status(for: zone, at: result.convertedDate)
+        return (status, DaylightSavingWording.statusLine(status, in: zone), DaylightSavingWording.spokenStatusLine(status, in: zone))
+    }
+
     private var spokenDescription: String {
         var parts = [result.zone.label + ", " + subtitle,
                      "\(result.formattedTime), \(result.dayLabel)",
                      result.utcOffsetLabel]
         parts.append(isBase ? "Base location" : result.spokenDifferenceFromBase)
-        if result.isDaylightSaving { parts.append("Daylight saving is on") }
+        if let daylightSaving { parts.append(daylightSaving.spoken) }
         return parts.joined(separator: ". ")
     }
 }

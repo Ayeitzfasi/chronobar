@@ -26,7 +26,7 @@ Xcode is not installed on the Zeroe Mac, only the Command Line Tools. `scripts/t
 
 ## Pass / fail criteria
 
-- Green means `scripts/test.sh` exits 0. On 6 December 2026, on the task 3 branch: 85 tests in 11 suites pass (80 run, 5 skipped: the ones gated by `SNAPSHOTS=1` or `MEMORY_PROBE=1`). Before task 3: 55 tests in 9 suites (51 run, 4 skipped).
+- Green means `scripts/test.sh` exits 0. On 6 December 2026, on the task 4 branch: 116 tests in 13 suites pass (110 run, 6 skipped: the ones gated by `SNAPSHOTS=1`, `MEMORY_PROBE=1` or the real-window gate). Before task 4: 85 tests in 11 suites (80 run, 5 skipped). Before task 3: 55 tests in 9 suites (51 run, 4 skipped).
 - Keyboard use of the Chronobar window (Return, Delete, arrows, ⌥⌘↑/↓, ⌘N) is checked in code and by unit tests; a live check in the running app is still a manual step (CB-9).
 - `scripts/measure.sh` reports average CPU at or below 0.1% and a physical footprint at or below 60 MB after 2 minutes idle (PRD F2).
 - A node reaches `Live` on the scoreboard only when a published release has been installed and checked. Passing tests and a merged pull request make it `Current`.

@@ -61,6 +61,7 @@ Then open Chronobar from Spotlight (`Cmd+Space` → type Chronobar) or `/Applica
 - Day rollover badges — see when a time lands on Yesterday, Today, or Tomorrow
 - A Chronobar window, like Apple's Clock app: open it from "Open Chronobar" in the panel to see every place at a glance, with its country, the local time large, Yesterday / Today / Tomorrow, the UTC offset, the difference from your base location and whether daylight saving is on
 - Add, remove, rename, reorder and set the base location in that window, with the keyboard alone if you like
+- Daylight-saving view: each place says "DST on until", "DST starts" or "No daylight saving", a "Coming changes" list shows the next 12 months (every change, and every stretch when a gap to your base is not its usual size), and the panel marks a place whose clocks change within 7 days
 - Search 190+ cities by city or country (each with its country and coordinates), or type any IANA time zone name
 - Launch at Login support (in Settings)
 - Persists your zones across restarts

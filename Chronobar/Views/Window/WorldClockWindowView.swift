@@ -5,7 +5,7 @@ import SwiftUI
 /// panel shows each change at once and each one is saved.
 ///
 /// Keyboard: Tab moves between the controls; in the list the arrow keys move the selection, Return
-/// renames it and Delete removes it; Option-Command with the up or down arrow moves it; Command-N adds.
+/// renames it and Delete removes it (not while a name is being edited, when Delete edits the text); Option-Command with the up or down arrow moves it; Command-N adds.
 struct WorldClockWindowView: View {
     @EnvironmentObject var appState: AppState
 
@@ -90,30 +90,43 @@ struct WorldClockWindowView: View {
             emptyState
         } else {
             List(selection: $selection) {
-                ForEach(rows) { result in
-                    LocationRowView(
-                        result: result,
-                        isBase: result.id == appState.baseZone?.id,
-                        isRenaming: renamingID == result.id,
-                        onRename: { rename(result.zone, to: $0) },
-                        onCancelRename: { renamingID = nil }
-                    )
-                    .tag(result.id)
-                    // Separators start at the card's left edge, whatever the facts line holds.
-                    .alignmentGuide(.listRowSeparatorLeading) { _ in 0 }
-                    .contextMenu { actions(for: result.zone) }
-                    .accessibilityAction(named: "Set as base") { appState.setBaseZone(result.zone) }
-                    .accessibilityAction(named: "Rename") { renamingID = result.id }
-                    .accessibilityAction(named: "Move up") { move(result.id, by: -1) }
-                    .accessibilityAction(named: "Move down") { move(result.id, by: 1) }
-                    .accessibilityAction(named: "Remove") { remove(result.id) }
+                Section {
+                    ForEach(rows) { result in
+                        LocationRowView(
+                            result: result,
+                            isBase: result.id == appState.baseZone?.id,
+                            isRenaming: renamingID == result.id,
+                            onRename: { rename(result.zone, to: $0) },
+                            onCancelRename: { renamingID = nil }
+                        )
+                        .tag(result.id)
+                        // Separators start at the card's left edge, whatever the facts line holds.
+                        .alignmentGuide(.listRowSeparatorLeading) { _ in 0 }
+                        .contextMenu { actions(for: result.zone) }
+                        .accessibilityAction(named: "Set as base") { appState.setBaseZone(result.zone) }
+                        .accessibilityAction(named: "Rename") { renamingID = result.id }
+                        .accessibilityAction(named: "Move up") { move(result.id, by: -1) }
+                        .accessibilityAction(named: "Move down") { move(result.id, by: 1) }
+                        .accessibilityAction(named: "Remove") { remove(result.id) }
+                    }
+                    .onMove { appState.moveZones(from: $0, to: $1) }
                 }
-                .onMove { appState.moveZones(from: $0, to: $1) }
+                // Worked out once for the whole window at each redraw (the minute timeline around it).
+                ComingChangesSection(changes: appState.comingChanges)
             }
             .listStyle(.inset)
             .accessibilityLabel("Locations")
-            .onDeleteCommand { if let selection { remove(selection) } }
+            .onDeleteCommand {
+                if let id = Self.locationToRemove(selection: selection, renamingID: renamingID) { remove(id) }
+            }
         }
+    }
+
+    /// The location the Delete key removes: the selected one, and none while a name is being edited.
+    /// Delete and Backspace then belong to the text, because removing a location cannot be undone yet (CB-10).
+    /// The Remove button and the context menu are deliberate clicks and do not use this.
+    static func locationToRemove(selection: UUID?, renamingID: UUID?) -> UUID? {
+        renamingID == nil ? selection : nil
     }
 
     private var emptyState: some View {

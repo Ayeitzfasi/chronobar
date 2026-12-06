@@ -174,6 +174,7 @@ struct CityListTests {
         #expect(CityTimeZoneMap.zoneIdentifiers(matching: "x").isEmpty)
         #expect(CityTimeZoneMap.zoneIdentifiers(matching: "mu").isEmpty, "two letters match half the list")
         #expect(CityTimeZoneMap.zoneIdentifiers(matching: "not a zone").isEmpty)
+        #expect(CityTimeZoneMap.zoneIdentifiers(matching: "../x").isEmpty, "a path is never a zone name")
         #expect(CityTimeZoneMap.zoneIdentifiers(matching: "asia/", limit: 5).count == 5)
     }
 

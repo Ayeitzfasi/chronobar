@@ -1,6 +1,12 @@
 import Foundation
 
 enum TimeZoneService {
+    /// How far `zone`'s clock is ahead of (+) or behind (-) the base zone's at `date`, in seconds.
+    /// The daylight-saving view measures its gaps with this too.
+    static func offsetFromBase(of zone: TimeZone, base: TimeZone, at date: Date) -> Int {
+        zone.secondsFromGMT(for: date) - base.secondsFromGMT(for: date)
+    }
+
     static func convert(date: Date, zones: [SavedTimeZone]) -> [TimeConversionResult] {
         let sorted = zones.sorted { $0.sortOrder < $1.sortOrder }
 
@@ -54,7 +60,7 @@ enum TimeZoneService {
                 formattedDate: dateFormatter.string(from: date),
                 dayOffset: dayOffset,
                 utcOffsetSeconds: tz.secondsFromGMT(for: date),
-                offsetFromBaseSeconds: tz.secondsFromGMT(for: date) - baseTZ.secondsFromGMT(for: date),
+                offsetFromBaseSeconds: offsetFromBase(of: tz, base: baseTZ, at: date),
                 isDaylightSaving: tz.isDaylightSavingTime(for: date)
             )
         }

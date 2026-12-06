@@ -27,33 +27,18 @@ struct TimeConversionResult: Identifiable {
     }
 
     /// The offset from UTC as people write it: "UTC+4", "UTC-4", "UTC+5:30", "UTC".
-    var utcOffsetLabel: String {
-        guard utcOffsetSeconds != 0 else { return "UTC" }
-        let minutes = abs(utcOffsetSeconds) / 60
-        let sign = utcOffsetSeconds > 0 ? "+" : "-"
-        let clock = minutes % 60 == 0 ? "\(minutes / 60)" : "\(minutes / 60):" + String(format: "%02d", minutes % 60)
-        return "UTC\(sign)\(clock)"
-    }
+    var utcOffsetLabel: String { OffsetWording.utc(utcOffsetSeconds) }
 
     /// The gap to the base zone: "+4 h", "-30 min", "+5 h 30 min", or "Same time" when there is none.
     /// For the base zone itself this is "Same time" too; a row says "Base" instead.
     var differenceFromBaseLabel: String {
         guard offsetFromBaseSeconds != 0 else { return "Same time" }
-        let minutes = abs(offsetFromBaseSeconds) / 60
-        let sign = offsetFromBaseSeconds > 0 ? "+" : "-"
-        var parts: [String] = []
-        if minutes >= 60 { parts.append("\(minutes / 60) h") }
-        if minutes % 60 != 0 { parts.append("\(minutes % 60) min") }
-        return sign + parts.joined(separator: " ")
+        return (offsetFromBaseSeconds > 0 ? "+" : "-") + OffsetWording.duration(offsetFromBaseSeconds)
     }
 
     /// The same gap in words for VoiceOver: "1 hour 30 minutes ahead of the base", "same time as the base".
     var spokenDifferenceFromBase: String {
         guard offsetFromBaseSeconds != 0 else { return "same time as the base" }
-        let minutes = abs(offsetFromBaseSeconds) / 60
-        var parts: [String] = []
-        if minutes >= 60 { parts.append("\(minutes / 60) \(minutes / 60 == 1 ? "hour" : "hours")") }
-        if minutes % 60 != 0 { parts.append("\(minutes % 60) \(minutes % 60 == 1 ? "minute" : "minutes")") }
-        return parts.joined(separator: " ") + (offsetFromBaseSeconds > 0 ? " ahead of the base" : " behind the base")
+        return OffsetWording.spokenDuration(offsetFromBaseSeconds) + (offsetFromBaseSeconds > 0 ? " ahead of the base" : " behind the base")
     }
 }
