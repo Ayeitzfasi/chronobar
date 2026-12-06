@@ -4,9 +4,9 @@
 > Reconciled on `close` whenever deploy or infra reality changes. Keep it true — a stale
 > runbook is worse than none.
 
-**Last updated:** 6 December 2026.
+**Last updated:** 7 December 2026 (session 16: `prod` exists, and releases follow `docs/release-checklist.md`).
 
-Chronobar is a desktop app. There is no server, no database and no `prod` environment yet (creating `prod` is Fasi's, per the PRD). "Deploy" means a GitHub release that a person installs from. Workers never publish a release (Contract amendment of 6 December 2026).
+Chronobar is a desktop app. There is no server and no database. The `prod` branch exists: Fasi created it on GitHub on 7 December 2026, and releases are built from it. "Deploy" means a GitHub release that a person installs from. Workers never publish a release (Contract amendment of 6 December 2026).
 
 ## Environments
 
@@ -20,11 +20,9 @@ Chronobar is a desktop app. There is no server, no database and no `prod` enviro
 Person-only. A worker stops at the open pull request.
 
 1. Merge the work into `main` (the coordinator merges worker pull requests; Fasi merges rules-file pull requests).
-2. `scripts/test.sh` passes.
-3. `scripts/build-app.sh` writes `dist/Chronobar.app` and `dist/Chronobar-2.0.0.zip`.
-4. Sign with a Developer ID, notarise and publish, following `docs/release-checklist.md` (written by CB-6, not here yet).
+2. Release by following `docs/release-checklist.md`, step by step.
 
-**Pre-deploy checks:** tests green; `codesign --verify --deep --strict dist/Chronobar.app` passes; version is 2.0.0 everywhere; the README's `xattr` workaround is kept only until the app is notarised.
+**Pre-deploy checks:** the checks in `docs/release-checklist.md` step 3, "Build and test from `prod`".
 
 ## Access live state
 
