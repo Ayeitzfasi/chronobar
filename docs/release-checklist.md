@@ -53,16 +53,16 @@ cd "$(git rev-parse --show-toplevel)"
 git fetch origin
 git switch --detach origin/prod
 git log -1 --oneline
-git status --porcelain --ignored --untracked-files=all -- Chronobar Package.swift scripts
-git rev-parse HEAD^2
+git status --porcelain --ignored --untracked-files=all -- Chronobar Package.swift scripts Tests
+git rev-parse 'HEAD^2'
 ```
 
 Check each before going on:
 
 - The first line moves to the top of the checkout, so the rest works from any folder in it. If any line prints an error, stop and sort that out first.
 - `git log` shows the merge commit of the step 2 pull request.
-- `git status` must list nothing, except `.DS_Store` files that Finder makes (the build skips hidden files). Anything else it lists is local and would be built into the release: move or remove it, then start step 3 again.
-- `git rev-parse HEAD^2` must print the commit you noted in step 2. If it differs, stop: do not build or sign, because `prod` now holds commits its checks did not pass for; Fasi decides with the coordinator what happens next.
+- `git status` must list nothing, except `.DS_Store` files that Finder makes (the build skips hidden files). Anything else it lists is local and would be built into the release, or, under `Tests`, would change what `scripts/test.sh` proves: move or remove it, then start step 3 again.
+- `git rev-parse 'HEAD^2'` must print the commit you noted in step 2. The quotes are there because zsh reads `^` as a glob character when `extendedglob` is on. If it differs, stop: do not build or sign, because `prod` now holds commits its checks did not pass for; Fasi decides with the coordinator what happens next.
 
 Then build and check:
 
