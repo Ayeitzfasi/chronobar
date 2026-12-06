@@ -9,6 +9,10 @@ protocol DataStore {
     func bool(forKey key: String) -> Bool
     func string(forKey key: String) -> String?
     func set(_ value: Any?, forKey key: String)
+    /// Any value, for the organisation's keys (a profile's arrays, dictionaries and numbers).
+    func object(forKey key: String) -> Any?
+    /// True when a configuration profile sets `key`, so the person cannot change it.
+    func objectIsForced(forKey key: String) -> Bool
 }
 
 extension UserDefaults: DataStore {
@@ -20,7 +24,8 @@ extension UserDefaults: DataStore {
 class PersistenceService {
     static let zonesKey = "chronobar.savedZones"
     /// The prayer times layer's settings, one plain value each (a Bool and two strings), so each can be
-    /// read and set on its own.
+    /// read and set on its own. They can show a person's religious practice: they stay in the app's
+    /// sandbox container and never leave the Mac (`docs/privacy.md`).
     static let prayerEnabledKey = "chronobar.prayer.enabled"
     static let prayerMethodKey = "chronobar.prayer.method"
     static let prayerAsrKey = "chronobar.prayer.asr"
@@ -47,8 +52,7 @@ class PersistenceService {
     func loadPrayerSettings() -> PrayerSettings {
         var settings = PrayerSettings()
         settings.isEnabled = store.bool(forKey: Self.prayerEnabledKey)
-        if let raw = store.string(forKey: Self.prayerMethodKey),
-           let method = CalculationMethod(rawValue: raw), PrayerSettings.methods.contains(method) {
+        if let raw = store.string(forKey: Self.prayerMethodKey), let method = CalculationMethod(savedValue: raw) {
             settings.method = method
         }
         if let raw = store.string(forKey: Self.prayerAsrKey), let madhab = Madhab(savedValue: raw) {
@@ -61,5 +65,16 @@ class PersistenceService {
         store.set(settings.isEnabled, forKey: Self.prayerEnabledKey)
         store.set(settings.method.rawValue, forKey: Self.prayerMethodKey)
         store.set(settings.madhab.savedValue, forKey: Self.prayerAsrKey)
+    }
+
+    /// The organisation's values: each of `ManagedSettings.keys` that a configuration profile forces.
+    /// A value written under one of those keys by hand (`defaults write`) is not forced and is ignored,
+    /// so only a profile can lock a setting.
+    func loadManagedSettings() -> ManagedSettings {
+        var values: [String: Any] = [:]
+        for key in ManagedSettings.keys where store.objectIsForced(forKey: key) {
+            values[key] = store.object(forKey: key)
+        }
+        return ManagedSettings(values)
     }
 }

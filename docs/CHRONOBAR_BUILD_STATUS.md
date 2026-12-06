@@ -1,6 +1,6 @@
 # Chronobar — Build Status Map
 
-**Last updated:** 6 December 2026 (session 03 — prayer times layer built; its pull request is open, nothing from it is merged. PR #5 is now merged)
+**Last updated:** 6 December 2026 (session 04 — ready for companies built; its pull request is open, nothing from it is merged. PR #6 is now merged)
 **Purpose:** the *scoreboard*. One page that answers "where are we" without
 re-deriving it from commits and briefs. Every capability pinned to an honest status,
 the session that touched it, and what's next.
@@ -28,7 +28,7 @@ A pull request that is open is not `Current`. A close-out marks a node `Current`
 
 ## One-line summary
 
-Chronobar 1.0 is Live (the v1.0.0 release, published 14 April 2026 with `Chronobar.dmg`). Four of the six Chronobar 2.0 tasks are merged to `main` and Current (command-line build, tests and screenshots; light on resources; the world clock window; the daylight-saving view); nothing from 2.0 is in a release yet. The prayer times layer (task 5) is built and its pull request is open: it becomes Current once PR #6 merges. Ready for companies (task 6) is Planned, and 2.0.0 is not released.
+Chronobar 1.0 is Live (the v1.0.0 release, published 14 April 2026 with `Chronobar.dmg`). Five of the six Chronobar 2.0 tasks are merged to `main` and Current (command-line build, tests and screenshots; light on resources; the world clock window; the daylight-saving view; the prayer times layer); nothing from 2.0 is in a release yet. Ready for companies (task 6) is built and its pull request is open: it becomes Current once PR #7 merges. 2.0.0 is not released; that is Fasi's step, by `docs/release-checklist.md`.
 
 ---
 
@@ -44,14 +44,15 @@ Chronobar 1.0 is Live (the v1.0.0 release, published 14 April 2026 with `Chronob
 |---|---|---|---|
 | F1. Command-line build, tests and screenshots (`scripts/test.sh`, `scripts/build-app.sh`, `scripts/snapshots.sh`), plus baseline tests for F7 | **Current** | — | Task 1, PR #1, merge commit `bdb4beb`. `scripts/test.sh`: 55 tests in 9 suites pass on 6 December 2026. Not in a release. |
 | F2. Light on resources (`scripts/measure.sh`, minute-boundary refresh, no polling timer) | **Current** | — | Task 2, PR #2, merge commit `c914bd5`. README quotes about 0.1% CPU and 14 MB idle, measured by `scripts/measure.sh` on 6 December 2026; not re-measured when this scoreboard was seeded. Not in a release (see VAR-2). |
-| F7. Nothing that works today breaks (1.0 saves load unchanged) | **Current** | — | Baseline test in `Version1CompatibilityTests.swift` passes. Re-checked on the task 3 branch (session 01), the task 4 branch (session 02) and the task 5 branch (session 03): the 1.0 fixture still loads and the saved zone keys are unchanged (task 5 adds three new keys for its settings and leaves the zones as they were). The rest of F7 is re-checked as task 6 lands. |
+| F7. Nothing that works today breaks (1.0 saves load unchanged) | **Current** | — | Baseline test in `Version1CompatibilityTests.swift` passes. Re-checked on the task 3 branch (session 01), the task 4 branch (session 02), the task 5 branch (session 03) and the task 6 branch (session 04): the 1.0 fixture still loads and is not rewritten, and the saved zone keys are unchanged (task 5 adds three keys for its settings; task 6 saves three flags on a location only when a profile sets them, so a person's own locations keep 1.0's keys). |
 | F3. World clock window: 195 cities with country and coordinates, one "Chronobar" window (add, remove, rename, reorder, set base), "Open Chronobar" in the panel, accessibility labels, window snapshots | **Current** | 01 | Task 3, PR #4, merge commit `7ef5030`. 85 tests in 11 suites passed on the task 3 branch. Not driven live by keyboard in the real app (CB-9). Not in a release. |
 | F4. Daylight-saving view: a service for changes and shifting gaps (no UI), "DST on until / DST starts / No daylight saving" on each card, a "Coming changes" section for the next 12 months, a 7-day marker in the panel, Delete guarded while renaming | **Current** | 02 | Task 4, PR #5, merge commit `2e29ab2` (marked Current in session 03, from git). 116 tests in 13 suites passed on the task 4 branch. Not driven live in the real window (CB-9). Not in a release. |
+| F5. Prayer times layer: Adhan vendored at `2afede7` (MIT), "Show prayer times" off by default, twelve methods (Muslim World League default), Standard or Hanafi Asr, Adhan's recommended high-latitude rule; today's six times, the next marked and the time left on each window card, the next prayer in each panel row, "Add a city to see prayer times" for a bare zone | **Current** | 03 | Task 5, PR #6, merge commit `a650dfd` (marked Current in session 04, from git). 133 tests in 14 suites passed on the task 5 branch; three Adhan reference cases match every day to the minute. Idle, layer off and on: 0.058% CPU from CPU time, about 14 MB, 0 wake-ups. From task 6 (once PR #7 merges) only the five prayers count as the next prayer (OQ-3). Not seen in the running app (CB-9). Not in a release. |
 
 ### Chronobar 2.0, built, pull request open (not merged)
 | Node | Status | Session | Notes |
 |---|---|---|---|
-| F5. Prayer times layer: Adhan vendored at `2afede7` (MIT), "Show prayer times" off by default, twelve methods (Muslim World League default), Standard or Hanafi Asr, Adhan's recommended high-latitude rule; today's six times, the next marked and the time left on each window card, the next prayer in each panel row, "Add a city to see prayer times" for a bare zone | **Planned** until PR #6 merges; **Current once PR #6 merges** | 03 | Task 5, branch `session-03-cb5-prayer-times`. `scripts/test.sh`: 133 tests in 14 suites pass (126 run, 7 skipped) after fix round 1; three Adhan reference cases match every day to the minute. Idle, layer off and on: 0.058% CPU from CPU time, about 14 MB, 0 wake-ups. Not seen in the running app (CB-9). |
+| F6. Ready for companies: managed settings by configuration profile (five keys, locked in the app, sample `docs/managed-settings.mobileconfig`), `docs/privacy.md`, `docs/release-checklist.md`, README (install, updates, managed settings, privacy, accessibility, roadmap), version 2.0.0, accessibility labels checked, Check for Updates… (opens the releases page; no network) | **Planned** until PR #7 merges; **Current once PR #7 merges** | 04 | Task 6, branch `session-04-cb6-enterprise`. `scripts/test.sh`: 163 tests in 16 suites pass (156 run, 7 skipped; fix round 1). `scripts/build-app.sh`: 2.0.0, sandbox entitlement only. No profile installed on a real Mac (OQ-4); not seen in the running app beyond a launch (CB-9). |
 
 ### Process
 | Node | Status | Session | Notes |
@@ -61,10 +62,10 @@ Chronobar 1.0 is Live (the v1.0.0 release, published 14 April 2026 with `Chronob
 ### Planned / not built
 | Node | Status | Tracked as |
 |---|---|---|
-| F6. Ready for companies (managed settings, privacy, README, release checklist, version 2.0.0 everywhere) | **Planned** | CB-6 |
 | The pull request that adds the loop's rules files (`CLAUDE.md`, `hooks/`, CI workflow, with Ledger's section) | **Planned** | CB-7 |
 | The checklist test (does gstack `/review` follow Zeroe's checklist?) | **Planned** | CB-8 |
-| Chronobar 2.0.0 release (Developer ID signing, notarisation, publishing) | **Planned** | Fasi only, after CB-6; documented by the release checklist in CB-6 |
+| Prayer method by country (each location its country's usual method unless the person or IT picks one) | **Planned** | CB-15 |
+| Chronobar 2.0.0 release (Developer ID signing, notarisation, publishing) | **Planned** | Fasi only, after CB-6 merges; steps in `docs/release-checklist.md` |
 
 ---
 
@@ -72,9 +73,9 @@ Chronobar 1.0 is Live (the v1.0.0 release, published 14 April 2026 with `Chronob
 
 - **Host / box:** none. Chronobar is a desktop app; nothing runs on a server.
 - **App / image:** the latest GitHub release is v1.0.0 (`Chronobar.dmg`, 14 April 2026). Version 2.0.0 is built locally by `scripts/build-app.sh` into `dist/` and is not published.
-- **DB:** none. Saved zones and, from task 5, the prayer settings (`chronobar.prayer.enabled`, `.method`, `.asr`) are in the app's user defaults on each Mac.
-- **Access:** `gh release list` (releases) · `scripts/build-app.sh` (local build) · `scripts/test.sh` (tests).
-- **Last verify:** `scripts/test.sh` on 6 December 2026, on the task 5 branch after fix round 1: 133 tests in 14 suites passed, 126 run and 7 skipped (Command Line Tools only; Xcode is not installed on this Mac). `scripts/measure.sh` on the same branch, window and panel closed: layer off 0.058% CPU from CPU time (a first run read 0.117%, start-up spill-over with 0 wake-ups), 14.3 MB peak footprint, 0 idle wake-ups; layer on (launch argument) 0.058%, 14.1 MB, 0 wake-ups.
+- **DB:** none. Saved zones and, from task 5, the prayer settings (`chronobar.prayer.enabled`, `.method`, `.asr`) are in the app's user defaults in its sandbox container on each Mac. From task 6, an organisation's configuration profile can preset `ManagedLocations`, `BaseLocation`, `PrayerLayerEnabled`, `PrayerMethod` and `AsrMethod` (read at launch; the app never writes those keys, but saves the profile's locations in `chronobar.savedZones` while it is installed, and drops them at the first launch after it goes).
+- **Access:** `gh release list` (releases) · `scripts/build-app.sh` (local build) · `scripts/test.sh` (tests) · `docs/release-checklist.md` (the person-only release steps).
+- **Last verify:** `scripts/test.sh` on 6 December 2026, on the task 6 branch after fix round 1: 163 tests in 16 suites passed, 156 run and 7 skipped (Command Line Tools only; Xcode is not installed on this Mac). `scripts/build-app.sh`: 2.0.0, `codesign --verify --deep --strict` OK, sandbox entitlement only. Idle not re-measured in task 6 (no timer or polling added); last `scripts/measure.sh` on the task 5 branch: 0.058% CPU from CPU time, 14.3 MB peak footprint, 0 idle wake-ups.
 
 ---
 

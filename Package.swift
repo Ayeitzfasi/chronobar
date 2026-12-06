@@ -9,7 +9,7 @@ let package = Package(
             name: "Chronobar",
             path: "Chronobar",
             // The asset catalog needs Xcode's actassetcompiler. build-app.sh makes the icon with iconutil instead.
-            exclude: ["Assets.xcassets"]
+            exclude: ["Assets.xcassets", "Vendor/Adhan/LICENSE", "Vendor/Adhan/VENDOR.md"]
         ),
         .testTarget(
             name: "ChronobarTests",

@@ -1,0 +1,110 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  A sample configuration profile for Chronobar (com.chronobar.app). It presets four locations,
+  London as the base, and the prayer times layer on with the Muslim World League method and the
+  Standard Asr method. Every value it sets is locked in the app.
+
+  Before you use it:
+  - Replace the placeholder UUIDs (00000000-0000-4000-8000-00000000000N) with your own (`uuidgen`).
+  - Replace "Example Co" and the com.example identifiers with your organisation's.
+  - Leave out any key you do not want to lock. Think before presetting the prayer keys: they say
+    something about staff's religious practice. See docs/privacy.md.
+  Keys: README.md, "Managed settings (for IT)". Deploy it with your MDM; do not double-click it on
+  a Mac you do not manage.
+-->
+<plist version="1.0">
+<dict>
+	<key>PayloadContent</key>
+	<array>
+		<dict>
+			<key>PayloadType</key>
+			<string>com.chronobar.app</string>
+			<key>PayloadIdentifier</key>
+			<string>com.example.chronobar.settings</string>
+			<key>PayloadUUID</key>
+			<string>00000000-0000-4000-8000-000000000002</string>
+			<key>PayloadVersion</key>
+			<integer>1</integer>
+			<key>PayloadDisplayName</key>
+			<string>Chronobar settings</string>
+
+			<key>ManagedLocations</key>
+			<array>
+				<dict>
+					<key>label</key>
+					<string>London</string>
+					<key>identifier</key>
+					<string>Europe/London</string>
+					<key>country</key>
+					<string>United Kingdom</string>
+					<key>latitude</key>
+					<real>51.51</real>
+					<key>longitude</key>
+					<real>-0.13</real>
+				</dict>
+				<dict>
+					<key>label</key>
+					<string>New York</string>
+					<key>identifier</key>
+					<string>America/New_York</string>
+					<key>country</key>
+					<string>United States</string>
+					<key>latitude</key>
+					<real>40.71</real>
+					<key>longitude</key>
+					<real>-74.01</real>
+				</dict>
+				<dict>
+					<key>label</key>
+					<string>Dubai</string>
+					<key>identifier</key>
+					<string>Asia/Dubai</string>
+					<key>country</key>
+					<string>United Arab Emirates</string>
+					<key>latitude</key>
+					<real>25.20</real>
+					<key>longitude</key>
+					<real>55.27</real>
+				</dict>
+				<dict>
+					<key>label</key>
+					<string>Singapore</string>
+					<key>identifier</key>
+					<string>Asia/Singapore</string>
+					<key>country</key>
+					<string>Singapore</string>
+					<key>latitude</key>
+					<real>1.35</real>
+					<key>longitude</key>
+					<real>103.82</real>
+				</dict>
+			</array>
+			<key>BaseLocation</key>
+			<string>London</string>
+			<key>PrayerLayerEnabled</key>
+			<true/>
+			<key>PrayerMethod</key>
+			<string>muslimWorldLeague</string>
+			<key>AsrMethod</key>
+			<string>standard</string>
+		</dict>
+	</array>
+	<key>PayloadDisplayName</key>
+	<string>Chronobar (Example Co)</string>
+	<key>PayloadDescription</key>
+	<string>Presets Chronobar's locations, base location and prayer times layer for Example Co staff.</string>
+	<key>PayloadIdentifier</key>
+	<string>com.example.chronobar</string>
+	<key>PayloadOrganization</key>
+	<string>Example Co</string>
+	<key>PayloadScope</key>
+	<string>System</string>
+	<key>PayloadType</key>
+	<string>Configuration</string>
+	<key>PayloadUUID</key>
+	<string>00000000-0000-4000-8000-000000000001</string>
+	<key>PayloadVersion</key>
+	<integer>1</integer>
+</dict>
+</plist>

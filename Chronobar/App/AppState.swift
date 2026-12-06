@@ -11,11 +11,15 @@ class AppState: ObservableObject {
     /// The menu bar label: the base zone's abbreviation. It is stored, and changed only when the text
     /// changes, so the label redraws only then. See `refreshMenuBarTitle()`.
     @Published private(set) var menuBarTitle: String = "TZ"
-    /// The prayer times layer's settings. Each change is saved, and a new method or Asr choice drops the
-    /// times worked out with the old one.
+    /// The prayer times layer's settings, with the organisation's values over the person's. A change to a
+    /// setting the profile locks goes straight back; any other change is saved as the person's own (never
+    /// the locked values), and a new method or Asr choice drops the times worked out with the old one.
     @Published var prayerSettings = PrayerSettings() {
         didSet { prayerSettingsDidChange(from: oldValue) }
     }
+    /// What the organisation's configuration profile sets, read once at launch. Its values are already in
+    /// `savedZones` and `prayerSettings`; the views read this to show what is locked.
+    let managed: ManagedSettings
 
     private let persistence: PersistenceService
     private let prayerCache = PrayerTimesCache()
@@ -52,12 +56,16 @@ class AppState: ObservableObject {
     init(persistence: PersistenceService = PersistenceService(), now: @escaping () -> Date = { Date() }) {
         self.persistence = persistence
         self.now = now
-        savedZones = persistence.loadZones()
-        if savedZones.isEmpty {
-            savedZones = SavedTimeZone.defaults
-            persistence.saveZones(savedZones)
-        }
-        prayerSettings = persistence.loadPrayerSettings()   // in init, so didSet does not save it straight back
+        managed = persistence.loadManagedSettings()
+        let loaded = persistence.loadZones()
+        // The organisation's values over the person's, in init so didSet does not save the prayer settings back.
+        let merged = managed.merged(zones: loaded, prayer: persistence.loadPrayerSettings())
+        // With no locations left (a first launch, or a profile removed that held them all), the default
+        // places. A profile with locations never leaves the list empty.
+        savedZones = merged.zones.isEmpty ? SavedTimeZone.defaults : merged.zones
+        prayerSettings = merged.prayer
+        // Saved only when something changed, so loading never rewrites a save (a 1.0 save stays as it was).
+        if savedZones != loaded { persistence.saveZones(savedZones) }
         refreshMenuBarTitle()
         observeSystemChanges()
     }
@@ -143,8 +151,11 @@ class AppState: ObservableObject {
     var prayerCalculationCount: Int { prayerCache.calculationCount }
 
     private func prayerSettingsDidChange(from old: PrayerSettings) {
+        // A setting the organisation locks goes straight back. (Correct whether or not this runs again for it.)
+        let allowed = managed.merged(zones: [], prayer: prayerSettings).prayer
+        if allowed != prayerSettings { prayerSettings = allowed }
         guard prayerSettings != old else { return }
-        persistence.savePrayerSettings(prayerSettings)
+        persistence.savePrayerSettings(managed.personalPrayer(from: prayerSettings, saved: persistence.loadPrayerSettings()))
         if prayerSettings.method != old.method || prayerSettings.madhab != old.madhab {
             prayerCache.removeAll()
         }
@@ -159,7 +170,7 @@ class AppState: ObservableObject {
     /// Closing it frees it, and with it its hold on this AppState: see `SingleWindow`.
     func openSettings() {
         settingsWindow.show {
-            makeWindow(title: "Chronobar Settings", size: SettingsView.size,
+            makeWindow(title: "Chronobar Settings", size: SettingsView.size(for: managed),
                        styleMask: [.titled, .closable, .miniaturizable],
                        content: SettingsView().environmentObject(self))
         }
@@ -201,9 +212,9 @@ class AppState: ObservableObject {
 
     // MARK: - Zone Management
 
-    /// The name a bare IANA zone is given when no label is: "America/New_York" becomes "New York".
+    /// The name a bare IANA zone is given when no label is: see `SavedTimeZone.defaultLabel(for:)`.
     static func defaultLabel(for identifier: String) -> String {
-        identifier.components(separatedBy: "/").last?.replacingOccurrences(of: "_", with: " ") ?? identifier
+        SavedTimeZone.defaultLabel(for: identifier)
     }
 
     /// Adds a location. A city from the list brings its country and coordinates; a bare IANA zone name has none.
@@ -223,17 +234,29 @@ class AppState: ObservableObject {
         savedZones.sorted { $0.sortOrder < $1.sortOrder }
     }
 
+    /// True when the organisation's profile names one of its locations as the base: it cannot be changed here.
+    /// Managed locations cannot be renamed or removed, so this holds for the whole session.
+    var isBaseLocked: Bool {
+        managed.lockedBase(in: savedZones) != nil
+    }
+
+    /// Removes the locations at `offsets`, except any the organisation manages.
     func removeZones(at offsets: IndexSet) {
         let sorted = orderedZones
-        let ids = offsets.map { sorted[$0].id }
+        let ids = offsets.map { sorted[$0].id }.filter { id in sorted.contains { $0.id == id && !$0.isManaged } }
+        guard !ids.isEmpty else { return }
         savedZones.removeAll { ids.contains($0.id) }
         reindexZones()
         saveZones()
     }
 
+    /// Moves locations, as SwiftUI's `onMove` asks. A move that would shift a managed location, or put one
+    /// of the person's own above one, is refused: the organisation's locations stay first, in its order.
     func moveZones(from source: IndexSet, to destination: Int) {
         var sorted = orderedZones
+        let managedBefore = sorted.filter(\.isManaged).map(\.id)
         sorted.move(fromOffsets: source, toOffset: destination)
+        guard Array(sorted.prefix(managedBefore.count).map(\.id)) == managedBefore else { return }
         for (i, zone) in sorted.enumerated() {
             if let idx = savedZones.firstIndex(where: { $0.id == zone.id }) {
                 savedZones[idx].sortOrder = i
@@ -242,15 +265,18 @@ class AppState: ObservableObject {
         saveZones()
     }
 
+    /// Makes `zone` the base, unless the organisation's profile sets the base.
     func setBaseZone(_ zone: SavedTimeZone) {
+        guard !isBaseLocked else { return }
         for i in savedZones.indices {
             savedZones[i].isBaseZone = savedZones[i].id == zone.id
         }
         saveZones()
     }
 
+    /// Renames one of the person's own locations. A managed location keeps the organisation's name.
     func updateLabel(_ zone: SavedTimeZone, label: String) {
-        guard let idx = savedZones.firstIndex(where: { $0.id == zone.id }) else { return }
+        guard let idx = savedZones.firstIndex(where: { $0.id == zone.id }), !savedZones[idx].isManaged else { return }
         savedZones[idx].label = label.isEmpty ? zone.label : label
         saveZones()
     }

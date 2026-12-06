@@ -6,6 +6,10 @@ enum TestSupport {
     /// Europe's has not begun, so Toronto is on UTC-4 and London on UTC+0.
     static let fixedDate = Date(timeIntervalSince1970: 1_805_067_000)
 
+    /// The repository's root folder (this file is at Tests/ChronobarTests/TestSupport.swift).
+    static let repositoryRoot = URL(fileURLWithPath: #filePath)
+        .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+
     /// A UTC instant from an ISO 8601 string such as "2027-03-28T01:00:00Z".
     static func utc(_ text: String) -> Date {
         ISO8601DateFormatter().date(from: text)!
@@ -22,14 +26,25 @@ enum TestSupport {
     /// A store that keeps its data in memory, so a test never touches UserDefaults and writes nothing to disk.
     /// (A UserDefaults suite cannot be used here: the preferences daemon writes a plist for it into
     /// ~/Library/Preferences, after the test has finished, and it cannot be cleaned up reliably.)
+    ///
+    /// `managed` stands in for a configuration profile: like UserDefaults, its values win when read and are
+    /// reported as forced. `values` are the person's own, as plain values (`set(_:forKey:)` writes there).
     final class InMemoryStore: DataStore {
-        private var values: [String: Any] = [:]
+        private var values: [String: Any]
+        private let managed: [String: Any]
 
-        func data(forKey key: String) -> Data? { values[key] as? Data }
+        init(_ values: [String: Any] = [:], managed: [String: Any] = [:]) {
+            self.values = values
+            self.managed = managed
+        }
+
+        func data(forKey key: String) -> Data? { object(forKey: key) as? Data }
         func setData(_ data: Data, forKey key: String) { values[key] = data }
-        func bool(forKey key: String) -> Bool { values[key] as? Bool ?? false }
-        func string(forKey key: String) -> String? { values[key] as? String }
+        func bool(forKey key: String) -> Bool { object(forKey: key) as? Bool ?? false }
+        func string(forKey key: String) -> String? { object(forKey: key) as? String }
         func set(_ value: Any?, forKey key: String) { values[key] = value }
+        func object(forKey key: String) -> Any? { managed[key] ?? values[key] }
+        func objectIsForced(forKey key: String) -> Bool { managed[key] != nil }
     }
 
     /// An AppState on its own store and a fixed clock. `savedZones` are saved first, as an earlier launch would have.

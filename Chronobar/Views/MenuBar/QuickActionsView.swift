@@ -7,9 +7,27 @@ struct QuickActionsView: View {
         VStack(spacing: 8) {
             openWindowButton
             quickActions
+            versionAndUpdates
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 10)
+    }
+
+    /// The running version, and "Check for Updates…", which opens the releases page in the browser. The app
+    /// itself connects to nothing (`ReleasesService`).
+    private var versionAndUpdates: some View {
+        HStack {
+            Text(ReleasesService.versionText())
+                .foregroundStyle(.secondary)
+            Spacer()
+            Button("Check for Updates\u{2026}") {
+                ReleasesService.openReleasesPage()
+            }
+            .buttonStyle(.link)
+            .accessibilityLabel("Check for updates on the releases page")
+            .help("Opens Chronobar\u{2019}s releases page in your browser")
+        }
+        .font(.system(size: 10))
     }
 
     /// Opens the Chronobar window, where locations are added and managed.
@@ -27,31 +45,33 @@ struct QuickActionsView: View {
 
     private var quickActions: some View {
         HStack {
-            actionButton(icon: "doc.on.doc", label: "Copy") {
+            actionButton(icon: "doc.on.doc", label: "Copy", spoken: "Copy all times") {
                 copyAllTimes()
             }
             .frame(maxWidth: .infinity)
 
-            actionButton(icon: "clock.arrow.circlepath", label: "Now") {
+            actionButton(icon: "clock.arrow.circlepath", label: "Now", spoken: "Back to live time") {
                 appState.resetToNow()
             }
             .foregroundStyle(appState.isUsingNow ? Color.secondary : Color.orange)
             .frame(maxWidth: .infinity)
 
-            actionButton(icon: "gear", label: "Settings") {
+            actionButton(icon: "gear", label: "Settings", spoken: "Open settings") {
                 appState.openSettings()
             }
             .frame(maxWidth: .infinity)
 
-            actionButton(icon: "power", label: "Quit") {
+            actionButton(icon: "power", label: "Quit", spoken: "Quit Chronobar") {
                 NSApplication.shared.terminate(nil)
             }
             .frame(maxWidth: .infinity)
         }
     }
 
+    /// A symbol over a word. `spoken` is the button's accessibility label and tooltip, so VoiceOver says what
+    /// it does rather than the symbol's name and the word.
     @ViewBuilder
-    private func actionButton(icon: String, label: String, action: @escaping () -> Void) -> some View {
+    private func actionButton(icon: String, label: String, spoken: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             VStack(spacing: 3) {
                 Image(systemName: icon)
@@ -62,6 +82,8 @@ struct QuickActionsView: View {
         }
         .buttonStyle(.plain)
         .foregroundStyle(.secondary)
+        .accessibilityLabel(spoken)
+        .help(spoken)
     }
 
     private func copyAllTimes() {

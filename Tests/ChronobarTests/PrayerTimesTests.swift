@@ -153,6 +153,38 @@ struct PrayerTimesTests {
         #expect(PrayerTimesService.day(of: next.date, in: TimeZone(identifier: "Asia/Dubai")!).day == 16, "Fajr on the 16th, Dubai's own today")
     }
 
+    @Test("Sunrise is never the next prayer: between Fajr and sunrise, and at sunrise, the next is Dhuhr")
+    func sunriseIsNeverNext() throws {
+        let midday = Self.local(2027, 3, 15, 12, in: "Europe/London")
+        let today = Self.todaysTimes(Self.london, at: midday)
+        let fajr = try #require(today.first { $0.prayer == .fajr })
+        let sunrise = try #require(today.first { $0.prayer == .sunrise })
+        let dhuhr = try #require(today.first { $0.prayer == .dhuhr })
+        let zone = TimeZone(identifier: "Europe/London")!
+
+        func next(at date: Date) -> (ScheduledPrayer, Bool)? {
+            guard case let .times(six, next, isTomorrow) = PrayerTimesCache().outlook(for: Self.london, at: date, settings: Self.on) else { return nil }
+            #expect(six == today, "Sunrise stays in the day's six times")
+            return (next, isTomorrow)
+        }
+
+        // A minute before Fajr, Fajr is next.
+        let beforeFajr = try #require(next(at: fajr.date.addingTimeInterval(-60)))
+        #expect(beforeFajr.0 == fajr && !beforeFajr.1)
+
+        // Between Fajr and sunrise, and a minute before sunrise: Dhuhr, never Sunrise.
+        for date in [fajr.date.addingTimeInterval(60), sunrise.date.addingTimeInterval(-60), sunrise.date] {
+            let result = try #require(next(at: date))
+            #expect(result.0 == dhuhr && !result.1)
+        }
+
+        // The words follow: the card and the panel speak of Dhuhr.
+        let outlook = PrayerTimesCache().outlook(for: Self.london, at: sunrise.date.addingTimeInterval(-60), settings: Self.on)
+        #expect(PrayerWording.panelLine(outlook, in: zone)?.hasPrefix("Dhuhr") == true)
+        #expect(PrayerWording.countdown(to: dhuhr, from: sunrise.date).hasPrefix("Dhuhr in"))
+        #expect(PrayerTimesService.prayersThatCanBeNext == [.fajr, .dhuhr, .asr, .maghrib, .isha])
+    }
+
     @Test("the time left is in whole minutes, rounded up: \"Asr in 1 h 12 min\"")
     func countdown() {
         let asr = ScheduledPrayer(prayer: .asr, date: TestSupport.fixedDate)

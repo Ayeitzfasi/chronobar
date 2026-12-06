@@ -38,6 +38,8 @@ struct TimeZoneRowView: View {
                     )
                 )
                 .focused($isEditing)
+                .accessibilityLabel("Time in \(result.zone.label)")
+                .accessibilityHint("Type a time to show every place at that moment")
                 .font(.system(size: 14, weight: .medium, design: .monospaced))
                 .multilineTextAlignment(.trailing)
                 .textFieldStyle(.plain)

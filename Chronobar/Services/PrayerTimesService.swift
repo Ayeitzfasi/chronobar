@@ -25,13 +25,12 @@ enum PrayerTimesService {
     /// Where a saved location is, for Adhan: its own coordinates when it was added from the city list, or
     /// those of the list's city with the same name and zone (the default places and 1.0's saves carry none).
     /// Nil for a bare time zone. The zone goes in too, so Adhan's day is the location's own day.
-    /// Saved coordinates count only when they are on the globe (latitude -90...90, longitude -180...180,
-    /// which also rules out NaN and infinity): a damaged or managed value must not reach Adhan, which can
-    /// crash on one far out of range. Such a place is treated as having none.
+    /// Saved coordinates count only when they are on the globe (`SavedTimeZone.onGlobe`, which also rules
+    /// out NaN and infinity): a damaged value must not reach Adhan, which can crash on one far out of range.
+    /// Such a place is treated as having none.
     static func coordinates(of location: SavedTimeZone, in zone: TimeZone) -> Coordinates? {
-        if let latitude = location.latitude, let longitude = location.longitude,
-           (-90...90).contains(latitude), (-180...180).contains(longitude) {
-            return Coordinates(latitude: latitude, longitude: longitude, timeZone: zone)
+        if let saved = SavedTimeZone.onGlobe(latitude: location.latitude, longitude: location.longitude) {
+            return Coordinates(latitude: saved.latitude, longitude: saved.longitude, timeZone: zone)
         }
         guard let city = CityTimeZoneMap.city(for: location) else { return nil }
         return Coordinates(latitude: city.latitude, longitude: city.longitude, timeZone: zone)
@@ -65,11 +64,16 @@ enum PrayerTimesService {
         return calendar.dateComponents([.year, .month, .day], from: next)
     }
 
-    /// Today's six times in order, and the next after `date`. `tomorrow` is asked for only after Isha.
-    /// At the exact minute of a prayer, that prayer has begun, so the next one is the one after it.
+    /// The five prayers that can be "next". Sunrise marks the end of Fajr's time but is not a prayer, so it
+    /// stays in the day's six times and is never next (Fasi's decision on OQ-3, 6 December 2026).
+    static let prayersThatCanBeNext: [Prayer] = Prayer.allCases.filter { $0 != .sunrise }
+
+    /// Today's six times in order, and the next of the five prayers after `date`. `tomorrow` is asked for
+    /// only after Isha. At the exact minute of a prayer, that prayer has begun, so the next one is the one
+    /// after it. Adhan's own `nextPrayer(at:)` is not used: it counts Sunrise.
     static func outlook(today: PrayerTimes, at date: Date, tomorrow: () -> PrayerTimes?) -> PrayerOutlook {
         let schedule = Prayer.allCases.map { ScheduledPrayer(prayer: $0, date: today.time(for: $0)) }
-        if let prayer = today.nextPrayer(at: date) {
+        if let prayer = prayersThatCanBeNext.first(where: { today.time(for: $0) > date }) {
             return .times(today: schedule, next: ScheduledPrayer(prayer: prayer, date: today.time(for: prayer)),
                           nextIsTomorrow: false)
         }
