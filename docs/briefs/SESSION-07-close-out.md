@@ -35,7 +35,7 @@
 - `scripts/build-app.sh`: 2.0.0. `codesign --verify --deep --strict dist/Chronobar.app` OK. Entitlements: `{"com.apple.security.app-sandbox":true}` only.
 - `scripts/measure.sh` on the final build (load about 5–7): 0.03% CPU by `ps`, 0.1% by `top`, **0.117% from CPU time**, 14.4 MB peak footprint, 0 idle wake-ups in 120 s. Earlier back-to-back runs: `main` at `1f3ce27` 0.117% from CPU time and 14.3 MB; this branch 0.108% and 14.2 MB, with 0 wake-ups for both. The CPU-time figure sits just over the 0.1% target for `main` too, on a busy Mac, so this change adds no idle cost. It adds no timer.
 - **Live check** in a renamed copy (`com.chronobar.app.undo-check`, ad-hoc signed, in a temporary folder, launched with `open -n`; only its own PID was quit). Tokyo and Sydney were added and Tokyo removed. "Undo remove Tokyo" appeared. ⌘Z put Tokyo back in its place, and ⇧⌘Z removed it again. The Undo button put it back, selected it and saved it with its country (Japan) and coordinates. After the review fixes: Undo selected Tokyo and ↓ moved to Sydney, so the list kept the keyboard. A remove then ⌘Z brought Tokyo back and hid the control. Starting a rename hid the control, and ⌘Z still brought Tokyo back.
-- The person's preferences file (`com.chronobar.app`'s container) had SHA-256 `e1a1d58c…036352` before the first launch and after the last, `scripts/measure.sh` included. Its contents were never printed. The person's own Chronobar (from `~/Documents/Code/chronobar/dist`) was left running.
+- The person's settings file was unchanged (checked by hash), `scripts/measure.sh` included. Its contents were never printed. The person's own Chronobar was left running.
 - `git diff origin/main -- Chronobar/Vendor/Adhan`: empty.
 
 ## Known gaps / still open
@@ -43,7 +43,7 @@
 - **Renaming a location after undoing its remove** leaves the redo item with the old name ("Redo Remove <old name>") until the next remove. This is cosmetic; the redo still removes the right location.
 - **An undo that finds the same place already back** leaves the list as it is and gives no message.
 - **An Xcode build was not checked** (Command Line Tools only).
-- **Left for the coordinator:** the test copy's container `~/Library/Containers/com.chronobar.app.undo-check` and the scratch folders, since this worker deletes nothing.
+- **Left for the coordinator:** the test copy's container (bundle id `com.chronobar.app.undo-check`) and the scratch folders, since this worker deletes nothing.
 - CB-9 gains the Undo walk. CB-20 is still open.
 
 ## What's next
