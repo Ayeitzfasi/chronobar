@@ -52,6 +52,12 @@ enum DaylightSavingWording {
         return formatter.string(from: date)
     }
 
+    /// The same date for the Coming changes list, its day, month and year joined by no-break spaces, so a
+    /// line that wraps never splits a date ("until 7 / Nov 2027").
+    static func listDate(_ date: Date, in zone: TimeZone) -> String {
+        shortDate(date, in: zone).replacingOccurrences(of: " ", with: "\u{00A0}")
+    }
+
     // MARK: - Coming changes
 
     /// The next 12 months in plain words, in date order, from the outlook for `base` and `others`.
@@ -92,7 +98,7 @@ enum DaylightSavingWording {
                 return [move, clause].compactMap { $0 }.joined(separator: " · ")
             }
             entries.append(ComingChange(
-                id: "change|\(first.id)", date: first.date, dateLabel: shortDate(first.date, in: zone),
+                id: "change|\(first.id)", date: first.date, dateLabel: listDate(first.date, in: zone),
                 text: phrase(spoken: false), spokenText: phrase(spoken: true), kind: .clocksChange
             ))
         }
@@ -107,7 +113,7 @@ enum DaylightSavingWording {
             // The start and the end of the whole window are in the base's calendar.
             func boundaryDate(_ instant: Date) -> String {
                 let changer = outlook.changes.first { $0.date == instant && ($0.location.id == base.id || $0.location.id == first.location.id) }
-                return shortDate(instant, in: changer.flatMap { TimeZone(identifier: $0.location.identifier) } ?? baseZone)
+                return listDate(instant, in: changer.flatMap { TimeZone(identifier: $0.location.identifier) } ?? baseZone)
             }
             func phrase(spoken: Bool) -> String {
                 let verb = names.count == 1 ? "is" : "are"

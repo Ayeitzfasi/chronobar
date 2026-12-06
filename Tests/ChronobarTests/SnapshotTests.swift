@@ -19,10 +19,7 @@ struct SnapshotTests {
         if let custom = ProcessInfo.processInfo.environment["SNAPSHOT_DIR"], !custom.isEmpty {
             return URL(fileURLWithPath: custom, isDirectory: true)
         }
-        // Tests/ChronobarTests/SnapshotTests.swift -> repository root
-        return URL(fileURLWithPath: #filePath)
-            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
-            .appendingPathComponent("docs/screenshots", isDirectory: true)
+        return TestSupport.repositoryRoot.appendingPathComponent("docs/screenshots", isDirectory: true)
     }
 
     /// An AppState with the default zones, or with `zones` when given (an empty list, for the empty panel), at the sample date.
@@ -138,6 +135,10 @@ struct SnapshotTests {
             evening.prayerSettings.isEnabled = true
             try write(WorldClockWindowView().environmentObject(evening).frame(width: 560, height: 860),
                       name: "window-prayer-evening", scheme: scheme)
+            // The same at the smallest width: London's line is the longest a card has ("Fajr in … · tomorrow …"
+            // then "Moonsighting Committee"), so this shows where the method name is cut off (CB-18).
+            try write(WorldClockWindowView().environmentObject(evening).frame(width: 460, height: 860),
+                      name: "window-prayer-evening-narrow", scheme: scheme)
         }
     }
 

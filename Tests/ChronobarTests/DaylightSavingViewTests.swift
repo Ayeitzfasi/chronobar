@@ -59,12 +59,12 @@ struct DaylightSavingViewTests {
         let base = TestSupport.zone("Toronto", "America/Toronto", order: 0, base: true)
         let other = TestSupport.zone("London", "Europe/London", order: 1)
         #expect(lines(base: base, others: [base, other], from: march1) == [
-            "14 Mar 2027 · Toronto moves to UTC-4 · London is now 4 h ahead of Toronto",
-            "14 Mar 2027 · London is 4 h ahead of Toronto instead of 5 h, until 28 Mar 2027",
-            "28 Mar 2027 · London moves to UTC+1 · London is now 5 h ahead of Toronto",
-            "31 Oct 2027 · London moves to UTC · London is now 4 h ahead of Toronto",
-            "31 Oct 2027 · London is 4 h ahead of Toronto instead of 5 h, until 7 Nov 2027",
-            "7 Nov 2027 · Toronto moves to UTC-5 · London is now 5 h ahead of Toronto",
+            "14\u{00A0}Mar\u{00A0}2027 · Toronto moves to UTC-4 · London is now 4 h ahead of Toronto",
+            "14\u{00A0}Mar\u{00A0}2027 · London is 4 h ahead of Toronto instead of 5 h, until 28\u{00A0}Mar\u{00A0}2027",
+            "28\u{00A0}Mar\u{00A0}2027 · London moves to UTC+1 · London is now 5 h ahead of Toronto",
+            "31\u{00A0}Oct\u{00A0}2027 · London moves to UTC · London is now 4 h ahead of Toronto",
+            "31\u{00A0}Oct\u{00A0}2027 · London is 4 h ahead of Toronto instead of 5 h, until 7\u{00A0}Nov\u{00A0}2027",
+            "7\u{00A0}Nov\u{00A0}2027 · Toronto moves to UTC-5 · London is now 5 h ahead of Toronto",
         ])
     }
 
@@ -73,12 +73,12 @@ struct DaylightSavingViewTests {
         let base = TestSupport.zone("London", "Europe/London", order: 0, base: true)
         let other = TestSupport.zone("Toronto", "America/Toronto", order: 1)
         #expect(lines(base: base, others: [base, other], from: march1) == [
-            "14 Mar 2027 · Toronto moves to UTC-4 · Toronto is now 4 h behind London",
-            "14 Mar 2027 · Toronto is 4 h behind London instead of 5 h, until 28 Mar 2027",
-            "28 Mar 2027 · London moves to UTC+1 · Toronto is now 5 h behind London",
-            "31 Oct 2027 · London moves to UTC · Toronto is now 4 h behind London",
-            "31 Oct 2027 · Toronto is 4 h behind London instead of 5 h, until 7 Nov 2027",
-            "7 Nov 2027 · Toronto moves to UTC-5 · Toronto is now 5 h behind London",
+            "14\u{00A0}Mar\u{00A0}2027 · Toronto moves to UTC-4 · Toronto is now 4 h behind London",
+            "14\u{00A0}Mar\u{00A0}2027 · Toronto is 4 h behind London instead of 5 h, until 28\u{00A0}Mar\u{00A0}2027",
+            "28\u{00A0}Mar\u{00A0}2027 · London moves to UTC+1 · Toronto is now 5 h behind London",
+            "31\u{00A0}Oct\u{00A0}2027 · London moves to UTC · Toronto is now 4 h behind London",
+            "31\u{00A0}Oct\u{00A0}2027 · Toronto is 4 h behind London instead of 5 h, until 7\u{00A0}Nov\u{00A0}2027",
+            "7\u{00A0}Nov\u{00A0}2027 · Toronto moves to UTC-5 · Toronto is now 5 h behind London",
         ])
     }
 
@@ -88,13 +88,13 @@ struct DaylightSavingViewTests {
         let base = TestSupport.zone("Reykjavik", "Atlantic/Reykjavik", order: 0, base: true)
         let adelaide = TestSupport.zone("Adelaide", "Australia/Adelaide", order: 1)
         #expect(lines(base: base, others: [base, adelaide], from: march1) == [
-            "Now · Adelaide is 10 h 30 min ahead of Reykjavik instead of 9 h 30 min, until 4 Apr 2027",
-            "4 Apr 2027 · Adelaide moves to UTC+9:30 · Adelaide is now 9 h 30 min ahead of Reykjavik",
-            "3 Oct 2027 · Adelaide moves to UTC+10:30 · Adelaide is now 10 h 30 min ahead of Reykjavik",
-            "3 Oct 2027 · Adelaide is 10 h 30 min ahead of Reykjavik instead of 9 h 30 min, until at least 1 Mar 2028",
+            "Now · Adelaide is 10 h 30 min ahead of Reykjavik instead of 9 h 30 min, until 4\u{00A0}Apr\u{00A0}2027",
+            "4\u{00A0}Apr\u{00A0}2027 · Adelaide moves to UTC+9:30 · Adelaide is now 9 h 30 min ahead of Reykjavik",
+            "3\u{00A0}Oct\u{00A0}2027 · Adelaide moves to UTC+10:30 · Adelaide is now 10 h 30 min ahead of Reykjavik",
+            "3\u{00A0}Oct\u{00A0}2027 · Adelaide is 10 h 30 min ahead of Reykjavik instead of 9 h 30 min, until at least 1\u{00A0}Mar\u{00A0}2028",
         ])
         // With a picked time the list is not "now": the start date stands in.
-        #expect(lines(base: base, others: [base, adelaide], from: march1, isLive: false).first?.hasPrefix("1 Mar 2027 · ") == true)
+        #expect(lines(base: base, others: [base, adelaide], from: march1, isLive: false).first?.hasPrefix("1\u{00A0}Mar\u{00A0}2027 · ") == true)
     }
 
     @Test("the spoken line words a gap in full: hours and minutes, not 'h' and 'min'")
@@ -103,7 +103,7 @@ struct DaylightSavingViewTests {
         let adelaide = TestSupport.zone("Adelaide", "Australia/Adelaide", order: 1)
         let outlook = DaylightSavingService.outlook(base: base, others: [adelaide], from: march1)
         let first = try #require(DaylightSavingWording.comingChanges(outlook, base: base, others: [adelaide]).first)
-        #expect(first.spokenLine == "Now. Adelaide is 10 hours 30 minutes ahead of Reykjavik instead of 9 hours 30 minutes, until 4 Apr 2027")
+        #expect(first.spokenLine == "Now. Adelaide is 10 hours 30 minutes ahead of Reykjavik instead of 9 hours 30 minutes, until 4\u{00A0}Apr\u{00A0}2027")
     }
 
     @Test("locations in one zone that change together share one line")
@@ -113,7 +113,7 @@ struct DaylightSavingViewTests {
         let dallas = TestSupport.zone("Dallas", "America/Chicago", order: 2)
         let houston = TestSupport.zone("Houston", "America/Chicago", order: 3)
         let result = lines(base: base, others: [base, chicago, dallas, houston], from: march1)
-        #expect(result.first == "14 Mar 2027 · Chicago, Dallas and Houston move to UTC-5 · Chicago, Dallas and Houston are now 5 h behind London")
+        #expect(result.first == "14\u{00A0}Mar\u{00A0}2027 · Chicago, Dallas and Houston move to UTC-5 · Chicago, Dallas and Houston are now 5 h behind London")
         // The group's own change on 14 Mar and 7 Nov, the two 4 h periods, and London's two changes, which name them too.
         #expect(result.filter { $0.contains("Chicago, Dallas and Houston") }.count == 6)
         #expect(result.filter { $0.contains("Chicago") && !$0.contains("Dallas") }.isEmpty, "never one line for Chicago alone")
@@ -124,8 +124,8 @@ struct DaylightSavingViewTests {
         let dubai = TestSupport.zone("Dubai", "Asia/Dubai", order: 0, base: true)
         #expect(lines(base: dubai, others: [dubai], from: march1).isEmpty)
         #expect(lines(base: london, others: [london], from: march1) == [
-            "28 Mar 2027 · London moves to UTC+1",
-            "31 Oct 2027 · London moves to UTC",
+            "28\u{00A0}Mar\u{00A0}2027 · London moves to UTC+1",
+            "31\u{00A0}Oct\u{00A0}2027 · London moves to UTC",
         ])
     }
 
@@ -135,10 +135,10 @@ struct DaylightSavingViewTests {
         let base = TestSupport.zone("London", "Europe/London", order: 0, base: true)
         let paris = TestSupport.zone("Paris", "Europe/Paris", order: 1)
         #expect(lines(base: base, others: [base, paris], from: march1) == [
-            "28 Mar 2027 · London moves to UTC+1 · no gap to London changes",
-            "28 Mar 2027 · Paris moves to UTC+2 · Paris is now 1 h ahead of London",
-            "31 Oct 2027 · London moves to UTC · no gap to London changes",
-            "31 Oct 2027 · Paris moves to UTC+1 · Paris is now 1 h ahead of London",
+            "28\u{00A0}Mar\u{00A0}2027 · London moves to UTC+1 · no gap to London changes",
+            "28\u{00A0}Mar\u{00A0}2027 · Paris moves to UTC+2 · Paris is now 1 h ahead of London",
+            "31\u{00A0}Oct\u{00A0}2027 · London moves to UTC · no gap to London changes",
+            "31\u{00A0}Oct\u{00A0}2027 · Paris moves to UTC+1 · Paris is now 1 h ahead of London",
         ])
     }
 
@@ -147,8 +147,8 @@ struct DaylightSavingViewTests {
         let base = TestSupport.zone("London", "Europe/London", order: 0, base: true)
         let others = [toronto, TestSupport.zone("Sydney", "Australia/Sydney", order: 2), TestSupport.zone("Hyderabad", "Asia/Kolkata", order: 3)]
         let result = lines(base: base, others: [base] + others, from: march1)
-        #expect(result.contains("28 Mar 2027 · London moves to UTC+1 · gaps to London change by 1 h"))
-        #expect(result.contains("31 Oct 2027 · London moves to UTC · gaps to London change by 1 h"))
+        #expect(result.contains("28\u{00A0}Mar\u{00A0}2027 · London moves to UTC+1 · gaps to London change by 1 h"))
+        #expect(result.contains("31\u{00A0}Oct\u{00A0}2027 · London moves to UTC · gaps to London change by 1 h"))
     }
 
     @Test("AppState gives the list from the time shown, measured from its base zone")
@@ -157,11 +157,38 @@ struct DaylightSavingViewTests {
         let base = TestSupport.zone("London", "Europe/London", order: 0, base: true)
         let toronto = TestSupport.zone("Toronto", "America/Toronto", order: 1)
         let state = TestSupport.makeState(store: TestSupport.InMemoryStore(), savedZones: [toronto, base], now: march1)
-        #expect(state.comingChanges.map(\.line).first == "14 Mar 2027 · Toronto moves to UTC-4 · Toronto is now 4 h behind London")
+        #expect(state.comingChanges.map(\.line).first == "14\u{00A0}Mar\u{00A0}2027 · Toronto moves to UTC-4 · Toronto is now 4 h behind London")
         #expect(state.comingChanges.count == 6)
         let empty = TestSupport.makeState(store: TestSupport.InMemoryStore(), now: march1)
         empty.savedZones = []
         #expect(empty.comingChanges.isEmpty)
+    }
+
+    @Test("no Coming changes text has a plain space inside a date, so a wrapped line never splits one")
+    func datesDoNotBreak() throws {
+        let plainDate = try Regex(#"\d{1,2} [A-Z][a-z]{2} \d{4}"#)
+        let joinedDate = try Regex("\\d{1,2}\u{00A0}[A-Z][a-z]{2}\u{00A0}\\d{4}")
+        // Every kind of line: changes at the base and elsewhere, gap periods with "until" and "until at least",
+        // a period already under way, and a half-hour zone.
+        let base = TestSupport.zone("London", "Europe/London", order: 0, base: true)
+        let others = [base, TestSupport.zone("Toronto", "America/Toronto", order: 1),
+                      TestSupport.zone("Adelaide", "Australia/Adelaide", order: 2),
+                      TestSupport.zone("Sydney", "Australia/Sydney", order: 3)]
+        let outlook = DaylightSavingService.outlook(base: base, others: others, from: march1)
+        for isLive in [true, false] {
+            let changes = DaylightSavingWording.comingChanges(outlook, base: base, others: others, isLive: isLive)
+            #expect(changes.count > 6)
+            for change in changes {
+                for text in [change.dateLabel, change.text, change.spokenText, change.line, change.spokenLine] {
+                    #expect(text.firstMatch(of: plainDate) == nil, "\(text)")
+                }
+                #expect(change.dateLabel == "Now" || change.dateLabel.wholeMatch(of: joinedDate) != nil, "\(change.dateLabel)")
+            }
+            #expect(changes.contains { $0.text.contains(", until ") && $0.text.firstMatch(of: joinedDate) != nil })
+        }
+        // The card's own line is not the list, and keeps its plain spaces.
+        let zone = try #require(TimeZone(identifier: "Europe/London"))
+        #expect(DaylightSavingWording.statusLine(DaylightSavingService.status(for: zone, at: march1), in: zone) == "DST starts 28 Mar 2027")
     }
 
     // MARK: - The 7-day marker

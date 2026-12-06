@@ -30,6 +30,9 @@ class AppState: ObservableObject {
     private var titleTimer: Timer?
     private var titleTimerZoneIdentifier: String?
     private var systemObservers: [(center: NotificationCenter, token: NSObjectProtocol)] = []
+    /// True only while `init` sets the loaded prayer settings. The published property's `didSet` runs even
+    /// there, so `prayerSettingsDidChange` checks this and saves nothing: a launch writes no prayer key (CB-19).
+    private var isApplyingLaunchSettings = false
 
     var effectiveDate: Date {
         isUsingNow ? now() : selectedDate
@@ -58,12 +61,15 @@ class AppState: ObservableObject {
         self.now = now
         managed = persistence.loadManagedSettings()
         let loaded = persistence.loadZones()
-        // The organisation's values over the person's, in init so didSet does not save the prayer settings back.
+        // The organisation's values over the person's.
         let merged = managed.merged(zones: loaded, prayer: persistence.loadPrayerSettings())
         // With no locations left (a first launch, or a profile removed that held them all), the default
         // places. A profile with locations never leaves the list empty.
         savedZones = merged.zones.isEmpty ? SavedTimeZone.defaults : merged.zones
+        // Set without saving: the didSet runs here too, and the flag stops it writing the values just loaded.
+        isApplyingLaunchSettings = true
         prayerSettings = merged.prayer
+        isApplyingLaunchSettings = false
         // Saved only when something changed, so loading never rewrites a save (a 1.0 save stays as it was).
         if savedZones != loaded { persistence.saveZones(savedZones) }
         refreshMenuBarTitle()
@@ -100,17 +106,25 @@ class AppState: ObservableObject {
         if title != menuBarTitle { menuBarTitle = title }
     }
 
+    /// How long after `date` the title timer for the base zone `identifier` fires: a second after the zone's
+    /// next daylight-saving change (`DaylightSavingService`), so the new abbreviation is already in force.
+    /// Never less than a second, so a frozen test clock never sets a timer in the past. Nil when the zone
+    /// has no change coming, or is unknown: then there is no timer.
+    static func titleTimerDelay(forZone identifier: String, at date: Date) -> TimeInterval? {
+        guard let change = DaylightSavingService.status(forIdentifier: identifier, at: date)?.nextChange else { return nil }
+        return max(change.timeIntervalSince(date) + 1, 1)
+    }
+
+    /// When the title timer will fire, or nil when none is set. For the tests.
+    var titleTimerFireDate: Date? { titleTimer?.fireDate }
+
     private func scheduleTitleTimer() {
         titleTimer?.invalidate()
         titleTimer = nil
         titleTimerZoneIdentifier = baseZone?.identifier
+        // The delay is taken from the injected clock.
         guard let identifier = titleTimerZoneIdentifier,
-              let tz = TimeZone(identifier: identifier),
-              let change = tz.nextDaylightSavingTimeTransition(after: now()) else { return }
-
-        // A second after the change, so the new abbreviation is already in force when the timer fires.
-        // The delay is taken from the injected clock, so a test with a frozen clock never sets a timer in the past.
-        let delay = max(change.timeIntervalSince(now()) + 1, 1)
+              let delay = Self.titleTimerDelay(forZone: identifier, at: now()) else { return }
         let timer = Timer(timeInterval: delay, repeats: false) { [weak self] _ in
             self?.refreshMenuBarTitle()
         }
@@ -158,6 +172,8 @@ class AppState: ObservableObject {
     var prayerCalculationCount: Int { prayerCache.calculationCount }
 
     private func prayerSettingsDidChange(from old: PrayerSettings) {
+        // At launch the loaded values are already merged with the organisation's, and nothing is cached yet.
+        guard !isApplyingLaunchSettings else { return }
         // A setting the organisation locks goes straight back. (Correct whether or not this runs again for it.)
         let allowed = managed.merged(zones: [], prayer: prayerSettings).prayer
         if allowed != prayerSettings { prayerSettings = allowed }
@@ -219,17 +235,17 @@ class AppState: ObservableObject {
 
     // MARK: - Zone Management
 
-    /// The name a bare IANA zone is given when no label is: see `SavedTimeZone.defaultLabel(for:)`.
-    static func defaultLabel(for identifier: String) -> String {
-        SavedTimeZone.defaultLabel(for: identifier)
+    /// True when a saved location is the same place: the same zone and name (`SavedTimeZone.isSamePlace`).
+    func isSaved(identifier: String, label: String) -> Bool {
+        savedZones.contains { $0.isSamePlace(identifier: identifier, label: label) }
     }
 
     /// Adds a location. A city from the list brings its country and coordinates; a bare IANA zone name has none.
     func addZone(identifier: String, label: String? = nil,
                  country: String? = nil, latitude: Double? = nil, longitude: Double? = nil) {
-        let resolvedLabel = label ?? Self.defaultLabel(for: identifier)
+        let resolvedLabel = label ?? SavedTimeZone.defaultLabel(for: identifier)
         // Allow multiple entries for same identifier with different city labels (e.g. Mumbai + Hyderabad both = Asia/Kolkata)
-        guard !savedZones.contains(where: { $0.identifier == identifier && $0.label == resolvedLabel }) else { return }
+        guard !isSaved(identifier: identifier, label: resolvedLabel) else { return }
         let nextOrder = (savedZones.map(\.sortOrder).max() ?? -1) + 1
         savedZones.append(SavedTimeZone(label: resolvedLabel, identifier: identifier, sortOrder: nextOrder,
                                         country: country, latitude: latitude, longitude: longitude))
@@ -247,23 +263,43 @@ class AppState: ObservableObject {
         managed.lockedBase(in: savedZones) != nil
     }
 
+    // MARK: - What the organisation's profile allows
+    // The one place for the rule: the organisation's locations stay first, in its order, and cannot be renamed,
+    // moved or removed. The window asks these to enable its controls; the changes below refuse the rest.
+
+    /// One of the person's own locations: it can be renamed and removed. A managed one cannot.
+    func canEdit(_ zone: SavedTimeZone?) -> Bool {
+        guard let zone else { return false }
+        return !zone.isManaged
+    }
+
+    /// Whether a move, as SwiftUI's `onMove` gives it (positions in `orderedZones`), keeps the organisation's
+    /// locations first and in its order. A move that would shift a managed location, or put one of the
+    /// person's own above one, is refused.
+    func canMove(from source: IndexSet, to destination: Int) -> Bool {
+        let sorted = orderedZones
+        guard source.allSatisfy(sorted.indices.contains), (0...sorted.count).contains(destination) else { return false }
+        let managedBefore = sorted.filter(\.isManaged).map(\.id)
+        var moved = sorted
+        moved.move(fromOffsets: source, toOffset: destination)
+        return Array(moved.prefix(managedBefore.count).map(\.id)) == managedBefore
+    }
+
     /// Removes the locations at `offsets`, except any the organisation manages.
     func removeZones(at offsets: IndexSet) {
         let sorted = orderedZones
-        let ids = offsets.map { sorted[$0].id }.filter { id in sorted.contains { $0.id == id && !$0.isManaged } }
+        let ids = offsets.map { sorted[$0] }.filter(canEdit).map(\.id)
         guard !ids.isEmpty else { return }
         savedZones.removeAll { ids.contains($0.id) }
         reindexZones()
         saveZones()
     }
 
-    /// Moves locations, as SwiftUI's `onMove` asks. A move that would shift a managed location, or put one
-    /// of the person's own above one, is refused: the organisation's locations stay first, in its order.
+    /// Moves locations, as SwiftUI's `onMove` asks, unless `canMove` refuses it.
     func moveZones(from source: IndexSet, to destination: Int) {
+        guard canMove(from: source, to: destination) else { return }
         var sorted = orderedZones
-        let managedBefore = sorted.filter(\.isManaged).map(\.id)
         sorted.move(fromOffsets: source, toOffset: destination)
-        guard Array(sorted.prefix(managedBefore.count).map(\.id)) == managedBefore else { return }
         for (i, zone) in sorted.enumerated() {
             if let idx = savedZones.firstIndex(where: { $0.id == zone.id }) {
                 savedZones[idx].sortOrder = i
@@ -283,7 +319,7 @@ class AppState: ObservableObject {
 
     /// Renames one of the person's own locations. A managed location keeps the organisation's name.
     func updateLabel(_ zone: SavedTimeZone, label: String) {
-        guard let idx = savedZones.firstIndex(where: { $0.id == zone.id }), !savedZones[idx].isManaged else { return }
+        guard let idx = savedZones.firstIndex(where: { $0.id == zone.id }), canEdit(savedZones[idx]) else { return }
         savedZones[idx].label = label.isEmpty ? zone.label : label
         saveZones()
     }

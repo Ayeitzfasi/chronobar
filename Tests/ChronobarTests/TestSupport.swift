@@ -32,6 +32,8 @@ enum TestSupport {
     final class InMemoryStore: DataStore {
         private var values: [String: Any]
         private let managed: [String: Any]
+        /// Every key written (`setData` or `set`, a removal included), in order, so a test can see what was saved.
+        private(set) var writtenKeys: [String] = []
 
         init(_ values: [String: Any] = [:], managed: [String: Any] = [:]) {
             self.values = values
@@ -39,10 +41,12 @@ enum TestSupport {
         }
 
         func data(forKey key: String) -> Data? { object(forKey: key) as? Data }
-        func setData(_ data: Data, forKey key: String) { values[key] = data }
+        func setData(_ data: Data, forKey key: String) { values[key] = data; writtenKeys.append(key) }
         func bool(forKey key: String) -> Bool { object(forKey: key) as? Bool ?? false }
         func string(forKey key: String) -> String? { object(forKey: key) as? String }
-        func set(_ value: Any?, forKey key: String) { values[key] = value }
+        func set(_ value: Any?, forKey key: String) { values[key] = value; writtenKeys.append(key) }
+        /// True when the person's own values hold `key` (a removed key is gone).
+        func hasValue(forKey key: String) -> Bool { values[key] != nil }
         func object(forKey key: String) -> Any? { managed[key] ?? values[key] }
         func objectIsForced(forKey key: String) -> Bool { managed[key] != nil }
     }
@@ -56,23 +60,30 @@ enum TestSupport {
     }
 
     /// A saved zone. With coordinates it is a place as the city list saves one (the prayer layer reads them).
-    static func zone(_ label: String, _ identifier: String, order: Int, base: Bool = false,
+    static func zone(_ label: String, _ identifier: String, order: Int, base: Bool = false, country: String? = nil,
                      latitude: Double? = nil, longitude: Double? = nil) -> SavedTimeZone {
-        SavedTimeZone(label: label, identifier: identifier, sortOrder: order, isBaseZone: base,
+        SavedTimeZone(label: label, identifier: identifier, sortOrder: order, isBaseZone: base, country: country,
                       latitude: latitude, longitude: longitude)
+    }
+
+    /// The Gregorian calendar in `identifier`'s zone: the one zone-calendar builder for the tests.
+    static func calendar(_ identifier: String) -> Calendar {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: identifier)!
+        return calendar
+    }
+
+    /// A local wall-clock time in `identifier`'s zone.
+    static func local(_ year: Int, _ month: Int, _ day: Int, _ hour: Int, _ minute: Int = 0, in identifier: String) -> Date {
+        calendar(identifier).date(from: DateComponents(year: year, month: month, day: day, hour: hour, minute: minute))!
     }
 
     /// Hour and minute of a formatted short time such as "1:30 PM" or "13:30", read back in `identifier`'s zone.
     /// Reading it back keeps the tests independent of the Mac's 12 or 24 hour setting and language.
     static func hourAndMinute(of formattedTime: String, in identifier: String) -> (hour: Int, minute: Int)? {
-        let formatter = DateFormatter()
-        formatter.timeStyle = .short
-        formatter.dateStyle = .none
-        formatter.timeZone = TimeZone(identifier: identifier)
-        guard let parsed = formatter.date(from: formattedTime) else { return nil }
-        var calendar = Calendar(identifier: .gregorian)
-        calendar.timeZone = TimeZone(identifier: identifier)!
-        let parts = calendar.dateComponents([.hour, .minute], from: parsed)
+        guard let zone = TimeZone(identifier: identifier),
+              let parsed = TimeZoneService.shortTimeFormatter(in: zone).date(from: formattedTime) else { return nil }
+        let parts = calendar(identifier).dateComponents([.hour, .minute], from: parsed)
         guard let hour = parts.hour, let minute = parts.minute else { return nil }
         return (hour, minute)
     }

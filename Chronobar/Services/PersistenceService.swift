@@ -1,4 +1,5 @@
 import Foundation
+import os
 
 /// Where saved data lives: UserDefaults in the app, an in-memory store in the tests.
 /// UserDefaults already has every one of these, so it conforms as it is.
@@ -30,28 +31,55 @@ class PersistenceService {
     /// The method setting: "automatic" or a method name (`PrayerMethodChoice.savedValue`).
     static let prayerMethodKey = "chronobar.prayer.methodChoice"
     static let prayerAsrKey = "chronobar.prayer.asr"
-    /// Where 2.0.0 before CB-15 saved the method, read only when `prayerMethodKey` is missing and never
-    /// written. That version saved the method with every prayer setting, so "muslimWorldLeague" there may be
+    /// Where 2.0.0 before CB-15 saved the method, read only when `prayerMethodKey` is missing, never written,
+    /// and removed when `prayerMethodKey` is saved. That version saved the method with every prayer setting, so "muslimWorldLeague" there may be
     /// the old default the person never changed, and is read as Automatic; any other method was picked
     /// and is kept. (A person who picked Muslim World League then cannot be told apart, and picks it again.)
     static let earlierPrayerMethodKey = "chronobar.prayer.method"
 
     private let store: DataStore
+    /// Where a failure to read or write the saved locations is reported: the unified log by default.
+    private let reportFailure: (String) -> Void
 
-    init(store: DataStore = UserDefaults.standard) {
+    /// `reportFailure` is injectable so a test can see what would be logged.
+    init(store: DataStore = UserDefaults.standard, reportFailure: @escaping (String) -> Void = PersistenceService.log) {
         self.store = store
+        self.reportFailure = reportFailure
     }
 
+    /// The unified log, under the app's bundle id and the category "persistence". Chronobar wrote nothing to
+    /// it before; Console.app or `log show` reads it.
+    private static let logger = Logger(subsystem: Bundle.main.bundleIdentifier ?? "com.chronobar.app", category: "persistence")
+
+    static func log(_ message: String) {
+        logger.error("\(message, privacy: .public)")
+    }
+
+    /// The error's type and its description, and nothing else: never the zones themselves, whose names
+    /// and coordinates are the person's. A coding error's description is a fixed sentence with no data in it.
+    static func failureMessage(_ action: String, _ error: Error) -> String {
+        "Could not \(action) the saved locations: \(type(of: error)): \(error.localizedDescription)"
+    }
+
+    /// The saved locations, or none when nothing is saved. A save that cannot be read is reported and read as
+    /// none too, so the app starts from its default places (see CB-20 for what that does to the save).
     func loadZones() -> [SavedTimeZone] {
-        guard let data = store.data(forKey: Self.zonesKey),
-              let zones = try? JSONDecoder().decode([SavedTimeZone].self, from: data)
-        else { return [] }
-        return zones
+        guard let data = store.data(forKey: Self.zonesKey) else { return [] }
+        do {
+            return try JSONDecoder().decode([SavedTimeZone].self, from: data)
+        } catch {
+            reportFailure(Self.failureMessage("read", error))
+            return []
+        }
     }
 
+    /// Saves the locations. If they cannot be encoded the failure is reported and the last good save is kept.
     func saveZones(_ zones: [SavedTimeZone]) {
-        guard let data = try? JSONEncoder().encode(zones) else { return }
-        store.setData(data, forKey: Self.zonesKey)
+        do {
+            store.setData(try JSONEncoder().encode(zones), forKey: Self.zonesKey)
+        } catch {
+            reportFailure(Self.failureMessage("save", error))
+        }
     }
 
     /// The saved prayer settings. Anything missing, or a value the app does not offer, gives the default.
@@ -73,6 +101,8 @@ class PersistenceService {
     func savePrayerSettings(_ settings: PrayerSettings) {
         store.set(settings.isEnabled, forKey: Self.prayerEnabledKey)
         store.set(settings.method.savedValue, forKey: Self.prayerMethodKey)
+        // The new key now decides, so the old one is never read again: remove it rather than keep it.
+        store.set(nil, forKey: Self.earlierPrayerMethodKey)
         store.set(settings.madhab.savedValue, forKey: Self.prayerAsrKey)
     }
 

@@ -9,9 +9,10 @@ import Testing
 struct PrayerMethodByCountryTests {
     // MARK: - Helpers
 
-    static let automatic = PrayerSettings(isEnabled: true)
+    /// The layer on, with the default method: Automatic.
+    static let automatic = PrayerTimesTests.on
     /// Noon in Makkah on 15 March 2027.
-    static let makkahNoon = PrayerTimesTests.local(2027, 3, 15, 12, in: "Asia/Riyadh")
+    static let makkahNoon = TestSupport.local(2027, 3, 15, 12, in: "Asia/Riyadh")
 
     /// A location saved from the city list, with its country and coordinates (`SnapshotTests.locations`).
     static func listed(_ label: String) throws -> SavedTimeZone {
@@ -34,8 +35,8 @@ struct PrayerMethodByCountryTests {
                       ("London-MoonsightingCommittee", "United Kingdom", .moonsightingCommittee)])
     func automaticMatchesReference(_ name: String, _ country: String, _ expected: CalculationMethod) throws {
         let reference = try PrayerTimesTests.reference(name)
-        let place = SavedTimeZone(label: name, identifier: reference.params.timezone, sortOrder: 0, country: country,
-                                  latitude: reference.params.latitude, longitude: reference.params.longitude)
+        let place = TestSupport.zone(name, reference.params.timezone, order: 0, country: country,
+                                     latitude: reference.params.latitude, longitude: reference.params.longitude)
         var settings = Self.automatic
         settings.madhab = reference.params.madhab == "Hanafi" ? .hanafi : .shafi
         #expect(settings.method == .automatic)
@@ -67,7 +68,7 @@ struct PrayerMethodByCountryTests {
     func rows(_ label: String, _ expected: CalculationMethod) throws {
         let place = try Self.listed(label)
         #expect(Self.automatic.calculationMethod(for: place) == expected)
-        let noon = PrayerTimesTests.local(2027, 3, 15, 12, in: place.identifier)
+        let noon = TestSupport.local(2027, 3, 15, 12, in: place.identifier)
         let automatic = Self.times(place, at: noon, Self.automatic)
         #expect(automatic.count == 6)
         #expect(automatic == Self.times(place, at: noon, PrayerSettings(isEnabled: true, method: .fixed(expected))))
@@ -93,7 +94,7 @@ struct PrayerMethodByCountryTests {
         let brunei = SavedTimeZone(label: "Bandar Seri Begawan", identifier: "Asia/Brunei", sortOrder: 0,
                                    country: "Brunei", latitude: 4.89, longitude: 114.94, isManaged: true)
         #expect(Self.automatic.calculationMethod(for: brunei) == .muslimWorldLeague)
-        let noon = PrayerTimesTests.local(2027, 3, 15, 12, in: "Asia/Brunei")
+        let noon = TestSupport.local(2027, 3, 15, 12, in: "Asia/Brunei")
         #expect(Self.times(brunei, at: noon, Self.automatic)
                 == Self.times(brunei, at: noon, PrayerSettings(isEnabled: true, method: .fixed(.muslimWorldLeague))))
 
@@ -157,10 +158,10 @@ struct PrayerMethodByCountryTests {
         let picked = PrayerSettings(isEnabled: true, method: .fixed(.egyptian))
         for place in places {
             #expect(picked.calculationMethod(for: place) == .egyptian, "\(place.label)")
-            let noon = PrayerTimesTests.local(2027, 3, 15, 12, in: place.identifier)
+            let noon = TestSupport.local(2027, 3, 15, 12, in: place.identifier)
             #expect(Self.times(place, at: noon, picked)
-                    == PrayerTimesTests.todaysTimes(SavedTimeZone(label: "Nowhere", identifier: place.identifier, sortOrder: 0,
-                                                                  latitude: place.latitude, longitude: place.longitude),
+                    == PrayerTimesTests.todaysTimes(TestSupport.zone("Nowhere", place.identifier, order: 0,
+                                                                     latitude: place.latitude, longitude: place.longitude),
                                                     at: noon, settings: picked),
                     "a place with no country gets the same times: the country plays no part")
         }
@@ -237,22 +238,22 @@ struct PrayerMethodByCountryTests {
         #expect(loaded([earlier: "karachi", PersistenceService.prayerMethodKey: "muslimWorldLeague"]) == .fixed(.muslimWorldLeague))
     }
 
-    @Test("after an update, the earlier pick shows, the next save writes the new key, and the old key is left as it was")
+    @Test("after an update, the earlier pick shows, the launch saves nothing, and the next save writes the new key and removes the old")
     func updateThenSave() {
         let store = TestSupport.InMemoryStore([PersistenceService.prayerEnabledKey: true,
                                                PersistenceService.earlierPrayerMethodKey: "tehran",
                                                PersistenceService.prayerAsrKey: "standard"])
         let state = TestSupport.makeState(store: store)
         #expect(state.prayerSettings.method == .fixed(.tehran))
-        // A launch whose settings differ from the defaults saves them (AppState's didSet runs for the
-        // published value set in init), so the new key may already hold the same choice; either way a
-        // restart reads it back unchanged.
-        #expect([nil, "tehran"].contains(store.string(forKey: PersistenceService.prayerMethodKey)))
+        // A launch saves nothing (CB-19): the old key stays until the person changes a prayer setting.
+        #expect(store.string(forKey: PersistenceService.prayerMethodKey) == nil)
+        #expect(store.string(forKey: PersistenceService.earlierPrayerMethodKey) == "tehran")
         #expect(TestSupport.makeState(store: store).prayerSettings.method == .fixed(.tehran))
 
         state.prayerSettings.method = .fixed(.muslimWorldLeague)
         #expect(store.string(forKey: PersistenceService.prayerMethodKey) == "muslimWorldLeague")
-        #expect(store.string(forKey: PersistenceService.earlierPrayerMethodKey) == "tehran", "the old key is never written")
+        #expect(!store.hasValue(forKey: PersistenceService.earlierPrayerMethodKey),
+                "once the new key is saved, the old one is removed")
         #expect(TestSupport.makeState(store: store).prayerSettings.method == .fixed(.muslimWorldLeague),
                 "a Muslim World League picked now survives a restart")
 
@@ -261,7 +262,43 @@ struct PrayerMethodByCountryTests {
         #expect(TestSupport.makeState(store: store).prayerSettings.method == .automatic)
     }
 
+    @Test("saving the prayer settings removes the old method key, whatever is saved")
+    func saveRemovesTheOldKey() {
+        for settings in [PrayerSettings(), PrayerSettings(isEnabled: true, method: .fixed(.karachi), madhab: .hanafi)] {
+            let store = TestSupport.InMemoryStore([PersistenceService.earlierPrayerMethodKey: "karachi"])
+            let persistence = PersistenceService(store: store)
+            persistence.savePrayerSettings(settings)
+            #expect(store.string(forKey: PersistenceService.prayerMethodKey) == settings.method.savedValue)
+            #expect(!store.hasValue(forKey: PersistenceService.earlierPrayerMethodKey))
+            #expect(persistence.loadPrayerSettings() == settings, "the settings read back as saved")
+        }
+    }
+
     // MARK: - Showing the method
+
+    @Test("a card names a method that is a place name with \"method\" after it, and a long name bare")
+    func cardMethodWording() {
+        let placeNamed: [(CalculationMethod, String)] = [
+            (.dubai, "Dubai method"), (.karachi, "Karachi method"), (.kuwait, "Kuwait method"),
+            (.qatar, "Qatar method"), (.singapore, "Singapore method"), (.tehran, "Tehran method"),
+            (.turkey, "Turkey method"), (.egyptian, "Egyptian method"),
+        ]
+        for (method, expected) in placeNamed {
+            #expect(PrayerWording.cardMethod(method) == expected)
+            #expect(PrayerWording.spokenMethod(method) == "Calculation method: \(method.displayName)",
+                    "the tooltip and VoiceOver keep the bare name")
+        }
+        let bare: [(CalculationMethod, String)] = [
+            (.muslimWorldLeague, "Muslim World League"), (.ummAlQura, "Umm al-Qura"),
+            (.moonsightingCommittee, "Moonsighting Committee"), (.northAmerica, "North America (ISNA)"),
+        ]
+        for (method, expected) in bare {
+            #expect(PrayerWording.cardMethod(method) == expected)
+        }
+        // Every method the settings offer is in one list or the other.
+        #expect(Set(placeNamed.map(\.0) + bare.map(\.0)) == Set(PrayerSettings.methods))
+        #expect(PrayerWording.placeNamedMethods == Set(placeNamed.map(\.0)))
+    }
 
     @Test("under Automatic the card names the method, and says it to VoiceOver")
     func showsTheMethod() throws {

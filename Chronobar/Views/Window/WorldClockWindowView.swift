@@ -196,12 +196,11 @@ struct WorldClockWindowView: View {
         .disabled(!canEdit(selected))
     }
 
-    // MARK: - What the organisation's profile allows (AppState refuses the rest too)
+    // MARK: - What the organisation's profile allows (the rule is AppState's, which refuses the rest too)
 
     /// One of the person's own locations: it can be renamed and removed. A managed one cannot.
     private func canEdit(_ zone: SavedTimeZone?) -> Bool {
-        guard let zone else { return false }
-        return !zone.isManaged
+        appState.canEdit(zone)
     }
 
     /// The base can move to `zone` unless it is already there or the profile sets the base.
@@ -212,10 +211,8 @@ struct WorldClockWindowView: View {
 
     /// A person's own location can move one place, but not past either end or into the managed locations at the top.
     private func canMove(_ zone: SavedTimeZone?, by step: Int) -> Bool {
-        guard let zone, !zone.isManaged else { return false }
-        let zones = appState.orderedZones
-        guard let index = zones.firstIndex(where: { $0.id == zone.id }), zones.indices.contains(index + step) else { return false }
-        return !zones[index + step].isManaged
+        guard let zone, let move = oneStep(zone.id, by: step) else { return false }
+        return appState.canMove(from: move.source, to: move.destination)
     }
 
     private func startRenaming(_ zone: SavedTimeZone) {
@@ -274,13 +271,20 @@ struct WorldClockWindowView: View {
         renamingID = nil
     }
 
-    /// One place up (-1) or down (+1). SwiftUI's move takes the index to insert before, so a move down is two on.
+    /// One place up (-1) or down (+1).
     private func move(_ id: UUID, by step: Int) {
+        guard let move = oneStep(id, by: step) else { return }
+        appState.moveZones(from: move.source, to: move.destination)
+    }
+
+    /// A move of one place, as SwiftUI's `onMove` gives it, or nil past either end. The destination is the
+    /// index to insert before, so a move down is two on.
+    private func oneStep(_ id: UUID, by step: Int) -> (source: IndexSet, destination: Int)? {
         let zones = appState.orderedZones
-        guard let index = zones.firstIndex(where: { $0.id == id }) else { return }
+        guard let index = zones.firstIndex(where: { $0.id == id }) else { return nil }
         let target = index + step
-        guard zones.indices.contains(target) else { return }
-        appState.moveZones(from: IndexSet(integer: index), to: step < 0 ? target : target + 1)
+        guard zones.indices.contains(target) else { return nil }
+        return (IndexSet(integer: index), step < 0 ? target : target + 1)
     }
 
     /// Removes the location and selects its neighbour, so the keyboard carries on from where it was.

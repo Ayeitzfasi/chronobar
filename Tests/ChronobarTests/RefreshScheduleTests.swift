@@ -5,11 +5,6 @@ import Testing
 
 @Suite("Minute refresh schedule")
 struct RefreshScheduleTests {
-    private func calendar(_ identifier: String) -> Calendar {
-        var calendar = Calendar(identifier: .gregorian)
-        calendar.timeZone = TimeZone(identifier: identifier)!
-        return calendar
-    }
 
     @Test("part way through a minute, the next refresh is the start of the next minute")
     func midMinute() {
@@ -55,7 +50,7 @@ struct RefreshScheduleTests {
                      "Australia/Lord_Howe", "Asia/Kolkata", "Asia/Kathmandu"]
         for identifier in zones {
             let tz = try #require(TimeZone(identifier: identifier))
-            let cal = calendar(identifier)
+            let cal = TestSupport.calendar(identifier)
             var from = TestSupport.utc("2027-01-01T00:00:00Z")
             var changesChecked = 0
             while changesChecked < 2, let change = tz.nextDaylightSavingTimeTransition(after: from) {
@@ -83,7 +78,7 @@ struct RefreshScheduleTests {
         // US daylight saving began at 07:00 UTC on 14 March 2027: Toronto went from 01:59 to 03:00.
         let next = RefreshSchedule.nextMinute(after: TestSupport.utc("2027-03-14T06:59:30Z"))
         #expect(next == TestSupport.utc("2027-03-14T07:00:00Z"))
-        let parts = calendar("America/Toronto").dateComponents([.hour, .minute, .second], from: next)
+        let parts = TestSupport.calendar("America/Toronto").dateComponents([.hour, .minute, .second], from: next)
         #expect(parts.hour == 3 && parts.minute == 0 && parts.second == 0)
         #expect(RefreshSchedule.nextMinute(after: next) == TestSupport.utc("2027-03-14T07:01:00Z"))
     }
@@ -91,7 +86,7 @@ struct RefreshScheduleTests {
     @Test("when the clocks go back in Toronto, the repeated hour gets its minutes once each")
     func clocksGoBack() {
         // US daylight saving ended at 06:00 UTC on 7 November 2027: Toronto went from 01:59 EDT back to 01:00 EST.
-        let cal = calendar("America/Toronto")
+        let cal = TestSupport.calendar("America/Toronto")
         let before = RefreshSchedule.nextMinute(after: TestSupport.utc("2027-11-07T05:59:30Z"))
         #expect(before == TestSupport.utc("2027-11-07T06:00:00Z"))
         let parts = cal.dateComponents([.hour, .minute], from: before)

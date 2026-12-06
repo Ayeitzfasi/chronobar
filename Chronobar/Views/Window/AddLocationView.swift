@@ -156,7 +156,7 @@ struct AddLocationView: View {
         HStack {
             Text(identifier)
             Spacer()
-            if isAdded(identifier: identifier, label: AppState.defaultLabel(for: identifier)) {
+            if isAdded(identifier: identifier, label: SavedTimeZone.defaultLabel(for: identifier)) {
                 addedMark
             }
         }
@@ -164,7 +164,7 @@ struct AddLocationView: View {
         .onTapGesture(count: 2) { picked = Self.zoneRowID(identifier); addPicked() }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Time zone \(identifier)"
-                            + (isAdded(identifier: identifier, label: AppState.defaultLabel(for: identifier)) ? ", already added" : ""))
+                            + (isAdded(identifier: identifier, label: SavedTimeZone.defaultLabel(for: identifier)) ? ", already added" : ""))
     }
 
     private var addedMark: some View {
@@ -180,7 +180,7 @@ struct AddLocationView: View {
         guard let picked else { return nil }
         if picked.hasPrefix("zone:") {
             let identifier = String(picked.dropFirst("zone:".count))
-            return isAdded(identifier: identifier, label: AppState.defaultLabel(for: identifier)) ? nil : (identifier, nil, nil)
+            return isAdded(identifier: identifier, label: SavedTimeZone.defaultLabel(for: identifier)) ? nil : (identifier, nil, nil)
         }
         guard let city = CityTimeZoneMap.all.first(where: { $0.id == picked }),
               !isAdded(identifier: city.identifier, label: city.label) else { return nil }
@@ -197,6 +197,6 @@ struct AddLocationView: View {
     }
 
     private func isAdded(identifier: String, label: String) -> Bool {
-        appState.savedZones.contains { $0.identifier == identifier && $0.label == label }
+        appState.isSaved(identifier: identifier, label: label)
     }
 }

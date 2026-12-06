@@ -9,10 +9,10 @@ import Testing
 @Suite("Chronobar window")
 @MainActor
 struct WorldClockWindowTests {
-    private func result(utc: Int = 0, fromBase: Int = 0, dst: Bool = false) -> TimeConversionResult {
+    private func result(utc: Int = 0, fromBase: Int = 0) -> TimeConversionResult {
         TimeConversionResult(zone: TestSupport.zone("X", "Asia/Dubai", order: 0), convertedDate: TestSupport.fixedDate,
                              formattedTime: "", formattedDate: "", dayOffset: 0,
-                             utcOffsetSeconds: utc, offsetFromBaseSeconds: fromBase, isDaylightSaving: dst)
+                             utcOffsetSeconds: utc, offsetFromBaseSeconds: fromBase)
     }
 
     // MARK: - The facts on a card
@@ -47,7 +47,7 @@ struct WorldClockWindowTests {
         #expect(result(fromBase: 0).spokenDifferenceFromBase == "same time as the base")
     }
 
-    @Test("converted rows carry their UTC offset, the gap to the base and whether daylight saving is on")
+    @Test("converted rows carry their UTC offset and the gap to the base; whether daylight saving is on comes from the one service")
     func conversionFillsTheFacts() {
         // 23:30 UTC on 14 March 2027: Toronto is on daylight saving (UTC-4 since 07:00 UTC that day), London is not yet.
         let zones = [
@@ -59,17 +59,21 @@ struct WorldClockWindowTests {
         ]
         let rows = TimeZoneService.convert(date: TestSupport.fixedDate, zones: zones)
         func row(_ label: String) -> TimeConversionResult { rows.first { $0.zone.label == label }! }
+        // What the card reads for "DST on": `DaylightSavingService`, at the row's own time.
+        func isDaylightSaving(_ label: String) -> Bool? {
+            DaylightSavingService.status(forIdentifier: row(label).zone.identifier, at: row(label).convertedDate)?.isOn
+        }
 
         #expect(row("Dubai").utcOffsetLabel == "UTC+4")
-        #expect(row("Dubai").isDaylightSaving == false)
+        #expect(isDaylightSaving("Dubai") == false)
         #expect(row("Hyderabad").utcOffsetLabel == "UTC+5:30")
         #expect(row("Hyderabad").differenceFromBaseLabel == "+1 h 30 min")
         #expect(row("London").utcOffsetLabel == "UTC")
         #expect(row("London").differenceFromBaseLabel == "-4 h")
-        #expect(row("London").isDaylightSaving == false)
+        #expect(isDaylightSaving("London") == false)
         #expect(row("Toronto").utcOffsetLabel == "UTC-4")
         #expect(row("Toronto").differenceFromBaseLabel == "-8 h")
-        #expect(row("Toronto").isDaylightSaving == true)
+        #expect(isDaylightSaving("Toronto") == true)
         #expect(row("Tashkent").differenceFromBaseLabel == "+1 h")
     }
 
