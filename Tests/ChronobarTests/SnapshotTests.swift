@@ -53,7 +53,15 @@ struct SnapshotTests {
         host.layoutSubtreeIfNeeded()
         host.displayIfNeeded()
 
-        // A bitmap with twice the pixels of the view's size, so it draws at 2x.
+        let png = try Self.pngData(of: host, name: name)
+        try FileManager.default.createDirectory(at: Self.outputDirectory, withIntermediateDirectories: true)
+        let file = Self.outputDirectory.appendingPathComponent("\(name)-\(scheme == .dark ? "dark" : "light").png")
+        try png.write(to: file)
+    }
+
+    /// The view as it draws now, as PNG data at 2x: a bitmap with twice the pixels of the view's size.
+    static func pngData(of host: NSView, name: String) throws -> Data {
+        let size = host.bounds.size
         let scale = 2
         let rep = try #require(NSBitmapImageRep(
             bitmapDataPlanes: nil,
@@ -63,10 +71,7 @@ struct SnapshotTests {
         ), "\(name): no bitmap")
         rep.size = size
         host.cacheDisplay(in: host.bounds, to: rep)
-        let png = try #require(rep.representation(using: .png, properties: [:]))
-        try FileManager.default.createDirectory(at: Self.outputDirectory, withIntermediateDirectories: true)
-        let file = Self.outputDirectory.appendingPathComponent("\(name)-\(scheme == .dark ? "dark" : "light").png")
-        try png.write(to: file)
+        return try #require(rep.representation(using: .png, properties: [:]))
     }
 
     @Test("render the menu bar panel and the settings views", .enabled(if: snapshotsEnabled))
