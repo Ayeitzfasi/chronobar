@@ -142,6 +142,23 @@ struct SnapshotTests {
         }
     }
 
+    @Test("render the window just after a remove, with the Undo control in the action bar", .enabled(if: snapshotsEnabled))
+    func renderUndo() throws {
+        for scheme in [ColorScheme.light, .dark] {
+            let state = makeState(zones: Self.sampleLocations())
+            // London removed, as the window removes it, and its neighbour (Toronto) selected.
+            let london = state.orderedZones[2]
+            state.removeZones(at: IndexSet(integer: 2))
+            let offer = WorldClockWindowView.UndoOffer(zone: london, listAfterRemove: state.savedZones)
+            try write(
+                WorldClockWindowView(selection: state.orderedZones[2].id, undoOffer: offer)
+                    .environmentObject(state)
+                    .frame(width: 560, height: 680),
+                name: "window-undo", scheme: scheme
+            )
+        }
+    }
+
     @Test("render the Coming changes section, at a normal and at the smallest window width", .enabled(if: snapshotsEnabled))
     func renderComingChanges() throws {
         for scheme in [ColorScheme.light, .dark] {

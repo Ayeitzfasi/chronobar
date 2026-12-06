@@ -285,14 +285,79 @@ class AppState: ObservableObject {
         return Array(moved.prefix(managedBefore.count).map(\.id)) == managedBefore
     }
 
-    /// Removes the locations at `offsets`, except any the organisation manages.
-    func removeZones(at offsets: IndexSet) {
+    /// Removes the locations at `offsets`, except any the organisation manages, and returns what it removed.
+    /// With an undo manager (the window's), the remove can be undone (`restoreZones`) and then redone.
+    @discardableResult
+    func removeZones(at offsets: IndexSet, undoManager: UndoManager? = nil) -> [RemovedLocation] {
         let sorted = orderedZones
-        let ids = offsets.map { sorted[$0] }.filter(canEdit).map(\.id)
-        guard !ids.isEmpty else { return }
+        let removed = offsets.filter(sorted.indices.contains).map { position in
+            RemovedLocation(zone: sorted[position], position: position,
+                            storedIndex: savedZones.firstIndex { $0.id == sorted[position].id } ?? position)
+        }.filter { canEdit($0.zone) }
+        guard !removed.isEmpty else { return [] }
+        let ids = removed.map(\.zone.id)
         savedZones.removeAll { ids.contains($0.id) }
         reindexZones()
         saveZones()
+        undoManager?.registerUndo(withTarget: self) { [weak undoManager] state in
+            state.restoreZones(removed, undoManager: undoManager)
+        }
+        undoManager?.setActionName(Self.removeActionName(for: removed))
+        return removed
+    }
+
+    // MARK: - Undo a remove
+
+    /// A location the person removed: the whole saved location (name, zone, country, coordinates, base) and
+    /// where it was, in the order shown and in the stored list, so undo puts it back exactly. Held only by the
+    /// window's undo manager, in memory, so it never survives quitting.
+    struct RemovedLocation: Equatable {
+        let zone: SavedTimeZone
+        /// Its place in `orderedZones` before the remove.
+        let position: Int
+        /// Its place in `savedZones` before the remove. The stored order is what is saved, and with no
+        /// location marked as the base, the first one stored stands in as the base.
+        let storedIndex: Int
+    }
+
+    /// The undo action's name, which the Edit menu shows as "Undo Remove London".
+    static func removeActionName(for removed: [RemovedLocation]) -> String {
+        removed.count == 1 ? "Remove \(removed[0].zone.label)" : "Remove \(removed.count) Locations"
+    }
+
+    /// Undoes a remove: puts each location back where it was and saves, unless the same place
+    /// (`SavedTimeZone.isSamePlace(as:)`) has been added again since, when that one is left alone.
+    ///
+    /// The base: removing the base marks no other location as the base (the first one stands in, as before
+    /// undo existed). So a removed base comes back as the base only while no location is marked as the base,
+    /// that is, while nobody has chosen another since. Registers the redo, which removes them again.
+    func restoreZones(_ removed: [RemovedLocation], undoManager: UndoManager? = nil) {
+        let returning = removed.filter { item in !savedZones.contains { $0.isSamePlace(as: item.zone) } }
+        guard !returning.isEmpty else { return }
+        let baseChosenSince = savedZones.contains(where: \.isBaseZone)
+        var stored = savedZones
+        for item in returning.sorted(by: { $0.storedIndex < $1.storedIndex }) {
+            var zone = item.zone
+            if baseChosenSince { zone.isBaseZone = false }
+            stored.insert(zone, at: min(item.storedIndex, stored.count))
+        }
+        // The order shown, by the positions they had. Never above the organisation's locations, which stay first.
+        var order = orderedZones.map(\.id)
+        let managedCount = savedZones.filter(\.isManaged).count
+        for item in returning.sorted(by: { $0.position < $1.position }) {
+            order.insert(item.zone.id, at: min(max(item.position, managedCount), order.count))
+        }
+        for index in stored.indices {
+            stored[index].sortOrder = order.firstIndex(of: stored[index].id) ?? index
+        }
+        savedZones = stored
+        saveZones()
+        let ids = Set(returning.map(\.zone.id))
+        undoManager?.registerUndo(withTarget: self) { [weak undoManager] state in
+            let positions = state.orderedZones.enumerated().filter { ids.contains($0.element.id) }.map(\.offset)
+            state.removeZones(at: IndexSet(positions), undoManager: undoManager)
+        }
+        undoManager?.setActionName(Self.removeActionName(for: returning))
     }
 
     /// Moves locations, as SwiftUI's `onMove` asks, unless `canMove` refuses it.
