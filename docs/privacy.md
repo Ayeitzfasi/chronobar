@@ -39,7 +39,7 @@ Chronobar stores only settings, in its sandbox container at `~/Library/Container
 | Asr method | `chronobar.prayer.asr` | `standard` or `hanafi`. |
 | Launch at Login | (macOS's login items) | Managed by macOS, not by Chronobar's settings. |
 
-The coordinates are those of the city you picked from the list, or those your organisation's profile gives, never your own position. Under the automatic prayer method, a place's country, which picks its method, comes from the city you picked (or the profile's location), never from where you are, and it never leaves the Mac. Nothing is stored anywhere else, and nothing is synced to iCloud or any server.
+The coordinates are those of the city you picked from the list, or those your organisation's profile gives, never your own position. Under the automatic prayer method, a place's country, which picks its method, comes from the city you picked (or the profile's location), never from where you are, and it never leaves the Mac. Nothing is stored anywhere else, and nothing is synced to iCloud or any server. **Copy to Clipboard**, in the window's notice that your saved places could not be read, puts the kept data on the clipboard as text, and macOS may share the clipboard with your other Apple devices through Universal Clipboard.
 
 To remove everything Chronobar has stored, quit it and delete `~/Library/Containers/com.chronobar.app/`.
 

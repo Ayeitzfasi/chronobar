@@ -52,16 +52,26 @@ struct UnreadableSaveNotice: Equatable {
 
     static let title = "Your saved places could not be read"
 
+    /// Says who the copied text is for: someone who can help recover the list.
     var message: String {
         isTwoCopies
-            ? "Chronobar started with the default places. Two copies of the old data are kept on this Mac and were not changed. You can copy both as text, for help recovering your list. They cannot be loaded back as places."
-            : "Chronobar started with the default places. The old data is kept on this Mac and was not changed. You can copy it as text, for help recovering your list. It cannot be loaded back as places."
+            ? "Chronobar started with the default places. Two copies of the old data are kept on this Mac, unchanged. You can copy both as text to share with someone who can help recover your list. They cannot be loaded back as places."
+            : "Chronobar started with the default places. The old data is kept on this Mac, unchanged. You can copy it as text to share with someone who can help recover your list. It cannot be loaded back as places."
     }
 
-    /// What VoiceOver says for "Copy to Clipboard".
-    var copySpokenLabel: String {
-        isTwoCopies ? "Copy both copies of the old data to the clipboard" : "Copy the old data to the clipboard"
+    /// The Copy button's text, before and after a copy, and its spoken name: Voice Control finds a button by
+    /// the words on it.
+    static let copyButtonTitle = "Copy to Clipboard"
+
+    /// The Copy button's tooltip, which VoiceOver reads as its hint: the longer wording, saying what is copied.
+    var copyHelp: String {
+        isTwoCopies
+            ? "Copy both copies of the old data to the clipboard as text"
+            : "Copy the old data to the clipboard as text"
     }
+
+    /// The Dismiss button's tooltip. Dismiss is final for these copies, so it says so.
+    static let dismissHelp = "Hide this notice. The old data stays on this Mac, but this notice will not offer it again."
 
     // MARK: - The text for the clipboard
 
