@@ -40,8 +40,11 @@ enum TestSupport {
         return AppState(persistence: persistence, now: { now })
     }
 
-    static func zone(_ label: String, _ identifier: String, order: Int, base: Bool = false) -> SavedTimeZone {
-        SavedTimeZone(label: label, identifier: identifier, sortOrder: order, isBaseZone: base)
+    /// A saved zone. With coordinates it is a place as the city list saves one (the prayer layer reads them).
+    static func zone(_ label: String, _ identifier: String, order: Int, base: Bool = false,
+                     latitude: Double? = nil, longitude: Double? = nil) -> SavedTimeZone {
+        SavedTimeZone(label: label, identifier: identifier, sortOrder: order, isBaseZone: base,
+                      latitude: latitude, longitude: longitude)
     }
 
     /// Hour and minute of a formatted short time such as "1:30 PM" or "13:30", read back in `identifier`'s zone.

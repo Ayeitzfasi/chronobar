@@ -37,7 +37,8 @@ enum PrayerWording {
     }
 
     /// A prayer's time in the location's zone, in the Mac's short time style, as the clocks are shown:
-    /// "3:12 PM" or "15:12".
+    /// "3:12 PM" or "15:12". The same formatter settings as `TimeZoneService.convert` on purpose, so a prayer
+    /// time and a clock are always written alike; that one keeps its own formatter for a whole batch of zones.
     static func time(_ date: Date, in zone: TimeZone) -> String {
         let formatter = DateFormatter()
         formatter.timeStyle = .short

@@ -49,18 +49,21 @@ enum PrayerTimesService {
 
     /// The calendar day `date` falls on in `zone`: the location's "today".
     static func day(of date: Date, in zone: TimeZone) -> DateComponents {
-        var calendar = Calendar(identifier: .gregorian)
-        calendar.timeZone = zone
-        return calendar.dateComponents([.year, .month, .day], from: date)
+        calendar(in: zone).dateComponents([.year, .month, .day], from: date)
     }
 
     /// The day after `day`, in `zone`'s calendar.
     static func day(after day: DateComponents, in zone: TimeZone) -> DateComponents? {
-        var calendar = Calendar(identifier: .gregorian)
-        calendar.timeZone = zone
+        let calendar = calendar(in: zone)
         guard let start = calendar.date(from: day),
               let next = calendar.date(byAdding: .day, value: 1, to: start) else { return nil }
         return calendar.dateComponents([.year, .month, .day], from: next)
+    }
+
+    private static func calendar(in zone: TimeZone) -> Calendar {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = zone
+        return calendar
     }
 
     /// Today's six times in order, and the next after `date`. `tomorrow` is asked for only after Isha.

@@ -37,8 +37,8 @@ struct PrayerTimesTests {
     // MARK: - Helpers
 
     /// A saved place with its coordinates, as one added from the city list is saved.
-    static func place(_ label: String, _ identifier: String, _ latitude: Double, _ longitude: Double, order: Int = 0) -> SavedTimeZone {
-        SavedTimeZone(label: label, identifier: identifier, sortOrder: order, latitude: latitude, longitude: longitude)
+    static func place(_ label: String, _ identifier: String, _ latitude: Double, _ longitude: Double) -> SavedTimeZone {
+        TestSupport.zone(label, identifier, order: 0, latitude: latitude, longitude: longitude)
     }
 
     static let london = place("London", "Europe/London", 51.51, -0.13)
