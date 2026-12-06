@@ -1,7 +1,9 @@
 import Foundation
 
 struct TimeConversionResult: Identifiable {
-    let id = UUID()
+    /// The saved zone's id, so a row keeps its identity from one redraw to the next. A fresh UUID per
+    /// conversion made SwiftUI throw away and rebuild every row (and its focus and typed text) on each redraw.
+    var id: UUID { zone.id }
     let zone: SavedTimeZone
     let convertedDate: Date
     let formattedTime: String

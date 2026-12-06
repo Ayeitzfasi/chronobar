@@ -42,6 +42,7 @@ Then open Chronobar from Spotlight (`Cmd+Space` → type Chronobar) or `/Applica
 - City name search (75+ cities)
 - Launch at Login support
 - Persists your zones across restarts
+- Light on resources: idles at about 0.1% CPU and 14 MB with the panel closed (measured with `scripts/measure.sh` on 6 Dec 2026)
 
 ## Default time zones
 

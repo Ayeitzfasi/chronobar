@@ -4,6 +4,21 @@ struct MenuBarContentView: View {
     @EnvironmentObject var appState: AppState
 
     var body: some View {
+        // The times move on at each whole minute, and only while this view is on screen: a
+        // TimelineView stops updating when its view is hidden, so a closed panel costs nothing.
+        TimelineView(MinuteTimelineSchedule(isLive: appState.isUsingNow)) { _ in
+            panel
+        }
+        .frame(width: 300)
+        .onAppear {
+            // Prevent DatePicker or any field from auto-focusing when panel opens
+            DispatchQueue.main.async {
+                NSApp.keyWindow?.makeFirstResponder(nil)
+            }
+        }
+    }
+
+    private var panel: some View {
         VStack(spacing: 0) {
             HeaderView()
 
@@ -29,13 +44,6 @@ struct MenuBarContentView: View {
             Divider()
 
             QuickActionsView()
-        }
-        .frame(width: 300)
-        .onAppear {
-            // Prevent DatePicker or any field from auto-focusing when panel opens
-            DispatchQueue.main.async {
-                NSApp.keyWindow?.makeFirstResponder(nil)
-            }
         }
     }
 }
