@@ -13,20 +13,14 @@ struct PrayerMethodByCountryTests {
     /// Noon in Makkah on 15 March 2027.
     static let makkahNoon = PrayerTimesTests.local(2027, 3, 15, 12, in: "Asia/Riyadh")
 
-    /// A location saved from the city list, with its country and coordinates, as `AddLocationView` saves one.
+    /// A location saved from the city list, with its country and coordinates (`SnapshotTests.locations`).
     static func listed(_ label: String) throws -> SavedTimeZone {
-        let city = try #require(CityTimeZoneMap.all.first { $0.label == label }, "\(label) is on the city list")
-        return SavedTimeZone(label: city.label, identifier: city.identifier, sortOrder: 0, country: city.country,
-                             latitude: city.latitude, longitude: city.longitude)
+        try #require(CityTimeZoneMap.all.contains { $0.label == label }, "\(label) is on the city list")
+        return SnapshotTests.locations([label])[0]
     }
 
     static func times(_ place: SavedTimeZone, at date: Date, _ settings: PrayerSettings) -> [ScheduledPrayer] {
         PrayerTimesTests.todaysTimes(place, at: date, settings: settings)
-    }
-
-    static func reference(_ name: String) throws -> AdhanReference {
-        let url = try #require(Bundle.module.url(forResource: name, withExtension: "json", subdirectory: "Fixtures"))
-        return try JSONDecoder().decode(AdhanReference.self, from: Data(contentsOf: url))
     }
 
     // MARK: - Adhan's reference cases, under Automatic
@@ -39,26 +33,14 @@ struct PrayerMethodByCountryTests {
                       ("Doha-Qatar", "Qatar", .qatar),
                       ("London-MoonsightingCommittee", "United Kingdom", .moonsightingCommittee)])
     func automaticMatchesReference(_ name: String, _ country: String, _ expected: CalculationMethod) throws {
-        let reference = try Self.reference(name)
-        let zone = try #require(TimeZone(identifier: reference.params.timezone))
+        let reference = try PrayerTimesTests.reference(name)
         let place = SavedTimeZone(label: name, identifier: reference.params.timezone, sortOrder: 0, country: country,
                                   latitude: reference.params.latitude, longitude: reference.params.longitude)
         var settings = Self.automatic
         settings.madhab = reference.params.madhab == "Hanafi" ? .hanafi : .shafi
         #expect(settings.method == .automatic)
         #expect(settings.calculationMethod(for: place) == expected)
-
-        #expect(!reference.times.isEmpty)
-        for day in reference.times {
-            let parts = day.date.split(separator: "-").compactMap { Int($0) }
-            let noon = PrayerTimesTests.local(parts[0], parts[1], parts[2], 12, in: reference.params.timezone)
-            let today = Self.times(place, at: noon, settings)
-            #expect(today.map(\.prayer) == Prayer.allCases, "\(name) \(day.date): six times in order")
-            for scheduled in today {
-                #expect(PrayerTimesTests.clock(scheduled.date, in: zone) == day.expected(scheduled.prayer),
-                        "\(name) \(day.date) \(PrayerWording.name(scheduled.prayer))")
-            }
-        }
+        PrayerTimesTests.expectMatches(reference, name: name, place: place, settings: settings)
     }
 
     @Test("Mecca from the city list, and a 1.0 save of it with no country, both get Umm al-Qura")

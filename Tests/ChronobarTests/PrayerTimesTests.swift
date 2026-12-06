@@ -76,8 +76,7 @@ struct PrayerTimesTests {
     @Test("the app's prayer service matches Adhan's reference times to the minute",
           arguments: ["Doha-Qatar", "Makkah-UmmAlQura", "London-MoonsightingCommittee"])
     func matchesReference(_ name: String) throws {
-        let url = try #require(Bundle.module.url(forResource: name, withExtension: "json", subdirectory: "Fixtures"))
-        let reference = try JSONDecoder().decode(AdhanReference.self, from: Data(contentsOf: url))
+        let reference = try Self.reference(name)
         let methods: [String: CalculationMethod] = ["Qatar": .qatar, "UmmAlQura": .ummAlQura,
                                                     "MoonsightingCommittee": .moonsightingCommittee]
         let method = try #require(methods[reference.params.method])
@@ -94,15 +93,29 @@ struct PrayerTimesTests {
         if method != .moonsightingCommittee {
             #expect(HighLatitudeRule.recommended(for: coordinates).rawValue.lowercased() == reference.params.highLatitudeRule.lowercased())
         }
+        Self.expectMatches(reference, name: name, place: place, settings: settings)
+    }
 
+    /// One of Adhan's reference files in `Fixtures/`, by name ("Makkah-UmmAlQura").
+    static func reference(_ name: String) throws -> AdhanReference {
+        let url = try #require(Bundle.module.url(forResource: name, withExtension: "json", subdirectory: "Fixtures"))
+        return try JSONDecoder().decode(AdhanReference.self, from: Data(contentsOf: url))
+    }
+
+    /// Checks every prayer on every day of `reference`, worked out for `place` with `settings` through the
+    /// app's own service, against the reference's times to the minute.
+    static func expectMatches(_ reference: AdhanReference, name: String, place: SavedTimeZone, settings: PrayerSettings) {
+        guard let zone = TimeZone(identifier: reference.params.timezone) else {
+            Issue.record("\(name): unknown zone \(reference.params.timezone)"); return
+        }
         #expect(!reference.times.isEmpty)
         for day in reference.times {
             let parts = day.date.split(separator: "-").compactMap { Int($0) }
-            let noon = Self.local(parts[0], parts[1], parts[2], 12, in: reference.params.timezone)
-            let today = Self.todaysTimes(place, at: noon, settings: settings)
+            let noon = local(parts[0], parts[1], parts[2], 12, in: reference.params.timezone)
+            let today = todaysTimes(place, at: noon, settings: settings)
             #expect(today.map(\.prayer) == Prayer.allCases, "\(name) \(day.date): six times in order")
             for scheduled in today {
-                #expect(Self.clock(scheduled.date, in: zone) == day.expected(scheduled.prayer),
+                #expect(clock(scheduled.date, in: zone) == day.expected(scheduled.prayer),
                         "\(name) \(day.date) \(PrayerWording.name(scheduled.prayer))")
             }
         }
