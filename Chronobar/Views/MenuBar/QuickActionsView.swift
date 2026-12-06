@@ -7,9 +7,27 @@ struct QuickActionsView: View {
         VStack(spacing: 8) {
             openWindowButton
             quickActions
+            versionAndUpdates
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 10)
+    }
+
+    /// The running version, and "Check for Updates…", which opens the releases page in the browser. The app
+    /// itself connects to nothing (`ReleasesService`).
+    private var versionAndUpdates: some View {
+        HStack {
+            Text(ReleasesService.versionText())
+                .foregroundStyle(.secondary)
+            Spacer()
+            Button("Check for Updates\u{2026}") {
+                ReleasesService.openReleasesPage()
+            }
+            .buttonStyle(.link)
+            .accessibilityLabel("Check for updates on the releases page")
+            .help("Opens Chronobar\u{2019}s releases page in your browser")
+        }
+        .font(.system(size: 10))
     }
 
     /// Opens the Chronobar window, where locations are added and managed.
