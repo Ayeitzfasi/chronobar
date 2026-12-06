@@ -28,7 +28,7 @@ A pull request that is open is not `Current`. A close-out marks a node `Current`
 
 ## One-line summary
 
-Chronobar 1.0 is Live (the v1.0.0 release, published 14 April 2026 with `Chronobar.dmg`). Four of the six Chronobar 2.0 tasks are merged to `main` and Current (command-line build, tests and screenshots; light on resources; the world clock window; the daylight-saving view); nothing from 2.0 is in a release yet. The prayer times layer (task 5) is built and its pull request is open: it becomes Current once PR #TBD merges. Ready for companies (task 6) is Planned, and 2.0.0 is not released.
+Chronobar 1.0 is Live (the v1.0.0 release, published 14 April 2026 with `Chronobar.dmg`). Four of the six Chronobar 2.0 tasks are merged to `main` and Current (command-line build, tests and screenshots; light on resources; the world clock window; the daylight-saving view); nothing from 2.0 is in a release yet. The prayer times layer (task 5) is built and its pull request is open: it becomes Current once PR #6 merges. Ready for companies (task 6) is Planned, and 2.0.0 is not released.
 
 ---
 
@@ -51,7 +51,7 @@ Chronobar 1.0 is Live (the v1.0.0 release, published 14 April 2026 with `Chronob
 ### Chronobar 2.0, built, pull request open (not merged)
 | Node | Status | Session | Notes |
 |---|---|---|---|
-| F5. Prayer times layer: Adhan vendored at `2afede7` (MIT), "Show prayer times" off by default, twelve methods (Muslim World League default), Standard or Hanafi Asr, Adhan's recommended high-latitude rule; today's six times, the next marked and the time left on each window card, the next prayer in each panel row, "Add a city to see prayer times" for a bare zone | **Planned** until PR #TBD merges; **Current once PR #TBD merges** | 03 | Task 5, branch `session-03-cb5-prayer-times`. `scripts/test.sh`: 131 tests in 14 suites pass (124 run, 7 skipped); three Adhan reference cases match every day to the minute. Idle, layer off and on: 0.058% CPU from CPU time, about 14 MB, 0 wake-ups. Not seen in the running app (CB-9). |
+| F5. Prayer times layer: Adhan vendored at `2afede7` (MIT), "Show prayer times" off by default, twelve methods (Muslim World League default), Standard or Hanafi Asr, Adhan's recommended high-latitude rule; today's six times, the next marked and the time left on each window card, the next prayer in each panel row, "Add a city to see prayer times" for a bare zone | **Planned** until PR #6 merges; **Current once PR #6 merges** | 03 | Task 5, branch `session-03-cb5-prayer-times`. `scripts/test.sh`: 131 tests in 14 suites pass (124 run, 7 skipped); three Adhan reference cases match every day to the minute. Idle, layer off and on: 0.058% CPU from CPU time, about 14 MB, 0 wake-ups. Not seen in the running app (CB-9). |
 
 ### Process
 | Node | Status | Session | Notes |
