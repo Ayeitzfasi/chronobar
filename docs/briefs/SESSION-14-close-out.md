@@ -4,7 +4,7 @@
 
 **Disposition:** **DONE**, with the gaps below. The review notes on PR #16 that change what a person sees or does are in. The Copy button keeps its size after a copy, and its spoken name is its visible text. The Dismiss tooltip and the message say what happens and who the copy is for. The privacy page and CB-9's check are updated, and CB-26 lists the other buttons with the same naming pattern. The coordinator merges the pull request (it changes no rules file or workflow).
 
-**PR:** pending (`gh pr create` comes after this commit)
+**PR:** #17 — "fix(window): steadier Copy button and clearer words in the unreadable-save notice"
 **Effort:** not measured. This worker cannot see token totals or active time (no `/cost` or status line). By commit times the session ran on 7 December 2026.
 
 ## What was built — the arc
