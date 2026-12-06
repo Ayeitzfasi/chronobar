@@ -272,9 +272,26 @@ struct UndoRemoveTests {
         #expect(WorldClockWindowView.visibleUndoOffer(offer, zones: f.state.savedZones, renamingID: f.state.savedZones[0].id) == nil)
         #expect(WorldClockWindowView.visibleUndoOffer(nil, zones: f.state.savedZones, renamingID: nil) == nil)
 
-        // Any change to the list ends the offer: a rename, a new base, an add, or the undo itself.
-        f.state.updateLabel(f.state.savedZones[1], label: "Hyderabad office")
-        #expect(WorldClockWindowView.visibleUndoOffer(offer, zones: f.state.savedZones, renamingID: nil) == nil)
+        // Any change to the list ends the offer: a rename, a new base, an add, or the undo itself. Each is
+        // checked on its own, from a fresh remove, so one cannot hide another.
+        let changes: [(name: String, change: (Fixture) -> Void)] = [
+            ("a rename", { $0.state.updateLabel($0.state.savedZones[1], label: "Hyderabad office") }),
+            ("a new base", { $0.state.setBaseZone($0.state.savedZones[1]) }),
+            ("an add", { $0.state.addZone(identifier: "Asia/Tokyo", label: "Tokyo") }),
+            ("the undo itself", { $0.undo.undo() }),
+        ]
+        for (name, change) in changes {
+            let g = Fixture(zones: Self.places)
+            let removed = g.state.savedZones[2]
+            g.remove("London")
+            let standing = WorldClockWindowView.UndoOffer(zone: removed, listAfterRemove: g.state.savedZones,
+                                                          actionName: "Remove London")
+            #expect(WorldClockWindowView.visibleUndoOffer(standing, zones: g.state.savedZones, renamingID: nil) == standing,
+                    "before \(name)")
+            change(g)
+            #expect(WorldClockWindowView.visibleUndoOffer(standing, zones: g.state.savedZones, renamingID: nil) == nil,
+                    "after \(name)")
+        }
     }
 
     @Test("a rename that is cancelled leaves the Undo offer: hidden while the name is edited, back after")
