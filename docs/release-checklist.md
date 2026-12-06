@@ -2,11 +2,11 @@
 
 The steps for a public release of Chronobar, signed with a Developer ID and notarised by Apple, so it opens without the `xattr` workaround.
 
-**Person-only.** A person (Fasi) runs every step on this page. No agent runs them: no agent merges into `prod`, signs, notarises, tags or publishes a release.
+**Person-only.** A person (Fasi) runs every step on this page. No agent runs them: no agent opens or merges a pull request into `prod`, signs, notarises, tags or publishes a release.
 
-**Before the first release:** signing with a Developer ID needs membership of the paid [Apple Developer Program](https://developer.apple.com/programs/), and Zeroe's decision 12 says anything paid needs Fasi's yes. Get that yes before step 4. `prod` must also exist (Fasi creates it).
+**Before the first release:** signing with a Developer ID needs membership of the paid [Apple Developer Program](https://developer.apple.com/programs/), and Zeroe's decision 12 says anything paid needs Fasi's yes. Get that yes before step 4. `prod` exists: Fasi created it on GitHub on 7 December 2026, at `main`'s commit `9fb9bf3`.
 
-Commands were checked on 6 December 2026 against Apple's documentation (linked at each step) and the Command Line Tools' own help (`xcrun notarytool --help`, `xcrun stapler`, `man codesign`, `man hdiutil`, `man spctl`). In the commands, replace `NAME (TEAMID)` with the name and team ID on your Developer ID Application certificate.
+Commands were checked on 6 December 2026 against Apple's documentation (linked at each step) and the Command Line Tools' own help (`xcrun notarytool --help`, `xcrun stapler`, `man codesign`, `man hdiutil`, `man spctl`); step 2's `gh` commands were checked on 7 December 2026 against `gh pr create --help` and `gh pr checks --help` (gh 2.105.0). In the commands, replace `NAME (TEAMID)` with the name and team ID on your Developer ID Application certificate.
 
 ## 1. Check the vendored Adhan library for security fixes
 
@@ -17,20 +17,33 @@ No dependency scanner watches code that is copied into the repo, so check it by 
 - If anything fixes a crash, a wrong time or a security problem, update the copy first, following "To update" in `VENDOR.md`, through its own pull request, and run `scripts/test.sh`.
 - Write down what you checked and the date in the release notes.
 
-## 2. Merge `main` into `prod`
+## 2. Merge `main` into `prod` through a pull request
 
-Releases are built from `prod`. When everything for the release is merged to `main` and its checks pass:
+Releases are built from `prod`, and `prod` changes only through a pull request from `main` into `prod` that a person opens and merges on GitHub (the coordinator's decision of 7 December 2026, VAR-5). Nobody pushes to `prod`: the pre-push hook (`hooks/pre-push`) refuses it, and a push would skip the checks. **Agents never open or merge this pull request.**
+
+When everything for the release is merged to `main` and its checks pass, open the pull request, either from a checkout of this repo:
 
 ```bash
-git checkout prod
-git pull
-git merge --no-ff main
-git push origin prod
+gh pr create --base prod --head main --title "Release 2.0.0" --body "Merges main into prod for the 2.0.0 release."
 ```
+
+or on GitHub: open the repository, **Pull requests** → **New pull request**, set **base** to `prod` and **compare** to `main`, check that the commits listed are the ones for the release, then **Create pull request** and give it the same title.
+
+Then:
+
+- Wait for the checks workflow ("Test, build and check the app", from `.github/workflows/2026-12-06-checks.yml`) to pass on the pull request. On the command line, `gh pr checks <number> --watch` waits for it. If it fails, fix it on `main` through the usual pull request (this pull request then picks up the fix), never by a commit to `prod`.
+- A person merges it on GitHub with **Create a merge commit** (not squash or rebase), so `prod` keeps `main`'s commits as they are.
+
+If `prod` ever has to be created again, a person creates it on GitHub from `main` (the repository's **Branches** page → **New branch**, source `main`), not by a push.
 
 ## 3. Build and test from `prod`
 
+Your local copy of `prod` may be behind GitHub's, so build from GitHub's `prod` as it is after the merge:
+
 ```bash
+git fetch origin
+git switch --detach origin/prod
+git log -1 --oneline     # the merge commit of the step 2 pull request
 scripts/test.sh          # every test passes
 scripts/build-app.sh     # makes dist/Chronobar.app (version 2.0.0) and dist/Chronobar-2.0.0.zip
 codesign --verify --deep --strict dist/Chronobar.app
