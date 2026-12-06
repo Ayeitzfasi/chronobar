@@ -22,14 +22,25 @@ enum TestSupport {
     /// A store that keeps its data in memory, so a test never touches UserDefaults and writes nothing to disk.
     /// (A UserDefaults suite cannot be used here: the preferences daemon writes a plist for it into
     /// ~/Library/Preferences, after the test has finished, and it cannot be cleaned up reliably.)
+    ///
+    /// `managed` stands in for a configuration profile: like UserDefaults, its values win when read and are
+    /// reported as forced. `values` are the person's own, as plain values (`set(_:forKey:)` writes there).
     final class InMemoryStore: DataStore {
-        private var values: [String: Any] = [:]
+        private var values: [String: Any]
+        private let managed: [String: Any]
 
-        func data(forKey key: String) -> Data? { values[key] as? Data }
+        init(_ values: [String: Any] = [:], managed: [String: Any] = [:]) {
+            self.values = values
+            self.managed = managed
+        }
+
+        func data(forKey key: String) -> Data? { object(forKey: key) as? Data }
         func setData(_ data: Data, forKey key: String) { values[key] = data }
-        func bool(forKey key: String) -> Bool { values[key] as? Bool ?? false }
-        func string(forKey key: String) -> String? { values[key] as? String }
+        func bool(forKey key: String) -> Bool { object(forKey: key) as? Bool ?? false }
+        func string(forKey key: String) -> String? { object(forKey: key) as? String }
         func set(_ value: Any?, forKey key: String) { values[key] = value }
+        func object(forKey key: String) -> Any? { managed[key] ?? values[key] }
+        func objectIsForced(forKey key: String) -> Bool { managed[key] != nil }
     }
 
     /// An AppState on its own store and a fixed clock. `savedZones` are saved first, as an earlier launch would have.

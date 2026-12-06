@@ -41,6 +41,13 @@ extension CalculationMethod {
         case .other: return "Custom"
         }
     }
+
+    /// A saved or managed method name, such as "muslimWorldLeague" (Adhan's own case name). Nil for a
+    /// name the app does not offer, so `.other` or a typo never reaches the settings.
+    init?(savedValue: String) {
+        guard let method = CalculationMethod(rawValue: savedValue), PrayerSettings.methods.contains(method) else { return nil }
+        self = method
+    }
 }
 
 extension Madhab {

@@ -12,9 +12,24 @@ struct SavedTimeZone: Identifiable, Codable, Equatable {
     var country: String?
     var latitude: Double?
     var longitude: Double?
+    /// Saved as `isManaged` only when true, so a person's own locations (and a 1.0 save) keep their keys.
+    private var managedFlag: Bool?
+
+    /// Set by the organisation's configuration profile (`ManagedSettings`): shown with a lock, and it cannot
+    /// be renamed, moved or removed. It is saved with the flag only so its id and base choice survive a
+    /// restart; at each launch the profile's list replaces every saved location that has the flag.
+    var isManaged: Bool {
+        get { managedFlag == true }
+        set { managedFlag = newValue ? true : nil }
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case id, label, identifier, sortOrder, isBaseZone, country, latitude, longitude
+        case managedFlag = "isManaged"
+    }
 
     init(id: UUID = UUID(), label: String, identifier: String, sortOrder: Int, isBaseZone: Bool = false,
-         country: String? = nil, latitude: Double? = nil, longitude: Double? = nil) {
+         country: String? = nil, latitude: Double? = nil, longitude: Double? = nil, isManaged: Bool = false) {
         self.id = id
         self.label = label
         self.identifier = identifier
@@ -23,6 +38,7 @@ struct SavedTimeZone: Identifiable, Codable, Equatable {
         self.country = country
         self.latitude = latitude
         self.longitude = longitude
+        self.managedFlag = isManaged ? true : nil
     }
 
     static let defaults: [SavedTimeZone] = [

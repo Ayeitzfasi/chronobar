@@ -95,6 +95,7 @@ struct WorldClockWindowView: View {
                         LocationRowView(
                             result: result,
                             isBase: result.id == appState.baseZone?.id,
+                            isBaseLocked: appState.isBaseLocked,
                             isRenaming: renamingID == result.id,
                             onRename: { rename(result.zone, to: $0) },
                             onCancelRename: { renamingID = nil },
@@ -105,7 +106,7 @@ struct WorldClockWindowView: View {
                         .alignmentGuide(.listRowSeparatorLeading) { _ in 0 }
                         .contextMenu { actions(for: result.zone) }
                         .accessibilityAction(named: "Set as base") { appState.setBaseZone(result.zone) }
-                        .accessibilityAction(named: "Rename") { renamingID = result.id }
+                        .accessibilityAction(named: "Rename") { startRenaming(result.zone) }
                         .accessibilityAction(named: "Move up") { move(result.id, by: -1) }
                         .accessibilityAction(named: "Move down") { move(result.id, by: 1) }
                         .accessibilityAction(named: "Remove") { remove(result.id) }
@@ -167,34 +168,60 @@ struct WorldClockWindowView: View {
                   help: "Make the selected location the base") {
             if let selected { appState.setBaseZone(selected) }
         }
-        .disabled(selected == nil || selected?.id == appState.baseZone?.id)
+        .disabled(!canSetBase(selected))
 
         barButton("Rename", systemImage: "pencil", spoken: "Rename the selected location",
                   help: "Rename the selected location (Return)") {
-            renamingID = selected?.id
+            if let selected { startRenaming(selected) }
         }
         .keyboardShortcut(.defaultAction)
-        .disabled(selected == nil)
+        .disabled(!canEdit(selected))
 
         barButton("Move Up", systemImage: "arrow.up", spoken: "Move the selected location up",
                   help: "Move the selected location up (\u{2325}\u{2318}\u{2191})") {
             if let selected { move(selected.id, by: -1) }
         }
         .keyboardShortcut(.upArrow, modifiers: [.option, .command])
-        .disabled(selected == nil)
+        .disabled(!canMove(selected, by: -1))
 
         barButton("Move Down", systemImage: "arrow.down", spoken: "Move the selected location down",
                   help: "Move the selected location down (\u{2325}\u{2318}\u{2193})") {
             if let selected { move(selected.id, by: 1) }
         }
         .keyboardShortcut(.downArrow, modifiers: [.option, .command])
-        .disabled(selected == nil)
+        .disabled(!canMove(selected, by: 1))
 
         barButton("Remove", systemImage: "trash", spoken: "Remove the selected location",
                   help: "Remove the selected location (Delete)") {
             if let selected { remove(selected.id) }
         }
-        .disabled(selected == nil)
+        .disabled(!canEdit(selected))
+    }
+
+    // MARK: - What the organisation's profile allows (AppState refuses the rest too)
+
+    /// One of the person's own locations: it can be renamed and removed. A managed one cannot.
+    private func canEdit(_ zone: SavedTimeZone?) -> Bool {
+        guard let zone else { return false }
+        return !zone.isManaged
+    }
+
+    /// The base can move to `zone` unless it is already there or the profile sets the base.
+    private func canSetBase(_ zone: SavedTimeZone?) -> Bool {
+        guard let zone else { return false }
+        return zone.id != appState.baseZone?.id && !appState.isBaseLocked
+    }
+
+    /// A person's own location can move, but not into the managed locations at the top.
+    private func canMove(_ zone: SavedTimeZone?, by step: Int) -> Bool {
+        guard let zone, !zone.isManaged else { return false }
+        let zones = appState.orderedZones
+        guard let index = zones.firstIndex(where: { $0.id == zone.id }), zones.indices.contains(index + step) else { return true }
+        return !zones[index + step].isManaged
+    }
+
+    private func startRenaming(_ zone: SavedTimeZone) {
+        if canEdit(zone) { renamingID = zone.id }
     }
 
     /// An icon button for the bar. Its hit area is 40 by 32, larger than its 16-point symbol.
@@ -215,12 +242,16 @@ struct WorldClockWindowView: View {
     @ViewBuilder
     private func actions(for zone: SavedTimeZone) -> some View {
         Button("Set as Base") { appState.setBaseZone(zone) }
-            .disabled(zone.id == appState.baseZone?.id)
-        Button("Rename") { renamingID = zone.id }
+            .disabled(!canSetBase(zone))
+        Button("Rename") { startRenaming(zone) }
+            .disabled(!canEdit(zone))
         Button("Move Up") { move(zone.id, by: -1) }
+            .disabled(!canMove(zone, by: -1))
         Button("Move Down") { move(zone.id, by: 1) }
+            .disabled(!canMove(zone, by: 1))
         Divider()
         Button("Remove") { remove(zone.id) }
+            .disabled(!canEdit(zone))
     }
 
     // MARK: - Changes, all through AppState
@@ -247,7 +278,7 @@ struct WorldClockWindowView: View {
     /// Removes the location and selects its neighbour, so the keyboard carries on from where it was.
     private func remove(_ id: UUID) {
         let zones = appState.orderedZones
-        guard let index = zones.firstIndex(where: { $0.id == id }) else { return }
+        guard let index = zones.firstIndex(where: { $0.id == id }), canEdit(zones[index]) else { return }
         appState.removeZones(at: IndexSet(integer: index))
         let remaining = appState.orderedZones
         selection = remaining.isEmpty ? nil : remaining[min(index, remaining.count - 1)].id

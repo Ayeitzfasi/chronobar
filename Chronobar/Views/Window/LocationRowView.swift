@@ -7,6 +7,8 @@ struct LocationRowView: View {
     /// Whether this is the base location. `AppState.baseZone`, not the stored flag: with no flagged zone
     /// (the base was removed) the first one is the base, and the gaps are measured from it.
     let isBase: Bool
+    /// True when the organisation's profile sets the base: the base badge shows a lock.
+    var isBaseLocked = false
     /// While true the name is a text field. Return saves it, Escape leaves the name as it was.
     let isRenaming: Bool
     let onRename: (String) -> Void
@@ -46,8 +48,11 @@ struct LocationRowView: View {
                             .font(.system(size: 17, weight: .semibold))
                             .lineLimit(1)
                     }
+                    if result.zone.isManaged {
+                        ManagedLock(size: 12)
+                    }
                     if isBase {
-                        BaseBadge()
+                        BaseBadge(isLocked: isBaseLocked)
                     }
                 }
                 Text(subtitle)
@@ -153,6 +158,7 @@ struct LocationRowView: View {
                      "\(result.formattedTime), \(result.dayLabel)",
                      result.utcOffsetLabel]
         parts.append(isBase ? "Base location" : result.spokenDifferenceFromBase)
+        if result.zone.isManaged || (isBase && isBaseLocked) { parts.append(ManagedLock.text) }
         if let daylightSaving { parts.append(daylightSaving.spoken) }
         if let prayer, let zone = TimeZone(identifier: result.zone.identifier) {
             parts.append(PrayerWording.spokenSummary(prayer, in: zone, at: result.convertedDate))
@@ -163,12 +169,18 @@ struct LocationRowView: View {
 
 /// Marks the location the other differences are measured from.
 struct BaseBadge: View {
+    /// The organisation's profile sets the base: a lock follows the word.
+    var isLocked = false
+
     var body: some View {
         HStack(spacing: 4) {
             Image(systemName: "star.fill")
                 .foregroundStyle(Color.accentColor)
             Text("Base")
                 .foregroundStyle(.primary)
+            if isLocked {
+                ManagedLock(size: 9)
+            }
         }
         .font(.system(size: 11, weight: .medium))
         .padding(.horizontal, 8)

@@ -1,0 +1,267 @@
+import Foundation
+import Testing
+@testable import Chronobar
+
+/// Managed settings: what a configuration profile for `com.chronobar.app` presets. Every test uses plain
+/// dictionaries for the profile's values and the person's own; no profile is installed on the Mac.
+@Suite("Managed settings")
+@MainActor
+struct ManagedSettingsTests {
+    // MARK: - Fixtures
+
+    /// A profile's values, as macOS hands them over: plist arrays, dictionaries, strings, numbers and Bools.
+    static let profile: [String: Any] = [
+        ManagedSettings.locationsKey: [
+            ["label": "London", "identifier": "Europe/London", "country": "United Kingdom",
+             "latitude": 51.5074, "longitude": -0.1278],
+            ["label": "New York", "identifier": "America/New_York", "country": "United States",
+             "latitude": 40.7128, "longitude": -74.006],
+            ["label": "Dubai", "identifier": "Asia/Dubai"],
+        ],
+        ManagedSettings.baseLocationKey: "London",
+        ManagedSettings.prayerEnabledKey: true,
+        ManagedSettings.prayerMethodKey: "ummAlQura",
+        ManagedSettings.asrMethodKey: "hanafi",
+    ]
+
+    /// The person's own saved values, as plain values under the keys PersistenceService uses.
+    static func personal(zones: [SavedTimeZone], enabled: Bool = false, method: String = "egyptian",
+                         asr: String = "standard") throws -> [String: Any] {
+        [PersistenceService.zonesKey: try JSONEncoder().encode(zones),
+         PersistenceService.prayerEnabledKey: enabled,
+         PersistenceService.prayerMethodKey: method,
+         PersistenceService.prayerAsrKey: asr]
+    }
+
+    static let ownZones = [
+        TestSupport.zone("Tokyo", "Asia/Tokyo", order: 0, base: true),
+        TestSupport.zone("Dubai", "Asia/Dubai", order: 1),   // also in the profile
+        TestSupport.zone("Sydney", "Australia/Sydney", order: 2),
+    ]
+
+    static func state(personal: [String: Any], managed: [String: Any]) -> (AppState, TestSupport.InMemoryStore) {
+        let store = TestSupport.InMemoryStore(personal, managed: managed)
+        return (TestSupport.makeState(store: store), store)
+    }
+
+    // MARK: - Reading a profile
+
+    @Test("a profile's five keys are read from a plain dictionary")
+    func readsProfile() throws {
+        let managed = ManagedSettings(Self.profile)
+        let locations = try #require(managed.locations)
+        #expect(locations.map(\.label) == ["London", "New York", "Dubai"])
+        #expect(locations.allSatisfy { $0.isManaged })
+        #expect(locations[0].country == "United Kingdom")
+        #expect(locations[0].latitude == 51.5074 && locations[0].longitude == -0.1278)
+        #expect(locations[2].latitude == nil, "Dubai has no coordinates in the profile")
+        #expect(managed.baseLocation == "London")
+        #expect(managed.prayerEnabled == true)
+        #expect(managed.prayerMethod == .ummAlQura)
+        #expect(managed.asrMethod == .hanafi)
+    }
+
+    @Test("an empty profile manages nothing")
+    func emptyProfile() {
+        #expect(ManagedSettings([:]).isEmpty)
+        #expect(ManagedSettings([ManagedSettings.locationsKey: [[String: Any]]()]).locations == nil)
+    }
+
+    @Test("values the app cannot use are left out, so they lock nothing")
+    func ignoresBadValues() {
+        let managed = ManagedSettings([
+            ManagedSettings.locationsKey: [
+                ["label": "Nowhere", "identifier": "Mars/Olympus_Mons"],      // unknown zone
+                ["label": "Paris"],                                            // no identifier
+                ["identifier": "Asia/Tokyo"],                                  // no label: made from the zone
+                ["label": "Half", "identifier": "Europe/Berlin", "latitude": 52.5],   // one coordinate
+                ["identifier": "Asia/Tokyo"],                                  // a repeat
+            ],
+            ManagedSettings.baseLocationKey: "  ",
+            ManagedSettings.prayerEnabledKey: "yes",
+            ManagedSettings.prayerMethodKey: "other",
+            ManagedSettings.asrMethodKey: "Hanafi",
+        ])
+        #expect(managed.locations?.map(\.label) == ["Tokyo", "Half"])
+        #expect(managed.locations?[1].latitude == nil && managed.locations?[1].longitude == nil)
+        #expect(managed.baseLocation == nil)
+        #expect(managed.prayerEnabled == nil)
+        #expect(managed.prayerMethod == nil)
+        #expect(managed.asrMethod == nil)
+    }
+
+    // MARK: - The merge
+
+    @Test("the merge puts the managed values over the person's")
+    func mergeManagedWins() {
+        let managed = ManagedSettings(Self.profile)
+        var prayer = PrayerSettings()
+        prayer.method = .egyptian
+        let merged = managed.merged(zones: Self.ownZones, prayer: prayer)
+
+        // The profile's locations first, then the person's own; their own Dubai gives way to the managed one.
+        #expect(merged.zones.map(\.label) == ["London", "New York", "Dubai", "Tokyo", "Sydney"])
+        #expect(merged.zones.map(\.isManaged) == [true, true, true, false, false])
+        #expect(merged.zones.map(\.sortOrder) == [0, 1, 2, 3, 4])
+        #expect(merged.zones.filter(\.isBaseZone).map(\.label) == ["London"], "the managed base wins over Tokyo")
+        #expect(merged.prayer == PrayerSettings(isEnabled: true, method: .ummAlQura, madhab: .hanafi))
+    }
+
+    @Test("with nothing managed, the person's values come back exactly as saved")
+    func mergeNothingManaged() {
+        let saved = [TestSupport.zone("B", "Asia/Tokyo", order: 5), TestSupport.zone("A", "Asia/Dubai", order: 2, base: true)]
+        let prayer = PrayerSettings(isEnabled: true, method: .karachi, madhab: .hanafi)
+        let merged = ManagedSettings([:]).merged(zones: saved, prayer: prayer)
+        #expect(merged.zones == saved)
+        #expect(merged.prayer == prayer)
+    }
+
+    @Test("a managed prayer setting alone leaves the rest the person's")
+    func mergeOneSetting() {
+        let managed = ManagedSettings([ManagedSettings.prayerMethodKey: "qatar"])
+        let merged = managed.merged(zones: Self.ownZones, prayer: PrayerSettings(isEnabled: true, method: .karachi, madhab: .hanafi))
+        #expect(merged.zones == Self.ownZones)
+        #expect(merged.prayer == PrayerSettings(isEnabled: true, method: .qatar, madhab: .hanafi))
+        #expect(!managed.isPrayerEnabledLocked && managed.isPrayerMethodLocked && !managed.isAsrMethodLocked)
+    }
+
+    @Test("a person's own base stays theirs when the profile sets no base")
+    func mergeKeepsOwnBase() {
+        var values = Self.profile
+        values[ManagedSettings.baseLocationKey] = nil
+        let merged = ManagedSettings(values).merged(zones: Self.ownZones, prayer: PrayerSettings())
+        #expect(merged.zones.filter(\.isBaseZone).map(\.label) == ["Tokyo"])
+    }
+
+    @Test("BaseLocation matches a label first, then an identifier, and names nothing it cannot find")
+    func baseMatching() {
+        let zones = ManagedSettings(Self.profile).merged(zones: Self.ownZones, prayer: PrayerSettings()).zones
+        #expect(ManagedSettings(baseLocation: "Asia/Tokyo").lockedBase(in: zones)?.label == "Tokyo")
+        #expect(ManagedSettings(baseLocation: "New York").lockedBase(in: zones)?.label == "New York")
+        #expect(ManagedSettings(baseLocation: "Atlantis").lockedBase(in: zones) == nil)
+    }
+
+    // MARK: - The loader and AppState
+
+    @Test("the settings loader puts the profile over the person's saved values")
+    func loaderMerges() throws {
+        let (state, _) = Self.state(personal: try Self.personal(zones: Self.ownZones), managed: Self.profile)
+        #expect(state.orderedZones.map(\.label) == ["London", "New York", "Dubai", "Tokyo", "Sydney"])
+        #expect(state.baseZone?.label == "London")
+        #expect(state.isBaseLocked)
+        #expect(state.prayerSettings == PrayerSettings(isEnabled: true, method: .ummAlQura, madhab: .hanafi))
+    }
+
+    @Test("a value under a managed key that no profile forces is ignored")
+    func unforcedIgnored() throws {
+        var personal = try Self.personal(zones: Self.ownZones)
+        personal[ManagedSettings.prayerEnabledKey] = true    // as `defaults write` would leave it
+        personal[ManagedSettings.locationsKey] = Self.profile[ManagedSettings.locationsKey]
+        let (state, _) = Self.state(personal: personal, managed: [:])
+        #expect(state.managed.isEmpty)
+        #expect(state.orderedZones.map(\.label) == ["Tokyo", "Dubai", "Sydney"])
+        #expect(state.prayerSettings.isEnabled == false)
+    }
+
+    @Test("a first launch with managed locations gets the organisation's, not the defaults")
+    func firstLaunchManaged() {
+        let (state, _) = Self.state(personal: [:], managed: Self.profile)
+        #expect(state.orderedZones.map(\.label) == ["London", "New York", "Dubai"])
+    }
+
+    @Test("a managed location cannot be removed, renamed or moved; the person's own can")
+    func managedLocationsLocked() throws {
+        let (state, _) = Self.state(personal: try Self.personal(zones: Self.ownZones), managed: Self.profile)
+        let london = state.orderedZones[0]
+
+        state.removeZones(at: IndexSet(integer: 0))
+        state.updateLabel(london, label: "HQ")
+        state.moveZones(from: IndexSet(integer: 0), to: 3)
+        state.moveZones(from: IndexSet(integer: 3), to: 0)    // Tokyo above the managed ones
+        #expect(state.orderedZones.map(\.label) == ["London", "New York", "Dubai", "Tokyo", "Sydney"])
+
+        state.moveZones(from: IndexSet(integer: 4), to: 3)    // Sydney above Tokyo: both the person's own
+        state.updateLabel(state.orderedZones[3], label: "Harbour")
+        state.removeZones(at: IndexSet(integer: 4))
+        #expect(state.orderedZones.map(\.label) == ["London", "New York", "Dubai", "Harbour"])
+    }
+
+    @Test("a managed base cannot be changed; without one the person picks any location")
+    func baseLock() throws {
+        let (locked, _) = Self.state(personal: try Self.personal(zones: Self.ownZones), managed: Self.profile)
+        locked.setBaseZone(locked.orderedZones[3])
+        #expect(locked.baseZone?.label == "London")
+
+        var values = Self.profile
+        values[ManagedSettings.baseLocationKey] = nil
+        let (open, store) = Self.state(personal: try Self.personal(zones: Self.ownZones), managed: values)
+        #expect(!open.isBaseLocked)
+        open.setBaseZone(open.orderedZones[1])     // a managed location can be the person's base
+        #expect(open.baseZone?.label == "New York")
+        let relaunched = TestSupport.makeState(store: store)
+        #expect(relaunched.baseZone?.label == "New York", "the choice survives a restart")
+    }
+
+    @Test("a locked prayer setting goes back, and the organisation's value is never saved as the person's")
+    func prayerLock() throws {
+        let managed: [String: Any] = [ManagedSettings.prayerEnabledKey: true]
+        let (state, store) = Self.state(personal: try Self.personal(zones: Self.ownZones, enabled: false), managed: managed)
+        #expect(state.prayerSettings.isEnabled)
+
+        state.prayerSettings.isEnabled = false
+        #expect(state.prayerSettings.isEnabled, "locked: it goes straight back")
+
+        state.prayerSettings.method = .turkey      // not locked: changed and saved
+        #expect(state.prayerSettings.method == .turkey)
+        let saved = PersistenceService(store: store).loadPrayerSettings()
+        #expect(saved.method == .turkey)
+        #expect(saved.isEnabled == false, "the person's own choice is kept under the profile's")
+    }
+
+    @Test("managed locations keep their ids across launches and go when the profile is removed")
+    func relaunchAndRemoval() throws {
+        let store = TestSupport.InMemoryStore(try Self.personal(zones: Self.ownZones, enabled: false), managed: Self.profile)
+        let first = TestSupport.makeState(store: store)
+        let ids = first.orderedZones.prefix(3).map(\.id)
+        #expect(TestSupport.makeState(store: store).orderedZones.prefix(3).map(\.id) == ids)
+
+        // The same saved values with no profile: the person's own list and prayer settings come back.
+        var personal: [String: Any] = [:]
+        for key in [PersistenceService.zonesKey, PersistenceService.prayerEnabledKey,
+                    PersistenceService.prayerMethodKey, PersistenceService.prayerAsrKey] {
+            personal[key] = store.object(forKey: key)
+        }
+        let (after, _) = Self.state(personal: personal, managed: [:])
+        #expect(after.orderedZones.map(\.label) == ["Tokyo", "Sydney"])
+        #expect(after.orderedZones.filter(\.isManaged).isEmpty)
+        #expect(after.prayerSettings == PrayerSettings(isEnabled: false, method: .egyptian, madhab: .shafi))
+    }
+
+    @Test("a managed location is saved with isManaged; the person's own keep 1.0's keys")
+    func savedKeys() throws {
+        let (_, store) = Self.state(personal: try Self.personal(zones: Self.ownZones), managed: Self.profile)
+        let data = try #require(store.data(forKey: PersistenceService.zonesKey))
+        let saved = try #require(try JSONSerialization.jsonObject(with: data) as? [[String: Any]])
+        #expect(saved[0]["isManaged"] as? Bool == true)
+        #expect(saved[3]["isManaged"] == nil)
+        #expect(Set(saved[3].keys) == ["id", "label", "identifier", "sortOrder", "isBaseZone"])
+    }
+
+    @Test("the sample profile in docs/ passes the reader: four locations, a base and the prayer layer")
+    func sampleProfile() throws {
+        let url = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("docs/managed-settings.mobileconfig")
+        let plist = try PropertyListSerialization.propertyList(from: Data(contentsOf: url), format: nil)
+        let payloads = try #require((plist as? [String: Any])?["PayloadContent"] as? [[String: Any]])
+        let settings = try #require(payloads.first { $0["PayloadType"] as? String == "com.chronobar.app" })
+        let managed = ManagedSettings(settings)
+        #expect(managed.locations?.count == 4)
+        #expect(managed.locations?.allSatisfy { $0.latitude != nil } == true)
+        #expect(managed.baseLocation != nil)
+        #expect(managed.lockedBase(in: managed.locations ?? []) != nil)
+        #expect(managed.prayerEnabled == true)
+        #expect(managed.prayerMethod != nil)
+        #expect(managed.asrMethod != nil)
+    }
+}
