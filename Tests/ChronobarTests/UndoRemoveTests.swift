@@ -37,6 +37,14 @@ struct UndoRemoveTests {
             state.removeZones(at: IndexSet(integer: position), undoManager: undo)
             undo.endUndoGrouping()
         }
+
+        /// Registers something else on the same undo manager, on top of the remove, as a name's typing would be.
+        func registerTyping() {
+            undo.beginUndoGrouping()
+            undo.registerUndo(withTarget: state) { _ in }
+            undo.setActionName("Typing")
+            undo.endUndoGrouping()
+        }
     }
 
     /// Four places from the city list, with country and coordinates, Dubai the base.
@@ -339,10 +347,7 @@ struct UndoRemoveTests {
         #expect(WorldClockWindowView.canUndo(offer, with: f.undo))
 
         // Something else registered on the same undo manager, as a name's typing would be.
-        f.undo.beginUndoGrouping()
-        f.undo.registerUndo(withTarget: f.state) { _ in }
-        f.undo.setActionName("Typing")
-        f.undo.endUndoGrouping()
+        f.registerTyping()
         #expect(!WorldClockWindowView.canUndo(offer, with: f.undo))
 
         f.undo.undo()   // the typing
@@ -363,10 +368,7 @@ struct UndoRemoveTests {
         #expect(WorldClockWindowView.offerAfterUndoClick(offer, canUndo: true) == offer)
 
         // Something else registered on top, as a name's typing would be: the click undoes nothing.
-        f.undo.beginUndoGrouping()
-        f.undo.registerUndo(withTarget: f.state) { _ in }
-        f.undo.setActionName("Typing")
-        f.undo.endUndoGrouping()
+        f.registerTyping()
         let clicked = WorldClockWindowView.offerAfterUndoClick(offer, canUndo: WorldClockWindowView.canUndo(offer, with: f.undo))
 
         // The bar says so: the offer stays, for London, refused, and the list is as the remove left it.
