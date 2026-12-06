@@ -2,9 +2,9 @@
 
 **Type:** outcome · **Date:** 2026-12-06 · **Brief:** [`BRIEF-session-05-method-by-country.md`](./BRIEF-session-05-method-by-country.md)
 
-**Disposition:** **DONE**, with the gaps below. "Automatic (by country)" is built, tested and documented, and the pull request is open. Nothing is merged, so the scoreboard says "Current once PR #TBD merges".
+**Disposition:** **DONE**, with the gaps below. "Automatic (by country)" is built, tested and documented, and the pull request is open. Nothing is merged, so the scoreboard says "Current once PR #8 merges".
 
-**PR:** #TBD — "feat(prayer): default the calculation method by country"
+**PR:** [#8](https://github.com/Ayeitzfasi/chronobar/pull/8) — "feat(prayer): default the calculation method by country"
 **Effort:** about 21 minutes of wall-clock time from the session transcript's timestamps (14:12 to 14:33 UTC), up to this close-out, before the pull request. Token totals are not visible to this worker (no `/cost` or status line).
 
 ## What was built — the arc
@@ -44,4 +44,4 @@
 - **CB-18** (method wording on a card) and **CB-19** (launch save) are open.
 
 ## What's next
-The coordinator's review and merge of PR #TBD; then CB-7 (the rules files) and the 2.0.0 release by `docs/release-checklist.md`, both outside a worker's reach.
+The coordinator's review and merge of PR #8; then CB-7 (the rules files) and the 2.0.0 release by `docs/release-checklist.md`, both outside a worker's reach.
