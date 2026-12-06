@@ -10,15 +10,11 @@ but keep their ID and a one-line resolution. `CB-1` to `CB-6` are the PRD's task
 `CHRONOBAR_VARIANCE_LOG.md` (what diverged) · `CHRONOBAR-OVERVIEW.md` (frame) ·
 `docs/briefs/` (per-session intent + close-out).
 
-**Last reconciled:** 6 December 2026 (post session 08).
+**Last reconciled:** 7 December 2026 (session 10).
 
 ---
 
 ## Open — in the PRD's order
-
-### CB-7 — The pull request that adds the loop's rules files  · severity: high
-`CLAUDE.md` (including the exact Ledger section rendered at bootstrap, quoted in the Ledger setup pull request description under "For the CLAUDE.md task"), `hooks/` and the CI workflow. The coordinator opens it and Fasi merges it, because it changes the rules.
-**Trigger:** the Ledger setup pull request is merged, then at the coordinator's call.
 
 ### CB-8 — The checklist test  · severity: low
 Does gstack's `/review` follow Zeroe's checklist? The coordinator runs it.
@@ -49,6 +45,9 @@ Decided by the coordinator, 6 December 2026 (Zeroe decision 32): no code change 
 ---
 
 ## Resolved (carried for the resolution trail)
+
+### CB-7 — The pull request that adds the loop's rules files — RESOLVED (merged 6 December 2026, PR #12, `9fb9bf3`)
+Built in session 09: `CLAUDE.md` (orca-setup's project template of 6 December 2026, with the Ledger section from PR #3), `hooks/pre-push` refusing pushes to `main` and `prod`, the pull request template and `.github/workflows/2026-12-06-checks.yml`. Fasi merged it, because it changes the rules. Recorded as done in session 10. Left open: no branch protection on GitHub yet; the release checklist's direct push to `prod` (VAR-5) is changed in session 10.
 
 ### CB-20 — A save that cannot be read is overwritten by the default places at the next launch — RESOLVED (once PR #11 merges)
 Fixed in session 08 (BUG-6). `PersistenceService.loadZones` returns `ZonesLoad`: saved, nothing saved, or unreadable (data that does not decode, or a value that is not data). On "unreadable" it first copies the value as it was to `chronobar.savedZones.unreadable`, or, when that holds a different value, to `chronobar.savedZones.unreadable.latest`, replacing an earlier one there; a value equal to either copy is not copied again, so at most two copies are kept (the coordinator's decision in session 08). `AppState` then shows the default places and saves nothing at launch; the list is saved only when the person changes it. `PersistenceService.log` is private, and its lines name no place or coordinates. `AppStateTests.unreadableSaveIsKeptAtLaunch` replaces `unreadableSaveIsOverwrittenAtLaunch`. The notice on screen is CB-21. Left open: see the session 08 close-out's gaps.
