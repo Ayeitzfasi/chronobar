@@ -10,15 +10,11 @@ but keep their ID and a one-line resolution. `CB-1` to `CB-6` are the PRD's task
 `CHRONOBAR_VARIANCE_LOG.md` (what diverged) · `CHRONOBAR-OVERVIEW.md` (frame) ·
 `docs/briefs/` (per-session intent + close-out).
 
-**Last reconciled:** 6 December 2026 (post session 08).
+**Last reconciled:** 7 December 2026 (session 10).
 
 ---
 
 ## Open — in the PRD's order
-
-### CB-7 — The pull request that adds the loop's rules files  · severity: high
-`CLAUDE.md` (including the exact Ledger section rendered at bootstrap, quoted in the Ledger setup pull request description under "For the CLAUDE.md task"), `hooks/` and the CI workflow. The coordinator opens it and Fasi merges it, because it changes the rules.
-**Trigger:** the Ledger setup pull request is merged, then at the coordinator's call.
 
 ### CB-8 — The checklist test  · severity: low
 Does gstack's `/review` follow Zeroe's checklist? The coordinator runs it.
@@ -41,6 +37,10 @@ From the review of PR #10 (merged as `407523c`). Not fixed in session 08, by the
 5. The test comment at `UndoRemoveTests.swift:223` promises more cases than it checks.
 **Trigger:** at the coordinator's call.
 
+### CB-23 — Make GitHub enforce the release steps, and pin the release tag  · severity: medium
+From session 10's review of the new release steps (`docs/release-checklist.md` steps 2, 3 and 8). (1) Nothing on GitHub enforces step 2: `prod` and `main` have no branch protection or ruleset, and squash and rebase merges are allowed, so "wait for the checks", "merge commit only" and "agents never merge into `prod`" rest on people following the page; anyone with a write token can update `prod`. Fasi decides whether to add a `prod` ruleset that requires "Test, build and check the app", allows only merge commits and limits who merges. (2) Step 8's `gh release create --target prod` tags whatever `prod` is when the release is published, which can be days after step 3's build; record `git rev-parse HEAD` in step 3 and pass that commit to `--target`. Session 10 could not change step 8 (the spec kept the other steps). (3) Whether `gh pr checks --watch` waits when no check is registered yet is unchecked; see it at the first release. (4) Steps 4 to 6 still put `#` comments after commands; pasted into zsh (the Mac's shell, `interactivecomments` off by default) they fail or pass the comment on as arguments. Session 10 removed them from steps 2 and 3 only. (5) A person could merge from the command line with `gh pr merge <n> --merge --match-head-commit <commit>`, so the head check and the merge are one step; not added, because a local hook stops agents from even reading that command's help to confirm the flag.
+**Trigger:** Fasi's call, before the first 2.0.0 release.
+
 ### OQ-4 — Can a launch argument override a value a profile forces?  · open question
 Chronobar reads a managed key only when `objectIsForced(forKey:)` is true, then takes its value from `UserDefaults`. If the argument domain comes before the managed one, `open -a Chronobar --args -PrayerMethod tehran` would show a different value than the profile's, on that launch only. Only the Mac's own user can do this, and the profile is not changed. Found by the adversarial review in session 04; not checkable without a profile installed. If it does override, read the forced value from the managed source (`CFPreferencesCopyAppValue` against it, or compare with the argument domain).
 Decided by the coordinator, 6 December 2026 (Zeroe decision 32): no code change until a Mac with a configuration profile can check it. Only the Mac's own user can do this, for one launch, and the profile is not changed. Owner: whoever first has a Mac with a profile. To undo: build the managed-source read now.
@@ -50,7 +50,10 @@ Decided by the coordinator, 6 December 2026 (Zeroe decision 32): no code change 
 
 ## Resolved (carried for the resolution trail)
 
-### CB-20 — A save that cannot be read is overwritten by the default places at the next launch — RESOLVED (once PR #11 merges)
+### CB-7 — The pull request that adds the loop's rules files — RESOLVED (merged 6 December 2026, PR #12, `9fb9bf3`)
+Built in session 09: `CLAUDE.md` (orca-setup's project template of 6 December 2026, with the Ledger section from PR #3), `hooks/pre-push` refusing pushes to `main` and `prod`, the pull request template and `.github/workflows/2026-12-06-checks.yml`. Fasi merged it, because it changes the rules. Recorded as done in session 10. Left open: no branch protection on GitHub yet; the release checklist's direct push to `prod` (VAR-5) is changed in session 10.
+
+### CB-20 — A save that cannot be read is overwritten by the default places at the next launch — RESOLVED (merged 6 December 2026, PR #11, `2262c22`)
 Fixed in session 08 (BUG-6). `PersistenceService.loadZones` returns `ZonesLoad`: saved, nothing saved, or unreadable (data that does not decode, or a value that is not data). On "unreadable" it first copies the value as it was to `chronobar.savedZones.unreadable`, or, when that holds a different value, to `chronobar.savedZones.unreadable.latest`, replacing an earlier one there; a value equal to either copy is not copied again, so at most two copies are kept (the coordinator's decision in session 08). `AppState` then shows the default places and saves nothing at launch; the list is saved only when the person changes it. `PersistenceService.log` is private, and its lines name no place or coordinates. `AppStateTests.unreadableSaveIsKeptAtLaunch` replaces `unreadableSaveIsOverwrittenAtLaunch`. The notice on screen is CB-21. Left open: see the session 08 close-out's gaps.
 
 ### CB-10 — Undo on Remove in the Chronobar window — RESOLVED (merged 6 December 2026, PR #10, `407523c`)
