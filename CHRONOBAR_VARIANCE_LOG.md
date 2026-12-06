@@ -51,7 +51,7 @@ distinct:
 **Action needed:** Fasi or the coordinator corrects the PRD's test line ("5 hours otherwise, except 31 October to 7 November"). The task could not edit the PRD (not on its file list). **Severity:** low.
 **What closed it:** session 04 (on the coordinator's instruction) corrected PRD F4's test line to name both 4-hour periods: 14 to 28 March 2027, and 31 October 2027 01:00 UTC to 7 November 2027 06:00 UTC.
 
-### VAR-5 — The release checklist pushes `prod` directly, which the new pre-push hook refuses  · status: resolved in session 10 (once its pull request merges) · logged 6 December 2026 (session 09)
+### VAR-5 — The release checklist pushes `prod` directly, which the new pre-push hook refuses  · status: resolved in session 10 (once PR #13 merges) · logged 6 December 2026 (session 09)
 **What's written:** `docs/release-checklist.md` step 2 merges `main` into `prod` locally and runs `git push origin prod`. Session 09's `hooks/pre-push` (the template's, unchanged) refuses any push to `prod`, and its message says prod is released "through a pull request from main into prod". `CLAUDE.md`'s Production line (the coordinator's wording) says "A person merges main into prod … as docs/release-checklist.md describes".
 **What's actually true:** on any Mac where `git config core.hooksPath hooks` is set, step 2 is refused, and so is a push that creates `prod`. A direct push to `prod` also runs no checks, because the workflow runs on pull requests only. A person creates or updates `prod` on GitHub, never by a push.
 **Action needed:** change step 2 to a pull request from `main` into `prod`, which runs the checks. Session 09 could not edit the checklist (not on its file list). **Severity:** medium.

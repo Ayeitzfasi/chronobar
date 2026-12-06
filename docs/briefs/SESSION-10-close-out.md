@@ -4,7 +4,7 @@
 
 **Disposition:** **DONE**, with the gaps below. The release checklist now moves `main` into `prod` through a pull request a person opens and merges, VAR-5 is resolved, the advice to skip the hook for `prod` and the private orca-setup hash are gone, the scoreboard's CB-20 row is back in its table, and CB-7 is marked done. Docs only; nothing is merged. The coordinator merges the pull request (it changes no rules file or workflow), and its node is "Current once it merges".
 
-**PR:** (set after the pull request is opened) — "docs: release through a pull request into prod"
+**PR:** #13 — "docs: release through a pull request into prod"
 **Effort:** not measured. This worker cannot see token totals or active time (no `/cost` or status line). By commit times the session ran on 7 December 2026, from the brief's commit `f6d99ab` to this close-out.
 
 ## What was built — the arc
