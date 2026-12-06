@@ -22,11 +22,11 @@ One window, like Apple's Clock app: name, local time, Yesterday/Today/Tomorrow, 
 
 ### CB-4 — Daylight-saving view (F4)  · severity: high
 Each location shows daylight saving now, the next change date and the offset after it; a "Coming changes" section lists the next 12 months. This task also tests the handoff note mid-task. Spec: PRD F4.
-**Trigger:** CB-3 merged (the view lives in the world clock window).
+**Trigger:** CB-3 merged (the PRD's task order; the PRD does not say F4 needs the F3 window, so the task confirms that).
 
 ### CB-5 — Prayer times layer (F5)  · severity: medium
 Off by default. Fajr, Sunrise, Dhuhr, Asr, Maghrib and Isha per location with coordinates, the next prayer and the time left; method and Asr settings; calculated on the Mac with the Adhan library (MIT), vendored under `Chronobar/Vendor/Adhan/` with its licence. Spec: PRD F5.
-**Trigger:** CB-3 merged (the layer shows in the window's rows).
+**Trigger:** CB-4 merged (the PRD's task order).
 
 ### CB-6 — Ready for companies (F6)  · severity: medium
 Managed settings by configuration profile with a sample in `docs/`, `docs/privacy.md`, a README covering install, build, test, managed settings and privacy, `docs/release-checklist.md` (person-only steps), version 2.0.0 everywhere. Rewrites the README's old `## Roadmap` (see VAR-1) and its idle-numbers claim if needed (see VAR-2). Spec: PRD F6.
