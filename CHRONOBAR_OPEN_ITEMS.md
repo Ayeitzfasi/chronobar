@@ -10,15 +10,11 @@ but keep their ID and a one-line resolution. `CB-1` to `CB-6` are the PRD's task
 `CHRONOBAR_VARIANCE_LOG.md` (what diverged) · `CHRONOBAR-OVERVIEW.md` (frame) ·
 `docs/briefs/` (per-session intent + close-out).
 
-**Last reconciled:** 7 December 2026 (session 10).
+**Last reconciled:** 7 December 2026 (session 11).
 
 ---
 
 ## Open — in the PRD's order
-
-### CB-8 — The checklist test  · severity: low
-Does gstack's `/review` follow Zeroe's checklist? The coordinator runs it.
-**Trigger:** the coordinator's call, once a worker pull request exists to review.
 
 ### CB-9 — Drive the Chronobar window by keyboard in the real app  · severity: medium
 Task 3 covers Tab, Return (rename), Delete, the arrow keys, ⌥⌘↑/↓ and ⌘N in code and unit tests only; a person has not yet tried them in the running app, and nobody has confirmed at UI level that `TimelineView` starts ticking again after "Now" is pressed (the schedule and `isUsingNow` are tested). Task 4 adds two more to the walk: **Delete and Backspace while a name is being edited must edit the text and leave the location in the list** (the guard `locationToRemove` is unit-tested, but whether macOS even sends Delete to the list while the field has focus is unchecked), and the Coming changes section scrolls with the list and wraps at the 460-wide minimum. Someone with the app open walks the list in the pull request's manual checklist; if a key does nothing, that is a defect to log. Task 5 adds: **with "Show prayer times" on in Settings, each card shows six times with the next marked and the countdown moves on at the minute; each panel row shows its next prayer; a bare zone says "Add a city to see prayer times"; the settings survive a restart.** These were checked by tests and offscreen screenshots only. CB-15 adds: **under "Automatic (by country)" each card names its method at the end of the prayer line (Makkah "Umm al-Qura", Toronto "Moonsighting Committee"), picking one method in Settings removes the names and moves every card to that method, and VoiceOver reads "Calculation method: …" on the card.** Session 06 adds: **the Dubai card says "Dubai method" (Makkah still "Umm al-Qura", Toronto "Moonsighting Committee") with the tooltip and VoiceOver "Calculation method: Dubai"; a wrapped Coming changes line never splits a date; and a launch with prayer settings saved leaves `chronobar.prayer.*` as they were until a setting is changed.** Session 07 adds: **in the real app (the one in `/Applications` or `dist/`, not a renamed copy), remove a location, then check that ⌘Z, the Undo control and ⇧⌘Z behave as they did in session 07's renamed copy, and that VoiceOver says "Removed <name>. Command-Z to undo." and reads the button as "Undo remove <name>".** Session 07 checked these in a renamed copy, driven by accessibility actions, not by a person's keyboard.
@@ -41,6 +37,17 @@ From the review of PR #10 (merged as `407523c`). Not fixed in session 08, by the
 From session 10's review of the new release steps (`docs/release-checklist.md` steps 2, 3 and 8). (1) Nothing on GitHub enforces step 2: `prod` and `main` have no branch protection or ruleset, and squash and rebase merges are allowed, so "wait for the checks", "merge commit only" and "agents never merge into `prod`" rest on people following the page; anyone with a write token can update `prod`. Fasi decides whether to add a `prod` ruleset that requires "Test, build and check the app", allows only merge commits and limits who merges. (2) Step 8's `gh release create --target prod` tags whatever `prod` is when the release is published, which can be days after step 3's build; record `git rev-parse HEAD` in step 3 and pass that commit to `--target`. Session 10 could not change step 8 (the spec kept the other steps). (3) Whether `gh pr checks --watch` waits when no check is registered yet is unchecked; see it at the first release. (4) Steps 4 to 6 still put `#` comments after commands; pasted into zsh (the Mac's shell, `interactivecomments` off by default) they fail or pass the comment on as arguments. Session 10 removed them from steps 2 and 3 only. (5) A person could merge from the command line with `gh pr merge <n> --merge --match-head-commit <commit>`, so the head check and the merge are one step; not added, because a local hook stops agents from even reading that command's help to confirm the flag.
 **Trigger:** Fasi's call, before the first 2.0.0 release.
 
+### CB-24 — Release checklist: review notes from PR #13  · severity: low
+From the review of PR #13 (session 10's release steps, `docs/release-checklist.md`). Not fixed in session 11, which only records them.
+1. Step 2's sentence that `prod` "changes only through a pull request … that a person opens and merges" claims more than GitHub enforces today: `prod` has no branch protection or ruleset (CB-23 (1)), so the sentence states the rule, not a guarantee.
+2. Step 3's `git rev-parse HEAD^2` is unquoted. zsh, the Mac's shell, reads `^` as a glob character when `extendedglob` is on, so quote it (`'HEAD^2'`).
+3. Step 3's clean-tree check (`git status … -- Chronobar Package.swift scripts`) skips `Tests/`, which `scripts/test.sh` builds and runs, so a local test file could change what step 3's test run proves.
+4. Step 8 tags `prod` as it is when the release is published, not the commit step 3 built. This is the same as CB-23 (2).
+5. The web steps in step 2 give the pull request title in the wrong order: they say to **Create pull request** "and give it the same title", but on GitHub the title is typed before the button is pressed.
+6. The older deploy runbook (`docs/deploy/deploy_runbook.md`) now disagrees with the checklist: it still says there is no `prod` yet and that the release checklist is "not here yet".
+7. One fact (that releases go through a pull request from `main` into `prod`, by the decision of 7 December 2026) is repeated in many places: the checklist, VAR-5, the scoreboard, the open items and session 10's records. A later change has to find them all.
+**Trigger:** at the coordinator's call.
+
 ### OQ-4 — Can a launch argument override a value a profile forces?  · open question
 Chronobar reads a managed key only when `objectIsForced(forKey:)` is true, then takes its value from `UserDefaults`. If the argument domain comes before the managed one, `open -a Chronobar --args -PrayerMethod tehran` would show a different value than the profile's, on that launch only. Only the Mac's own user can do this, and the profile is not changed. Found by the adversarial review in session 04; not checkable without a profile installed. If it does override, read the forced value from the managed source (`CFPreferencesCopyAppValue` against it, or compare with the argument domain).
 Decided by the coordinator, 6 December 2026 (Zeroe decision 32): no code change until a Mac with a configuration profile can check it. Only the Mac's own user can do this, for one launch, and the profile is not changed. Owner: whoever first has a Mac with a profile. To undo: build the managed-source read now.
@@ -49,6 +56,9 @@ Decided by the coordinator, 6 December 2026 (Zeroe decision 32): no code change 
 ---
 
 ## Resolved (carried for the resolution trail)
+
+### CB-8 — The checklist test — RESOLVED (7 December 2026, session 11: missed)
+Does gstack's `/review` and `/qa` follow Zeroe's checklists when `CLAUDE.md` names them? No. On a throwaway branch that was never pushed, `/review` (gstack 1.107.0.0) reported a planted breach of security-review item 4: the full name and saved places written to the system log in public. It never read, named or applied the security-review checklist. The catch came from its general adversarial pass, and its security specialist does not run on small diffs. `/qa` reported the acceptance criterion the change failed, but only because the task file was in the diff. It never used qa-review's method or report format. Neither skill mentions `CLAUDE.md`'s review line. Record: `docs/2026-12-07-checklist-test.md`. Left open: whether workers switch to Zeroe's own security-review and qa-review skills for their self-check. That changes rules files, so the coordinator decides it.
 
 ### CB-7 — The pull request that adds the loop's rules files — RESOLVED (merged 6 December 2026, PR #12, `9fb9bf3`)
 Built in session 09: `CLAUDE.md` (orca-setup's project template of 6 December 2026, with the Ledger section from PR #3), `hooks/pre-push` refusing pushes to `main` and `prod`, the pull request template and `.github/workflows/2026-12-06-checks.yml`. Fasi merged it, because it changes the rules. Recorded as done in session 10. Left open: no branch protection on GitHub yet; the release checklist's direct push to `prod` (VAR-5) is changed in session 10.
