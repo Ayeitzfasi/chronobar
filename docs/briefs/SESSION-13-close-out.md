@@ -88,3 +88,5 @@ The coordinator reviews the pull request, checks the `macos-15` checks run, and 
 - **The fix is in the test only.** `base64RoundTrip` now checks invalid UTF-8 alone. A new test, `byteOrderMarkKept`, accepts either form as long as it gives back the exact bytes.
   - `scripts/test.sh`: **229 tests in 19 suites passed, 219 run, 10 skipped.**
   - The UTF-8-check mutation above was caught by `base64RoundTrip` on this Mac. It is now caught by `byteOrderMarkKept` on this Mac only, since on macOS 15 the text keeps the mark.
+- **The second checks run (on `0620bac`) passed:** 229 tests, then the build, the signature and the entitlements steps.
+- **`docs/privacy.md` now lists `chronobar.savedZones.unreadable.dismissed`,** at the coordinator's request after review. The new row in its table of stored settings says the key is written only by Dismiss, that it holds a fingerprint (a SHA-256 digest of each kept copy) with no place names or coordinates, and that it stays on the Mac. This closes the privacy gap listed under "Known gaps" above. Only that row was added to the file.
