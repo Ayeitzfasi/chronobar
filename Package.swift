@@ -3,7 +3,7 @@ import PackageDescription
 
 let package = Package(
     name: "Chronobar",
-    platforms: [.macOS(.v13)],
+    platforms: [.macOS("13.5")],
     targets: [
         .executableTarget(
             name: "Chronobar",

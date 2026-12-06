@@ -39,7 +39,7 @@ build_arch() {
   local arch="$1"
   local binary=".build/release-$arch/$arch-apple-macosx/release/$APP_NAME"
   rm -f "$binary"
-  swift build -c release --triple "$arch-apple-macosx13.0" --scratch-path ".build/release-$arch" >&2 || return 1
+  swift build -c release --triple "$arch-apple-macosx$MIN_MACOS" --scratch-path ".build/release-$arch" >&2 || return 1
   [ -x "$binary" ] || return 1
   echo "$binary"
 }
