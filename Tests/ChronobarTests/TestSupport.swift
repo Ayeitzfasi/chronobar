@@ -18,6 +18,10 @@ enum TestSupport {
 
         func cleanup() {
             defaults.removePersistentDomain(forName: suiteName)
+            // That empties the suite but leaves its plist file in ~/Library/Preferences. Remove the file too.
+            let preferences = FileManager.default.urls(for: .libraryDirectory, in: .userDomainMask)[0]
+                .appendingPathComponent("Preferences/\(suiteName).plist")
+            try? FileManager.default.removeItem(at: preferences)
         }
     }
 
