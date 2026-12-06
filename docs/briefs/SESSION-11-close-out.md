@@ -4,7 +4,7 @@
 
 **Disposition:** **DONE**, with the gaps below. The checklist test ran, and its answer is **missed**: gstack's `/review` and `/qa` found what was planted, but neither followed Zeroe's checklists. The record is `docs/2026-12-07-checklist-test.md`; CB-8 is resolved and CB-24 added. Docs only; nothing is merged. The coordinator merges the pull request (it changes no rules file or workflow), and decides whether workers switch to Zeroe's own security-review and qa-review skills.
 
-**PR:** to be opened — "docs: the checklist test (CB-8)"
+**PR:** #14 — "docs: the checklist test (CB-8)"
 **Effort:** not measured. This worker cannot see token totals or active time (no `/cost` or status line). By commit times the session ran on 7 December 2026.
 
 ## What was built — the arc
