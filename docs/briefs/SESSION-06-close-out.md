@@ -37,7 +37,7 @@
 - `swift build` from a fresh scratch path: 0 warnings before, 0 after. The test build's warnings went from three kinds to two (the two `@Test` macro isolation warnings are gone; the one about `PrayerTimesTests.on` was there before).
 - `scripts/build-app.sh`: 2.0.0 (arm64, x86_64); `codesign --verify --deep --strict` OK; entitlements: `com.apple.security.app-sandbox` only.
 - `scripts/measure.sh`, two runs of 120 s: peak footprint 14.1 and 14.3 MB (target ≤ 60 MB); 0 idle wake-ups (target ≤ 1 a minute); CPU 0.03% and 0.01% by `ps`, 0.1% by `top`, but **0.125% and 0.133% from CPU time used, over the 0.1% target**. Session 05 measured 0.092% the same way. No change here adds idle work (the formatters are made as often as before; the title timer fires at the same moment, which a test checks), so this looks like machine noise; it was not proved by measuring `main` again, because launching `main`'s build could write the person's settings (CB-19 is the bug that does that).
-- Launch checks leave the person's settings alone: the container's preferences file had SHA-256 `e1a1d58c…036352` and the same modification time (6 Dec 19:58:10) before and after each `scripts/measure.sh` run. Its contents were never printed.
+- Launch checks leave the person's settings alone: the person's settings file was unchanged (checked by hash) before and after each `scripts/measure.sh` run. Its contents were never printed.
 - `git diff origin/main -- Chronobar/Vendor/Adhan`: empty.
 - Security review (zeroe-agentic checklist): PASS, 0 blocking. gstack `/review`: no blocking findings. `/qa`: not run, it tests web pages and cannot drive a native app; the QA evidence is the tests, the snapshots and the measurement above.
 

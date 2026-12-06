@@ -1,0 +1,73 @@
+# Chronobar's checks, on every pull request into main or prod.
+#
+# Runs the tests, builds the app, checks its ad-hoc signature, and checks that its entitlements
+# give no network access. It never publishes, never signs with a real identity, never uploads
+# anything and never touches a release: a release is a person's step (docs/release-checklist.md).
+#
+# Runner: a standard GitHub-hosted macOS runner. The repo is public, and standard GitHub-hosted
+# runners are free in public repositories (GitHub's "GitHub Actions billing" page, read on
+# 6 Dec 2026). macos-15 is arm64; the job pins Xcode 16.4, which includes Swift Testing.
+name: Checks
+
+on:
+  pull_request:
+    branches: [main, prod]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: checks-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    name: Test, build and check the app
+    runs-on: macos-15
+    timeout-minutes: 30
+    env:
+      # Pin the Xcode (and so the Swift and Swift Testing) the checks use, so a runner image update
+      # cannot change the compiler under a pull request. If the image drops it, the job fails here.
+      DEVELOPER_DIR: /Applications/Xcode_16.4.app/Contents/Developer
+    steps:
+      - name: Check out the pull request
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Show the toolchain
+        run: |
+          xcode-select -p
+          xcodebuild -version
+          swift --version
+
+      - name: Run the tests
+        run: scripts/test.sh
+
+      - name: Build the app (signed ad hoc, no real identity)
+        run: scripts/build-app.sh
+
+      - name: Check the signature
+        run: codesign --verify --deep --strict --verbose=2 dist/Chronobar.app
+
+      - name: Check the entitlements are the App Sandbox alone (so no network key)
+        run: |
+          set -euo pipefail
+          codesign -d --entitlements - --xml dist/Chronobar.app > "$RUNNER_TEMP/app-entitlements.plist"
+          # Both the source file and the signed app must hold exactly the App Sandbox, on. Any other key
+          # fails: a network key, a sandbox exception, or the sandbox removed or off (which would allow network).
+          # plutil drops XML comments, so the source file's comment naming the network keys is not matched.
+          expected='{"com.apple.security.app-sandbox":true}'
+          for file in scripts/Chronobar.entitlements "$RUNNER_TEMP/app-entitlements.plist"; do
+            keys="$(plutil -convert json -o - "$file")"
+            echo "$file: $keys"
+            if printf '%s' "$keys" | grep -q 'com.apple.security.network'; then
+              echo "::error file=scripts/Chronobar.entitlements::A network entitlement was found in $file. Chronobar makes no network connections."
+              exit 1
+            fi
+            if [ "$keys" != "$expected" ]; then
+              echo "::error file=scripts/Chronobar.entitlements::$file must hold only the App Sandbox, on. Found: $keys"
+              exit 1
+            fi
+          done
+          echo "Entitlements: the App Sandbox alone. No network entitlement."
