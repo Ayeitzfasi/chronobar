@@ -23,10 +23,13 @@ enum TestSupport {
     /// (A UserDefaults suite cannot be used here: the preferences daemon writes a plist for it into
     /// ~/Library/Preferences, after the test has finished, and it cannot be cleaned up reliably.)
     final class InMemoryStore: DataStore {
-        private var values: [String: Data] = [:]
+        private var values: [String: Any] = [:]
 
-        func data(forKey key: String) -> Data? { values[key] }
+        func data(forKey key: String) -> Data? { values[key] as? Data }
         func setData(_ data: Data, forKey key: String) { values[key] = data }
+        func bool(forKey key: String) -> Bool { values[key] as? Bool ?? false }
+        func string(forKey key: String) -> String? { values[key] as? String }
+        func set(_ value: Any?, forKey key: String) { values[key] = value }
     }
 
     /// An AppState on its own store and a fixed clock. `savedZones` are saved first, as an earlier launch would have.
@@ -37,8 +40,11 @@ enum TestSupport {
         return AppState(persistence: persistence, now: { now })
     }
 
-    static func zone(_ label: String, _ identifier: String, order: Int, base: Bool = false) -> SavedTimeZone {
-        SavedTimeZone(label: label, identifier: identifier, sortOrder: order, isBaseZone: base)
+    /// A saved zone. With coordinates it is a place as the city list saves one (the prayer layer reads them).
+    static func zone(_ label: String, _ identifier: String, order: Int, base: Bool = false,
+                     latitude: Double? = nil, longitude: Double? = nil) -> SavedTimeZone {
+        SavedTimeZone(label: label, identifier: identifier, sortOrder: order, isBaseZone: base,
+                      latitude: latitude, longitude: longitude)
     }
 
     /// Hour and minute of a formatted short time such as "1:30 PM" or "13:30", read back in `identifier`'s zone.

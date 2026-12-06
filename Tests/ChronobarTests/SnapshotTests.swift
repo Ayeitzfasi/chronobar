@@ -80,10 +80,17 @@ struct SnapshotTests {
     /// Six made-up places for the Chronobar window: a base (Dubai), a half-hour zone (Hyderabad, UTC+5:30),
     /// one on the day before (Los Angeles), and two with daylight saving on at the sample date (Toronto, Sydney).
     static func sampleLocations() -> [SavedTimeZone] {
-        ["Dubai", "Hyderabad", "London", "Toronto", "Sydney", "Los Angeles"].enumerated().map { index, name in
+        locations(["Dubai", "Hyderabad", "London", "Toronto", "Sydney", "Los Angeles"])
+    }
+
+    /// Saved places for the list's cities with these names, in order, the first as the base, each with its
+    /// country and coordinates, as adding them in the window saves them. `labels` renames any by city name.
+    static func locations(_ cities: [String], labels: [String: String] = [:]) -> [SavedTimeZone] {
+        cities.enumerated().map { index, name in
             let city = CityTimeZoneMap.all.first { $0.label == name }!
-            return SavedTimeZone(label: city.label, identifier: city.identifier, sortOrder: index, isBaseZone: index == 0,
-                                 country: city.country, latitude: city.latitude, longitude: city.longitude)
+            return SavedTimeZone(label: labels[name] ?? city.label, identifier: city.identifier, sortOrder: index,
+                                 isBaseZone: index == 0, country: city.country,
+                                 latitude: city.latitude, longitude: city.longitude)
         }
     }
 
@@ -94,10 +101,43 @@ struct SnapshotTests {
     /// Four made-up places for the Coming changes screenshots: London as the base, Toronto and Sydney
     /// (both change, in opposite seasons) and Hyderabad (a half-hour zone with no daylight saving).
     static func comingChangesLocations() -> [SavedTimeZone] {
-        ["London", "Toronto", "Sydney", "Hyderabad"].enumerated().map { index, name in
-            let city = CityTimeZoneMap.all.first { $0.label == name }!
-            return SavedTimeZone(label: city.label, identifier: city.identifier, sortOrder: index, isBaseZone: index == 0,
-                                 country: city.country, latitude: city.latitude, longitude: city.longitude)
+        locations(["London", "Toronto", "Sydney", "Hyderabad"])
+    }
+
+    /// 10:30 UTC on Monday 15 March 2027, the date the prayer times screenshots are taken at: afternoon in
+    /// Dubai and Makkah, late morning in London, early morning in Toronto, so each place has a different next prayer.
+    static let prayerDate = TestSupport.utc("2027-03-15T10:30:00Z")
+    static let prayerEveningDate = TestSupport.utc("2027-03-15T21:30:00Z")
+
+    /// Four places for the prayer times screenshots, from the city list with their coordinates. The list
+    /// calls Makkah "Mecca"; the screenshot names it Makkah, as the brief does.
+    static func prayerLocations() -> [SavedTimeZone] {
+        locations(["Dubai", "Mecca", "London", "Toronto"], labels: ["Mecca": "Makkah"])
+    }
+
+    @Test("render the window, the panel and the settings with the prayer times layer on", .enabled(if: snapshotsEnabled))
+    func renderPrayerTimes() throws {
+        for scheme in [ColorScheme.light, .dark] {
+            let state = TestSupport.makeState(store: TestSupport.InMemoryStore(), now: Self.prayerDate)
+            state.savedZones = Self.prayerLocations()
+            state.prayerSettings.isEnabled = true
+
+            try write(MenuBarContentView().environmentObject(state), name: "menu-bar-panel-prayer", scheme: scheme)
+            // Tall enough for all four cards: with the layer on, each card is about 70 points taller.
+            try write(WorldClockWindowView().environmentObject(state).frame(width: 560, height: 860),
+                      name: "window-prayer", scheme: scheme)
+            // The window at its smallest width, where the six times are tightest.
+            try write(WorldClockWindowView().environmentObject(state).frame(width: 460, height: 860),
+                      name: "window-prayer-narrow", scheme: scheme)
+            try write(SettingsView().environmentObject(state), name: "settings-prayer", scheme: scheme)
+
+            // 21:30 UTC the same day: after midnight in Dubai and Makkah (their next is that day's Fajr), after
+            // Isha in London (its next is tomorrow's Fajr), and before Maghrib in Toronto.
+            let evening = TestSupport.makeState(store: TestSupport.InMemoryStore(), now: Self.prayerEveningDate)
+            evening.savedZones = Self.prayerLocations()
+            evening.prayerSettings.isEnabled = true
+            try write(WorldClockWindowView().environmentObject(evening).frame(width: 560, height: 860),
+                      name: "window-prayer-evening", scheme: scheme)
         }
     }
 

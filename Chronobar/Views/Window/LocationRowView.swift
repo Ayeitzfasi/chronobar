@@ -11,11 +11,31 @@ struct LocationRowView: View {
     let isRenaming: Bool
     let onRename: (String) -> Void
     let onCancelRename: () -> Void
+    /// The prayer layer for this place at the time shown, or nil while the layer is off.
+    var prayer: PrayerOutlook? = nil
 
     @State private var draftName = ""
     @FocusState private var nameFieldFocused: Bool
 
     var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            placeAndTime
+            if let prayer, let zone = TimeZone(identifier: result.zone.identifier) {
+                PrayerTimesView(outlook: prayer, zone: zone, date: result.convertedDate)
+            }
+        }
+        .padding(.vertical, 8)
+        .padding(.horizontal, 4)
+        .contentShape(Rectangle())
+        // One spoken line per card. While renaming, the text field must stay reachable on its own.
+        .accessibilityElement(children: isRenaming ? .contain : .ignore)
+        .accessibilityLabel(isRenaming ? "" : spokenDescription)
+    }
+
+    // MARK: - Pieces
+
+    /// The place and its facts on the left, the local time large on the right.
+    private var placeAndTime: some View {
         HStack(alignment: .center, spacing: 16) {
             VStack(alignment: .leading, spacing: 4) {
                 HStack(spacing: 8) {
@@ -44,15 +64,7 @@ struct LocationRowView: View {
                 DayOffsetBadge(dayOffset: result.dayOffset, size: 12)
             }
         }
-        .padding(.vertical, 8)
-        .padding(.horizontal, 4)
-        .contentShape(Rectangle())
-        // One spoken line per card. While renaming, the text field must stay reachable on its own.
-        .accessibilityElement(children: isRenaming ? .contain : .ignore)
-        .accessibilityLabel(isRenaming ? "" : spokenDescription)
     }
-
-    // MARK: - Pieces
 
     private var nameField: some View {
         TextField("Name", text: $draftName)
@@ -142,6 +154,9 @@ struct LocationRowView: View {
                      result.utcOffsetLabel]
         parts.append(isBase ? "Base location" : result.spokenDifferenceFromBase)
         if let daylightSaving { parts.append(daylightSaving.spoken) }
+        if let prayer, let zone = TimeZone(identifier: result.zone.identifier) {
+            parts.append(PrayerWording.spokenSummary(prayer, in: zone, at: result.convertedDate))
+        }
         return parts.joined(separator: ". ")
     }
 }

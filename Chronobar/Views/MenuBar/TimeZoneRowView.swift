@@ -23,6 +23,7 @@ struct TimeZoneRowView: View {
                 Text(result.formattedDate)
                     .font(.system(size: 11))
                     .foregroundStyle(.secondary)
+                nextPrayerLine
             }
 
             Spacer()
@@ -82,6 +83,21 @@ struct TimeZoneRowView: View {
                     .help(DaylightSavingWording.statusLine(status, in: zone))
                     .accessibilityLabel("Clocks change soon. " + DaylightSavingWording.spokenStatusLine(status, in: zone))
             }
+        }
+    }
+
+    /// With the prayer layer on, the next prayer and its time in this zone ("Asr 3:12 PM"), small and
+    /// secondary. Nothing for a place without coordinates: the window says how to add one.
+    @ViewBuilder
+    private var nextPrayerLine: some View {
+        if let outlook = appState.prayerOutlook(for: result.zone, at: result.convertedDate),
+           let zone = TimeZone(identifier: result.zone.identifier),
+           let line = PrayerWording.panelLine(outlook, in: zone) {
+            Text(line)
+                .font(.system(size: 11))
+                .monospacedDigit()
+                .foregroundStyle(.secondary)
+                .accessibilityLabel(PrayerWording.spokenPanelLine(outlook, in: zone) ?? line)
         }
     }
 

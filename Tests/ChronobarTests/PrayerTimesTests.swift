@@ -1,0 +1,325 @@
+import Foundation
+import Testing
+@testable import Chronobar
+
+/// One of Adhan's reference files: a place, the parameters, and the expected times for a set of days.
+/// The files in `Fixtures/` are copied unchanged from Adhan's `Tests/Resources/Times/` (see `Fixtures/ADHAN-SOURCE.md`).
+private struct AdhanReference: Decodable {
+    struct Params: Decodable {
+        let latitude: Double
+        let longitude: Double
+        let timezone: String
+        let method: String
+        let madhab: String
+        let highLatitudeRule: String
+    }
+    struct Day: Decodable {
+        let date: String
+        let fajr, sunrise, dhuhr, asr, maghrib, isha: String
+        func expected(_ prayer: Prayer) -> String {
+            switch prayer {
+            case .fajr: return fajr
+            case .sunrise: return sunrise
+            case .dhuhr: return dhuhr
+            case .asr: return asr
+            case .maghrib: return maghrib
+            case .isha: return isha
+            }
+        }
+    }
+    let params: Params
+    let times: [Day]
+}
+
+@Suite("Prayer times layer")
+@MainActor
+struct PrayerTimesTests {
+    // MARK: - Helpers
+
+    /// A saved place with its coordinates, as one added from the city list is saved.
+    static func place(_ label: String, _ identifier: String, _ latitude: Double, _ longitude: Double) -> SavedTimeZone {
+        TestSupport.zone(label, identifier, order: 0, latitude: latitude, longitude: longitude)
+    }
+
+    static let london = place("London", "Europe/London", 51.51, -0.13)
+    static let on = PrayerSettings(isEnabled: true)
+
+    /// "h:mm a" in `zone`, as Adhan's reference files write times.
+    static func clock(_ date: Date, in zone: TimeZone) -> String {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.timeZone = zone
+        formatter.dateFormat = "h:mm a"
+        return formatter.string(from: date)
+    }
+
+    /// A local wall-clock time in `identifier`'s zone.
+    static func local(_ year: Int, _ month: Int, _ day: Int, _ hour: Int, _ minute: Int = 0, in identifier: String) -> Date {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: identifier)!
+        return calendar.date(from: DateComponents(year: year, month: month, day: day, hour: hour, minute: minute))!
+    }
+
+    /// The app's own times for `place` on its local day containing `date`.
+    static func todaysTimes(_ place: SavedTimeZone, at date: Date, settings: PrayerSettings = on) -> [ScheduledPrayer] {
+        guard case let .times(today, _, _) = PrayerTimesCache().outlook(for: place, at: date, settings: settings) else { return [] }
+        return today
+    }
+
+    // MARK: - Adhan's reference cases
+
+    /// Every prayer on every day of each reference file, through the app's own service (the same path the
+    /// window takes: the place's local day, the method, the Asr choice and the recommended high-latitude rule),
+    /// must match to the minute. Dubai-Gulf is not one of the three: Adhan's own test allows it a minute of
+    /// variance, and 27 of its 72 times are a minute off, so it cannot be held to the minute.
+    @Test("the app's prayer service matches Adhan's reference times to the minute",
+          arguments: ["Doha-Qatar", "Makkah-UmmAlQura", "London-MoonsightingCommittee"])
+    func matchesReference(_ name: String) throws {
+        let url = try #require(Bundle.module.url(forResource: name, withExtension: "json", subdirectory: "Fixtures"))
+        let reference = try JSONDecoder().decode(AdhanReference.self, from: Data(contentsOf: url))
+        let methods: [String: CalculationMethod] = ["Qatar": .qatar, "UmmAlQura": .ummAlQura,
+                                                    "MoonsightingCommittee": .moonsightingCommittee]
+        let method = try #require(methods[reference.params.method])
+        #expect(PrayerSettings.methods.contains(method), "the settings offer the reference's method")
+        let settings = PrayerSettings(isEnabled: true, method: method,
+                                      madhab: reference.params.madhab == "Hanafi" ? .hanafi : .shafi)
+        let zone = try #require(TimeZone(identifier: reference.params.timezone))
+        let place = Self.place(name, reference.params.timezone, reference.params.latitude, reference.params.longitude)
+
+        // The reference was made with the middle-of-the-night rule. The app uses Adhan's recommended rule,
+        // which is the same below 48 degrees; London is above it, but the Moonsighting Committee method uses
+        // its own seasonal twilight there and no high-latitude rule, so the times do not depend on it.
+        let coordinates = try #require(PrayerTimesService.coordinates(of: place, in: zone))
+        if method != .moonsightingCommittee {
+            #expect(HighLatitudeRule.recommended(for: coordinates).rawValue.lowercased() == reference.params.highLatitudeRule.lowercased())
+        }
+
+        #expect(!reference.times.isEmpty)
+        for day in reference.times {
+            let parts = day.date.split(separator: "-").compactMap { Int($0) }
+            let noon = Self.local(parts[0], parts[1], parts[2], 12, in: reference.params.timezone)
+            let today = Self.todaysTimes(place, at: noon, settings: settings)
+            #expect(today.map(\.prayer) == Prayer.allCases, "\(name) \(day.date): six times in order")
+            for scheduled in today {
+                #expect(Self.clock(scheduled.date, in: zone) == day.expected(scheduled.prayer),
+                        "\(name) \(day.date) \(PrayerWording.name(scheduled.prayer))")
+            }
+        }
+    }
+
+    // MARK: - The next prayer
+
+    @Test("each prayer is named Fajr, Sunrise, Dhuhr, Asr, Maghrib, Isha, in that order")
+    func names() {
+        #expect(Prayer.allCases.map(PrayerWording.name) == ["Fajr", "Sunrise", "Dhuhr", "Asr", "Maghrib", "Isha"])
+    }
+
+    @Test("after Isha, the next prayer is the next day's Fajr, and today's six times stay today's")
+    func afterIshaIsTomorrowsFajr() throws {
+        let midday = Self.local(2027, 3, 15, 12, in: "Europe/London")
+        let today = Self.todaysTimes(Self.london, at: midday)
+        let isha = try #require(today.last)
+        #expect(isha.prayer == .isha)
+
+        let tomorrowNoon = Self.local(2027, 3, 16, 12, in: "Europe/London")
+        let tomorrowsFajr = try #require(Self.todaysTimes(Self.london, at: tomorrowNoon).first)
+
+        let afterIsha = isha.date.addingTimeInterval(60)
+        let outlook = PrayerTimesCache().outlook(for: Self.london, at: afterIsha, settings: Self.on)
+        #expect(outlook == .times(today: today, next: ScheduledPrayer(prayer: .fajr, date: tomorrowsFajr.date), nextIsTomorrow: true))
+        #expect(PrayerWording.panelLine(outlook, in: TimeZone(identifier: "Europe/London")!)?.hasSuffix(" tomorrow") == true)
+
+        // At the minute of Isha itself, Isha has begun: the next one is still tomorrow's Fajr.
+        guard case let .times(_, atIshaNext, atIshaTomorrow) = PrayerTimesCache().outlook(for: Self.london, at: isha.date, settings: Self.on) else {
+            Issue.record("no times at Isha"); return
+        }
+        #expect(atIshaNext.prayer == .fajr && atIshaTomorrow)
+
+        // A minute before Isha, Isha is next, today.
+        guard case let .times(_, beforeNext, beforeTomorrow) = PrayerTimesCache().outlook(for: Self.london, at: isha.date.addingTimeInterval(-60), settings: Self.on) else {
+            Issue.record("no times before Isha"); return
+        }
+        #expect(beforeNext == isha && !beforeTomorrow)
+    }
+
+    @Test("after local midnight and before Fajr, the next prayer is that day's Fajr")
+    func afterMidnightIsTodaysFajr() throws {
+        let earlyMorning = Self.local(2027, 3, 16, 1, 30, in: "Asia/Dubai")
+        let dubai = Self.place("Dubai", "Asia/Dubai", 25.20, 55.27)
+        guard case let .times(today, next, isTomorrow) = PrayerTimesCache().outlook(for: dubai, at: earlyMorning, settings: Self.on) else {
+            Issue.record("no times"); return
+        }
+        #expect(next == today.first && next.prayer == .fajr && !isTomorrow)
+        #expect(PrayerTimesService.day(of: next.date, in: TimeZone(identifier: "Asia/Dubai")!).day == 16, "Fajr on the 16th, Dubai's own today")
+    }
+
+    @Test("the time left is in whole minutes, rounded up: \"Asr in 1 h 12 min\"")
+    func countdown() {
+        let asr = ScheduledPrayer(prayer: .asr, date: TestSupport.fixedDate)
+        #expect(PrayerWording.countdown(to: asr, from: TestSupport.fixedDate.addingTimeInterval(-72 * 60)) == "Asr in 1 h 12 min")
+        // The minute tick redraws a moment after the boundary: still 72 minutes, not 71.
+        #expect(PrayerWording.countdown(to: asr, from: TestSupport.fixedDate.addingTimeInterval(-72 * 60 + 0.01)) == "Asr in 1 h 12 min")
+        #expect(PrayerWording.countdown(to: asr, from: TestSupport.fixedDate.addingTimeInterval(-20)) == "Asr in 1 min")
+        #expect(PrayerWording.countdown(to: asr, from: TestSupport.fixedDate.addingTimeInterval(-45 * 60)) == "Asr in 45 min")
+        #expect(PrayerWording.spokenCountdown(to: asr, from: TestSupport.fixedDate.addingTimeInterval(-61 * 60)) == "Asr in 1 hour 1 minute")
+    }
+
+    @Test("the panel line is the next prayer and its time in the place's zone")
+    func panelLine() throws {
+        let zone = try #require(TimeZone(identifier: "Europe/London"))
+        let midday = Self.local(2027, 3, 15, 12, in: "Europe/London")
+        let outlook = PrayerTimesCache().outlook(for: Self.london, at: midday, settings: Self.on)
+        guard case let .times(_, next, _) = outlook else { Issue.record("no times"); return }
+        #expect(PrayerWording.panelLine(outlook, in: zone) == "\(PrayerWording.name(next.prayer)) \(PrayerWording.time(next.date, in: zone))")
+        #expect(PrayerWording.panelLine(.needsCity, in: zone) == nil, "a place without coordinates adds nothing to its panel row")
+    }
+
+    // MARK: - Places without coordinates
+
+    @Test("a location without coordinates says \"Add a city to see prayer times\"")
+    func noCoordinates() throws {
+        let bare = SavedTimeZone(label: "Kamchatka", identifier: "Asia/Kamchatka", sortOrder: 0)
+        #expect(CityTimeZoneMap.city(for: bare) == nil)
+        let outlook = PrayerTimesCache().outlook(for: bare, at: TestSupport.fixedDate, settings: Self.on)
+        #expect(outlook == .needsCity)
+        #expect(PrayerWording.spokenSummary(outlook, in: TimeZone(identifier: "Asia/Kamchatka")!, at: TestSupport.fixedDate)
+                == "Add a city to see prayer times")
+        #expect(PrayerWording.needsCity == "Add a city to see prayer times")
+    }
+
+    @Test("a default place saved without coordinates takes them from the city list with its name and zone")
+    func defaultPlacesUseTheCityList() {
+        for zone in SavedTimeZone.defaults {
+            #expect(zone.latitude == nil)
+            let outlook = PrayerTimesCache().outlook(for: zone, at: TestSupport.fixedDate, settings: Self.on)
+            guard case .times = outlook else { Issue.record("\(zone.label): \(outlook)"); continue }
+        }
+    }
+
+    @Test("saved coordinates off the globe, NaN or infinite are ignored: the city list's are used, else none")
+    func outOfRangeCoordinatesAreIgnored() throws {
+        let zone = try #require(TimeZone(identifier: "Europe/London"))
+        let listed = try #require(CityTimeZoneMap.city(for: Self.london))
+        let bad: [(Double, Double)] = [(200, -0.13), (51.51, -400), (.nan, -0.13), (51.51, .infinity),
+                                       (-.infinity, -0.13), (.greatestFiniteMagnitude, -0.13)]
+        for (latitude, longitude) in bad {
+            // A place on the city list falls back to the list's coordinates.
+            let london = Self.place("London", "Europe/London", latitude, longitude)
+            let fallback = try #require(PrayerTimesService.coordinates(of: london, in: zone), "\(latitude), \(longitude)")
+            #expect(fallback.latitude == listed.latitude && fallback.longitude == listed.longitude)
+            #expect(Self.todaysTimes(london, at: TestSupport.fixedDate).count == 6)
+
+            // A place not on the list has none, and the layer asks for a city instead of crashing.
+            let nowhere = Self.place("Nowhere", "Asia/Kamchatka", latitude, longitude)
+            let kamchatka = try #require(TimeZone(identifier: "Asia/Kamchatka"))
+            #expect(PrayerTimesService.coordinates(of: nowhere, in: kamchatka) == nil, "\(latitude), \(longitude)")
+            #expect(PrayerTimesCache().outlook(for: nowhere, at: TestSupport.fixedDate, settings: Self.on) == .needsCity)
+        }
+    }
+
+    @Test("valid saved coordinates, the edges of the globe included, are used as saved")
+    func validCoordinatesAreUsed() throws {
+        let zone = try #require(TimeZone(identifier: "Europe/London"))
+        let own = try #require(PrayerTimesService.coordinates(of: Self.place("London", "Europe/London", 51.6, -0.2), in: zone))
+        #expect(own.latitude == 51.6 && own.longitude == -0.2)
+        for (latitude, longitude) in [(90.0, 180.0), (-90.0, -180.0)] {
+            let edge = Self.place("Nowhere", "Europe/London", latitude, longitude)
+            let coordinates = try #require(PrayerTimesService.coordinates(of: edge, in: zone))
+            #expect(coordinates.latitude == latitude && coordinates.longitude == longitude)
+        }
+    }
+
+    // MARK: - Settings
+
+    @Test("defaults: prayer times off, Muslim World League, Standard Asr")
+    func defaults() {
+        let settings = PrayerSettings()
+        #expect(settings.isEnabled == false)
+        #expect(settings.method == .muslimWorldLeague)
+        #expect(settings.madhab == .shafi)
+        #expect(settings.madhab.displayName == "Standard")
+
+        let state = TestSupport.makeState(store: TestSupport.InMemoryStore())
+        #expect(state.prayerSettings == settings, "a first launch starts with the defaults")
+        #expect(state.prayerOutlook(for: state.savedZones[0], at: TestSupport.fixedDate) == nil, "off: nothing to show")
+        #expect(state.prayerCalculationCount == 0, "off: nothing is worked out")
+    }
+
+    @Test("the methods offered are the twelve the PRD names, Muslim World League first")
+    func methods() {
+        #expect(PrayerSettings.methods.map(\.displayName) == [
+            "Muslim World League", "Umm al-Qura", "Egyptian", "Karachi", "North America (ISNA)", "Dubai",
+            "Qatar", "Kuwait", "Singapore", "Turkey", "Tehran", "Moonsighting Committee",
+        ])
+        #expect(PrayerSettings.asrMethods.map(\.displayName) == ["Standard", "Hanafi"])
+    }
+
+    @Test("the settings are saved and survive a restart")
+    func settingsSurviveRestart() {
+        let store = TestSupport.InMemoryStore()
+        let state = TestSupport.makeState(store: store)
+        state.prayerSettings.isEnabled = true
+        state.prayerSettings.method = .ummAlQura
+        state.prayerSettings.madhab = .hanafi
+
+        let relaunched = TestSupport.makeState(store: store)
+        #expect(relaunched.prayerSettings == PrayerSettings(isEnabled: true, method: .ummAlQura, madhab: .hanafi))
+        #expect(store.string(forKey: PersistenceService.prayerAsrKey) == "hanafi", "saved as a plain word")
+    }
+
+    @Test("a saved method the app does not offer, or nonsense, falls back to the default")
+    func unknownSavedValues() {
+        let store = TestSupport.InMemoryStore()
+        store.set("other", forKey: PersistenceService.prayerMethodKey)
+        store.set("shafi?", forKey: PersistenceService.prayerAsrKey)
+        let settings = PersistenceService(store: store).loadPrayerSettings()
+        #expect(settings.method == .muslimWorldLeague)
+        #expect(settings.madhab == .shafi)
+    }
+
+    @Test("the high-latitude rule is Adhan's recommended one for each place, and Hanafi Asr is later")
+    func parameters() throws {
+        let zone = try #require(TimeZone(identifier: "Europe/London"))
+        let londonCoordinates = try #require(PrayerTimesService.coordinates(of: Self.london, in: zone))
+        #expect(PrayerTimesService.parameters(for: Self.on, at: londonCoordinates).highLatitudeRule == .seventhOfTheNight)
+        let dubai = Coordinates(latitude: 25.20, longitude: 55.27)
+        #expect(PrayerTimesService.parameters(for: Self.on, at: dubai).highLatitudeRule == .middleOfTheNight)
+
+        let midday = Self.local(2027, 3, 15, 12, in: "Europe/London")
+        let standardAsr = Self.todaysTimes(Self.london, at: midday)[3]
+        let hanafiAsr = Self.todaysTimes(Self.london, at: midday, settings: PrayerSettings(isEnabled: true, madhab: .hanafi))[3]
+        #expect(standardAsr.prayer == .asr && hanafiAsr.date > standardAsr.date)
+    }
+
+    // MARK: - Worked out once per location per day
+
+    @Test("times are worked out once per location per day, again for a new day, and again when the method changes")
+    func onceADay() {
+        let state = TestSupport.makeState(store: TestSupport.InMemoryStore(), savedZones: [Self.london])
+        state.prayerSettings.isEnabled = true
+        let zone = state.savedZones[0]
+        let morning = Self.local(2027, 3, 15, 9, in: "Europe/London")
+
+        // A whole morning of minute redraws: one calculation.
+        for minute in 0..<180 {
+            _ = state.prayerOutlook(for: zone, at: morning.addingTimeInterval(Double(minute) * 60))
+        }
+        #expect(state.prayerCalculationCount == 1)
+
+        // Turning the layer off and on again keeps what was worked out.
+        state.prayerSettings.isEnabled = false
+        state.prayerSettings.isEnabled = true
+        _ = state.prayerOutlook(for: zone, at: morning)
+        #expect(state.prayerCalculationCount == 1)
+
+        // The next day is worked out once more.
+        _ = state.prayerOutlook(for: zone, at: morning.addingTimeInterval(86_400))
+        _ = state.prayerOutlook(for: zone, at: morning.addingTimeInterval(86_400 + 3_600))
+        #expect(state.prayerCalculationCount == 2)
+
+        // A new method drops what was worked out with the old one.
+        state.prayerSettings.method = .egyptian
+        _ = state.prayerOutlook(for: zone, at: morning)
+        #expect(state.prayerCalculationCount == 3)
+    }
+}
