@@ -22,12 +22,16 @@
 - The close (this commit): this close-out, the scoreboard (session 14 now Current from git: PR #17, merge commit `5c199a6`) and `.ledger/ledger.json`.
 
 ## Decisions & assumptions
+*Added in session 16:* the step numbers in this section are from the first round's seven steps. The "Fix round" section at the end gives the final nine steps.
+
 - **`chronobar.savedZones.unreadable.latest` is in step 6 too, but only in its one case.** The spec named `.unreadable` and `.unreadable.dismissed`. If the tester's backup already held a different `.unreadable`, the broken save goes under `.latest`. The import puts `.unreadable` back but leaves the new `.latest`. So step 6 deletes `.latest` only when the backup had `.unreadable` but not `.latest`. This is a small addition, made so the steps leave nothing behind in that case too.
 - **The `defaults` syntax comes from this Mac's `defaults help` and `man defaults`.** A domain may be a path to a plist with the `.plist` extension left off (`man defaults`, "filepath", which uses a container path as its example). `export` and `import` take a domain and a file path. So the backup is read as `~/chronobar-preferences-backup` and written or removed as `~/chronobar-preferences-backup.plist`. Session 14 saw `defaults import` leave a key added after the export, and step 6 is there for that. The steps never say whether `import` replaces the whole domain: a "does not exist" reply in step 6 is harmless either way.
 - **The steps were not run on this Mac,** as the spec says. They are written for a person, and they use `~`.
 - **gstack.** `/build-check`, `/review` and `/qa` were not run as skills. Their steps were done by hand: `scripts/test.sh`, `scripts/build-app.sh` with `codesign` and the entitlements, and Zeroe's own security and QA reviews, which the spec makes the self-check (decision 45). `/gstack-ship` was not used, because it bumps VERSION and CHANGELOG (accepted in PR #17's review). Ledger's usage guard (`npx -y ccusage`) was skipped in the loop, because it downloads a package. The mirror is `none`, so nothing is published.
 
 ## Review
+*Added in session 16:* this section reviews the first round, and its step numbers are from the first round's seven steps. The "Fix round" section at the end gives the final nine steps.
+
 - **zeroe-agentic security-review:** PASS, 0 blocking, 1 note. No new code, data flow, entitlement or dependency. Every `defaults delete` names a key, never the bare domain. The note: the backup sits in `~` until step 7, which says why it must be deleted.
 - **zeroe-agentic qa-review:** PASS, 0 blocking, 1 note. Each criterion was checked by reading and by commands: one path form in the three steps, the check before the `write`, the cleanup, the deletion last, the privacy row and sentence, and the comment on its own line. The extra checks were a tester with no saved list (step 3 stops), a key absent at delete time (harmless), and the build and signature. The note: the steps were not run on a Mac with the app.
 - **reuse-review:** not needed. No code was added. The privacy sentence replaces the session 14 sentence; it does not add a second one.
@@ -60,3 +64,5 @@ The independent review blocked on one finding. The coordinator's decision 32 als
 8. **This close-out** names `.ledger/ledger.json` where it said "the sync map".
 
 The arc above describes the first round's seven steps. It is kept as written, and this section supersedes it.
+
+*Added in session 16:* the fix round's own self-check (zeroe-agentic security-review and qa-review on `3f8c2c9`) was not recorded: this close-out, PR #18's description and the commit message do not show it. The coordinator's second review of `3f8c2c9` passed, with 0 blocking findings.
