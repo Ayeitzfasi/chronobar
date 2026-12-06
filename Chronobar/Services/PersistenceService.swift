@@ -27,8 +27,14 @@ class PersistenceService {
     /// read and set on its own. They can show a person's religious practice: they stay in the app's
     /// sandbox container and never leave the Mac (`docs/privacy.md`).
     static let prayerEnabledKey = "chronobar.prayer.enabled"
-    static let prayerMethodKey = "chronobar.prayer.method"
+    /// The method setting: "automatic" or a method name (`PrayerMethodChoice.savedValue`).
+    static let prayerMethodKey = "chronobar.prayer.methodChoice"
     static let prayerAsrKey = "chronobar.prayer.asr"
+    /// Where 2.0.0 before CB-15 saved the method, read only when `prayerMethodKey` is missing and never
+    /// written. That version saved the method with every prayer setting, so "muslimWorldLeague" there may be
+    /// the old default the person never changed, and is read as Automatic; any other method was picked
+    /// and is kept. (A person who picked Muslim World League then cannot be told apart, and picks it again.)
+    static let earlierPrayerMethodKey = "chronobar.prayer.method"
 
     private let store: DataStore
 
@@ -52,8 +58,11 @@ class PersistenceService {
     func loadPrayerSettings() -> PrayerSettings {
         var settings = PrayerSettings()
         settings.isEnabled = store.bool(forKey: Self.prayerEnabledKey)
-        if let raw = store.string(forKey: Self.prayerMethodKey), let method = CalculationMethod(savedValue: raw) {
-            settings.method = method
+        if let raw = store.string(forKey: Self.prayerMethodKey) {
+            if let choice = PrayerMethodChoice(savedValue: raw) { settings.method = choice }
+        } else if let raw = store.string(forKey: Self.earlierPrayerMethodKey),
+                  let method = CalculationMethod(savedValue: raw), method != .muslimWorldLeague {
+            settings.method = .fixed(method)
         }
         if let raw = store.string(forKey: Self.prayerAsrKey), let madhab = Madhab(savedValue: raw) {
             settings.madhab = madhab
@@ -63,7 +72,7 @@ class PersistenceService {
 
     func savePrayerSettings(_ settings: PrayerSettings) {
         store.set(settings.isEnabled, forKey: Self.prayerEnabledKey)
-        store.set(settings.method.rawValue, forKey: Self.prayerMethodKey)
+        store.set(settings.method.savedValue, forKey: Self.prayerMethodKey)
         store.set(settings.madhab.savedValue, forKey: Self.prayerAsrKey)
     }
 

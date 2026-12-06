@@ -60,16 +60,24 @@ enum PrayerWording {
         return "Next prayer: \(name(next.prayer)) at \(time(next.date, in: zone))" + (nextIsTomorrow ? " tomorrow" : "")
     }
 
+    /// The method a card names under Automatic, for VoiceOver: "Calculation method: Umm al-Qura". The card
+    /// shows the method's name alone (`CalculationMethod.displayName`).
+    static func spokenMethod(_ method: CalculationMethod) -> String {
+        "Calculation method: \(method.displayName)"
+    }
+
     /// The whole layer for one card, for VoiceOver: "Next prayer: Asr in 1 hour 12 minutes. Fajr 5:31 AM,
-    /// Sunrise 6:45 AM, …". A location without coordinates says why there is nothing.
-    static func spokenSummary(_ outlook: PrayerOutlook, in zone: TimeZone, at date: Date) -> String {
+    /// Sunrise 6:45 AM, …", then, under Automatic, the method. A location without coordinates says why there
+    /// is nothing.
+    static func spokenSummary(_ outlook: PrayerOutlook, in zone: TimeZone, at date: Date,
+                              method: CalculationMethod? = nil) -> String {
         switch outlook {
         case .needsCity: return needsCity
         case .unavailable: return unavailable
         case let .times(today, next, nextIsTomorrow):
             let lead = "Next prayer: \(spokenCountdown(to: next, from: date))" + (nextIsTomorrow ? ", tomorrow" : "")
             let list = today.map { "\(name($0.prayer)) \(time($0.date, in: zone))" }.joined(separator: ", ")
-            return "\(lead). Today: \(list)"
+            return "\(lead). Today: \(list)" + (method.map { ". \(spokenMethod($0))" } ?? "")
         }
     }
 }

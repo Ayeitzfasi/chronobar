@@ -57,7 +57,7 @@ struct ManagedSettingsTests {
         #expect(locations[2].latitude == nil, "Dubai has no coordinates in the profile")
         #expect(managed.baseLocation == "London")
         #expect(managed.prayerEnabled == true)
-        #expect(managed.prayerMethod == .ummAlQura)
+        #expect(managed.prayerMethod == .fixed(.ummAlQura))
         #expect(managed.asrMethod == .hanafi)
     }
 
@@ -96,7 +96,7 @@ struct ManagedSettingsTests {
     func mergeManagedWins() {
         let managed = ManagedSettings(Self.profile)
         var prayer = PrayerSettings()
-        prayer.method = .egyptian
+        prayer.method = .fixed(.egyptian)
         let merged = managed.merged(zones: Self.ownZones, prayer: prayer)
 
         // The profile's locations first, then the person's own; their own Dubai gives way to the managed one.
@@ -104,13 +104,13 @@ struct ManagedSettingsTests {
         #expect(merged.zones.map(\.isManaged) == [true, true, true, false, false])
         #expect(merged.zones.map(\.sortOrder) == [0, 1, 2, 3, 4])
         #expect(merged.zones.filter(\.isBaseZone).map(\.label) == ["London"], "the managed base wins over Tokyo")
-        #expect(merged.prayer == PrayerSettings(isEnabled: true, method: .ummAlQura, madhab: .hanafi))
+        #expect(merged.prayer == PrayerSettings(isEnabled: true, method: .fixed(.ummAlQura), madhab: .hanafi))
     }
 
     @Test("with nothing managed, the person's values come back exactly as saved")
     func mergeNothingManaged() {
         let saved = [TestSupport.zone("B", "Asia/Tokyo", order: 5), TestSupport.zone("A", "Asia/Dubai", order: 2, base: true)]
-        let prayer = PrayerSettings(isEnabled: true, method: .karachi, madhab: .hanafi)
+        let prayer = PrayerSettings(isEnabled: true, method: .fixed(.karachi), madhab: .hanafi)
         let merged = ManagedSettings([:]).merged(zones: saved, prayer: prayer)
         #expect(merged.zones == saved)
         #expect(merged.prayer == prayer)
@@ -119,9 +119,9 @@ struct ManagedSettingsTests {
     @Test("a managed prayer setting alone leaves the rest the person's")
     func mergeOneSetting() {
         let managed = ManagedSettings([ManagedSettings.prayerMethodKey: "qatar"])
-        let merged = managed.merged(zones: Self.ownZones, prayer: PrayerSettings(isEnabled: true, method: .karachi, madhab: .hanafi))
+        let merged = managed.merged(zones: Self.ownZones, prayer: PrayerSettings(isEnabled: true, method: .fixed(.karachi), madhab: .hanafi))
         #expect(merged.zones == Self.ownZones)
-        #expect(merged.prayer == PrayerSettings(isEnabled: true, method: .qatar, madhab: .hanafi))
+        #expect(merged.prayer == PrayerSettings(isEnabled: true, method: .fixed(.qatar), madhab: .hanafi))
         #expect(!managed.isPrayerEnabledLocked && managed.isPrayerMethodLocked && !managed.isAsrMethodLocked)
     }
 
@@ -223,7 +223,7 @@ struct ManagedSettingsTests {
         #expect(state.orderedZones.map(\.label) == ["London", "New York", "Dubai", "Tokyo", "Sydney"])
         #expect(state.baseZone?.label == "London")
         #expect(state.isBaseLocked)
-        #expect(state.prayerSettings == PrayerSettings(isEnabled: true, method: .ummAlQura, madhab: .hanafi))
+        #expect(state.prayerSettings == PrayerSettings(isEnabled: true, method: .fixed(.ummAlQura), madhab: .hanafi))
     }
 
     @Test("a value under a managed key that no profile forces is ignored")
@@ -343,10 +343,10 @@ struct ManagedSettingsTests {
         state.prayerSettings.isEnabled = false
         #expect(state.prayerSettings.isEnabled, "locked: it goes straight back")
 
-        state.prayerSettings.method = .turkey      // not locked: changed and saved
-        #expect(state.prayerSettings.method == .turkey)
+        state.prayerSettings.method = .fixed(.turkey)      // not locked: changed and saved
+        #expect(state.prayerSettings.method == .fixed(.turkey))
         let saved = PersistenceService(store: store).loadPrayerSettings()
-        #expect(saved.method == .turkey)
+        #expect(saved.method == .fixed(.turkey))
         #expect(saved.isEnabled == false, "the person's own choice is kept under the profile's")
     }
 
@@ -363,7 +363,7 @@ struct ManagedSettingsTests {
         #expect(after.orderedZones.map(\.label) == ["Dubai", "Tokyo", "Sydney"])
         #expect(after.orderedZones.filter(\.isManaged).isEmpty)
         #expect(after.baseZone?.label == "Tokyo")
-        #expect(after.prayerSettings == PrayerSettings(isEnabled: false, method: .egyptian, madhab: .shafi))
+        #expect(after.prayerSettings == PrayerSettings(isEnabled: false, method: .fixed(.egyptian), madhab: .shafi))
     }
 
     @Test("a managed location is saved with isManaged; the person's own keep 1.0's keys")

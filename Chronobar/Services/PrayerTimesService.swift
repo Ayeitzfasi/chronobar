@@ -36,18 +36,21 @@ enum PrayerTimesService {
         return Coordinates(latitude: city.latitude, longitude: city.longitude, timeZone: zone)
     }
 
-    /// Adhan's parameters for the settings at a place: the method's preset, the Asr choice, and Adhan's
-    /// recommended high-latitude rule for the place's latitude.
-    static func parameters(for settings: PrayerSettings, at coordinates: Coordinates) -> CalculationParameters {
-        var parameters = settings.method.params
-        parameters.madhab = settings.madhab
+    /// Adhan's parameters at a place: the method's preset (the place's own, from
+    /// `PrayerSettings.calculationMethod(for:)`), the Asr choice, and Adhan's recommended high-latitude rule
+    /// for the place's latitude.
+    static func parameters(for method: CalculationMethod, madhab: Madhab, at coordinates: Coordinates) -> CalculationParameters {
+        var parameters = method.params
+        parameters.madhab = madhab
         parameters.highLatitudeRule = HighLatitudeRule.recommended(for: coordinates)
         return parameters
     }
 
     /// The times for one calendar day (year, month and day) at a place. Nil if Adhan cannot work them out.
-    static func times(at coordinates: Coordinates, on day: DateComponents, settings: PrayerSettings) -> PrayerTimes? {
-        PrayerTimes(coordinates: coordinates, date: day, calculationParameters: parameters(for: settings, at: coordinates))
+    static func times(at coordinates: Coordinates, on day: DateComponents, method: CalculationMethod,
+                      madhab: Madhab) -> PrayerTimes? {
+        PrayerTimes(coordinates: coordinates, date: day,
+                    calculationParameters: parameters(for: method, madhab: madhab, at: coordinates))
     }
 
     /// The calendar day `date` falls on in `zone`: the location's "today". It uses Adhan's own calendar
@@ -104,15 +107,18 @@ final class PrayerTimesCache {
     /// How many times Adhan has been asked. For the tests that check nothing is worked out twice.
     private(set) var calculationCount = 0
 
-    /// What the layer shows for `location` at `date`.
+    /// What the layer shows for `location` at `date`, with the location's own method (under Automatic,
+    /// its country's).
     func outlook(for location: SavedTimeZone, at date: Date, settings: PrayerSettings) -> PrayerOutlook {
         guard let zone = TimeZone(identifier: location.identifier),
               let coordinates = PrayerTimesService.coordinates(of: location, in: zone) else { return .needsCity }
+        let method = settings.calculationMethod(for: location)
         let today = PrayerTimesService.day(of: date, in: zone)
-        guard let todays = times(at: coordinates, zone: zone, on: today, settings: settings) else { return .unavailable }
+        guard let todays = times(at: coordinates, zone: zone, on: today, method: method, madhab: settings.madhab)
+        else { return .unavailable }
         return PrayerTimesService.outlook(today: todays, at: date) {
             PrayerTimesService.day(after: today, in: zone).flatMap {
-                times(at: coordinates, zone: zone, on: $0, settings: settings)
+                times(at: coordinates, zone: zone, on: $0, method: method, madhab: settings.madhab)
             }
         }
     }
@@ -122,14 +128,15 @@ final class PrayerTimesCache {
         entries.removeAll()
     }
 
-    private func times(at coordinates: Coordinates, zone: TimeZone, on day: DateComponents, settings: PrayerSettings) -> PrayerTimes? {
+    private func times(at coordinates: Coordinates, zone: TimeZone, on day: DateComponents,
+                       method: CalculationMethod, madhab: Madhab) -> PrayerTimes? {
         guard let year = day.year, let month = day.month, let dayOfMonth = day.day else { return nil }
         let key = Key(latitude: coordinates.latitude, longitude: coordinates.longitude, zone: zone.identifier,
-                      year: year, month: month, day: dayOfMonth, method: settings.method, madhab: settings.madhab)
+                      year: year, month: month, day: dayOfMonth, method: method, madhab: madhab)
         if let cached = entries[key] { return cached }
         if entries.count >= capacity { entries.removeAll() }
         calculationCount += 1
-        let result = PrayerTimesService.times(at: coordinates, on: day, settings: settings)
+        let result = PrayerTimesService.times(at: coordinates, on: day, method: method, madhab: madhab)
         entries[key] = .some(result)
         return result
     }

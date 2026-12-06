@@ -8,4 +8,4 @@
 
 | Doc | Summary | Added |
 |---|---|---|
-| — | None yet. The Adhan library choice and the prayer-method question (OQ-1) are the first likely entries, in CB-5. | — |
+| [Prayer method by country](2026-12-06-prayer-method-by-country.md) | The calculation method "Automatic (by country)" gives each country on the city list, each row sourced from Adhan's own method descriptions; Muslim World League where Adhan names none, and the countries it leaves unclear (OQ-1, CB-15). | 6 December 2026 (session 05) |

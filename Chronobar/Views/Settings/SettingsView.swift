@@ -43,14 +43,17 @@ struct SettingsView: View {
                 .accessibilityLabel(spoken("Show prayer times", locked: managed.isPrayerEnabledLocked))
 
                 Picker(selection: $appState.prayerSettings.method) {
+                    Text(PrayerMethodChoice.automatic.displayName).tag(PrayerMethodChoice.automatic)
+                    Divider()
                     ForEach(PrayerSettings.methods, id: \.self) { method in
-                        Text(method.displayName).tag(method)
+                        Text(method.displayName).tag(PrayerMethodChoice.fixed(method))
                     }
                 } label: {
                     title("Calculation method", locked: managed.isPrayerMethodLocked)
                 }
                 .disabled(!isOn || managed.isPrayerMethodLocked)
                 .accessibilityLabel(spoken("Prayer calculation method", locked: managed.isPrayerMethodLocked))
+                .help("Automatic: each place uses its country\u{2019}s usual method. Any other choice applies to every place.")
 
                 Picker(selection: $appState.prayerSettings.madhab) {
                     ForEach(PrayerSettings.asrMethods, id: \.self) { madhab in

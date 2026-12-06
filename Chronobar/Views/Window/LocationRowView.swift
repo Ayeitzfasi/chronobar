@@ -15,6 +15,8 @@ struct LocationRowView: View {
     let onCancelRename: () -> Void
     /// The prayer layer for this place at the time shown, or nil while the layer is off.
     var prayer: PrayerOutlook? = nil
+    /// Under Automatic, the method this place's times use, which the prayer line names. Nil otherwise.
+    var prayerMethod: CalculationMethod? = nil
 
     @State private var draftName = ""
     @FocusState private var nameFieldFocused: Bool
@@ -23,7 +25,7 @@ struct LocationRowView: View {
         VStack(alignment: .leading, spacing: 8) {
             placeAndTime
             if let prayer, let zone = TimeZone(identifier: result.zone.identifier) {
-                PrayerTimesView(outlook: prayer, zone: zone, date: result.convertedDate)
+                PrayerTimesView(outlook: prayer, zone: zone, date: result.convertedDate, method: prayerMethod)
             }
         }
         .padding(.vertical, 8)
@@ -89,7 +91,7 @@ struct LocationRowView: View {
     /// The country when the location came from the city list, or can be matched to it (a location saved
     /// by 1.0 has no country of its own); otherwise the time zone's name.
     private var subtitle: String {
-        result.zone.country ?? CityTimeZoneMap.city(for: result.zone)?.country ?? result.zone.identifier
+        CityTimeZoneMap.country(of: result.zone) ?? result.zone.identifier
     }
 
     private var facts: some View {
@@ -161,7 +163,7 @@ struct LocationRowView: View {
         if result.zone.isManaged || (isBase && isBaseLocked) { parts.append(ManagedLock.text) }
         if let daylightSaving { parts.append(daylightSaving.spoken) }
         if let prayer, let zone = TimeZone(identifier: result.zone.identifier) {
-            parts.append(PrayerWording.spokenSummary(prayer, in: zone, at: result.convertedDate))
+            parts.append(PrayerWording.spokenSummary(prayer, in: zone, at: result.convertedDate, method: prayerMethod))
         }
         return parts.joined(separator: ". ")
     }
