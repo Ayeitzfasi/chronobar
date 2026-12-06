@@ -32,21 +32,26 @@ or on GitHub: open the repository, **Pull requests** → **New pull request**, s
 Then:
 
 - Wait for the checks workflow ("Test, build and check the app", from `.github/workflows/2026-12-06-checks.yml`) to pass on the pull request. Once the check shows on the pull request, `gh pr checks <number> --watch` waits for it on the command line. If it fails, fix it on `main` through the usual pull request (this pull request then picks up the fix), never by a commit to `prod`.
-- The pull request follows `main`, so anything merged into `main` after you looked joins it. When the checks pass, note the commit they ran on: `gh pr view <number> --json headRefOid --jq .headRefOid`. Ask the coordinator to hold merges into `main` until step 2 is done.
-- A person merges it on GitHub with **Create a merge commit** (not squash or rebase; the button keeps your last choice, so check it), so `prod` keeps `main`'s commits as they are. Just before merging, check that the pull request's newest commit is still the one you noted; if not, look at the new commits and wait for the checks again.
+- The pull request follows `main`, so anything merged into `main` after you looked joins it. When the checks pass, note the head commit they passed for: `gh pr view <number> --json headRefOid --jq .headRefOid`. Ask the coordinator to hold merges into `main` until step 2 is done.
+- A person merges it on GitHub with **Create a merge commit** (not squash or rebase; the button keeps your last choice, so check it), so `prod` keeps `main`'s commits as they are. Just before merging, check that the pull request's newest commit is still the one you noted; if not, look at the new commits, wait for the checks again and note the new head commit instead.
 
 If `prod` ever has to be created again, a person creates it on GitHub from `main` (the repository's **Branches** page → **New branch**, source `main`), not by a push.
 
 ## 3. Build and test from `prod`
 
-Your local copy of `prod` may be behind GitHub's, so build from GitHub's `prod` as it is after the merge. The build compiles every file under `Chronobar/`, untracked ones included, so start from a checkout with no local changes:
+Your local copy of `prod` may be behind GitHub's, so build from GitHub's `prod` as it is after the merge. The build compiles every file under `Chronobar/`, untracked ones included, so start from a checkout with no local changes, and check what you are about to build before building it:
 
 ```bash
-git status --porcelain   # must print nothing; commit, move or discard local changes first
 git fetch origin
 git switch --detach origin/prod
 git log -1 --oneline     # the merge commit of the step 2 pull request
-git rev-parse HEAD^2     # must be the commit the checks ran on, noted in step 2
+test -z "$(git status --porcelain --ignored --untracked-files=all -- Chronobar Package.swift scripts)" && echo "CLEAN" || echo "NOT CLEAN: STOP"
+git rev-parse HEAD^2     # compare by hand with the head commit you noted in step 2
+```
+
+Go on only if it printed `CLEAN` and `HEAD^2` is the commit you noted. If the tree is not clean, commit, move or remove the local changes and start step 3 again. If the commit differs, stop: do not build or sign, because `prod` now holds commits its checks did not pass for; Fasi decides with the coordinator what happens next.
+
+```bash
 scripts/test.sh          # every test passes
 scripts/build-app.sh     # makes dist/Chronobar.app (version 2.0.0) and dist/Chronobar-2.0.0.zip
 codesign --verify --deep --strict dist/Chronobar.app
