@@ -7,7 +7,7 @@
 - **Production:** A release is a GitHub release built from `prod`. A person merges main into prod, then builds, signs, notarises and publishes, as [docs/release-checklist.md](docs/release-checklist.md) describes. A merge into main releases nothing. Agents never publish a release.
 - **Design system:** Native macOS: Apple's Human Interface Guidelines, with system fonts, SF Symbols and system colours. No web design system. Run super-designer on every screen change: Build then Ship gate while building, Review mode at review. Its tables go in the pull request.
 - **Data:** No customer data. City names and coordinates are public facts.
-- **Checks:** `.github/workflows/2026-12-06-checks.yml` runs `scripts/test.sh`, `scripts/build-app.sh`, `codesign --verify --deep --strict dist/Chronobar.app` and a check that the entitlements hold no network key, on every pull request into main or prod. It never publishes, signs with a real identity or uploads a release.
+- **Checks:** `.github/workflows/2026-12-06-checks.yml` runs `scripts/test.sh`, `scripts/build-app.sh`, `codesign --verify --deep --strict dist/Chronobar.app` and a check that the entitlements are the App Sandbox alone, with no network key, on every pull request into main or prod. It never publishes, signs with a real identity or uploads a release.
 - **How to run the tests:** `scripts/test.sh`
 - **Where the PRD lives:** [docs/2026-12-06-prd-chronobar-2.md](docs/2026-12-06-prd-chronobar-2.md)
 
@@ -55,4 +55,4 @@ open at a time, and subagent work belongs to the orchestrating session's arc. Th
 (`docs/CHRONOBAR_BUILD_STATUS.md`) is the source of truth for "where are we." See
 `README.md` for the full ledger layout.
 
-In the Zeroe loop, workers never use `--autonomous`, and the Contract's 6 December 2026 amendment limits what autonomous mode may do.
+In the Zeroe loop, the coordinator's worker rules say workers never use `--autonomous`. The Contract's 6 December 2026 amendment also limits what autonomous mode may do for anyone.
