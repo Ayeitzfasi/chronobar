@@ -10,15 +10,11 @@ but keep their ID and a one-line resolution. `CB-1` to `CB-6` are the PRD's task
 `CHRONOBAR_VARIANCE_LOG.md` (what diverged) · `CHRONOBAR-OVERVIEW.md` (frame) ·
 `docs/briefs/` (per-session intent + close-out).
 
-**Last reconciled:** 6 December 2026 (post session 03).
+**Last reconciled:** 6 December 2026 (post session 04).
 
 ---
 
 ## Open — in the PRD's order
-
-### CB-6 — Ready for companies (F6)  · severity: medium
-Managed settings by configuration profile with a sample in `docs/`, `docs/privacy.md`, a README covering install, build, test, managed settings and privacy, `docs/release-checklist.md` (person-only steps), version 2.0.0 everywhere. Rewrites the README's old `## Roadmap` (see VAR-1) and its idle-numbers claim if needed (see VAR-2). Spec: PRD F6.
-**Trigger:** CB-3, CB-4 and CB-5 merged.
 
 ### CB-7 — The pull request that adds the loop's rules files  · severity: high
 `CLAUDE.md` (including the exact Ledger section rendered at bootstrap, quoted in the Ledger setup pull request description under "For the CLAUDE.md task"), `hooks/` and the CI workflow. The coordinator opens it and Fasi merges it, because it changes the rules.
@@ -40,10 +36,6 @@ From the design review and the reuse review of task 4. (1) London's winter offse
 Removing a location is immediate and cannot be undone; the design pass suggested an Undo for it (a reversible action should have Undo, not a confirm). Not built in task 3 because it needs a place to hold the removed zone and its position.
 **Trigger:** at the coordinator's call; fits with CB-6 (polish) or a later window task.
 
-### CB-12 — Silence SwiftPM's "unhandled files" warning for the vendored Adhan  · severity: low
-Since task 5, `swift build` warns "found 2 file(s) which are unhandled" for `Chronobar/Vendor/Adhan/LICENSE` and `VENDOR.md`. Adding both to the Chronobar target's `exclude` in `Package.swift` silences it. Not done in task 5: `Package.swift` was on its file list only for fixtures. Harmless; the build and tests pass.
-**Trigger:** at the coordinator's call; fits with CB-6.
-
 ### CB-13 — One short-time formatter for a zone  · severity: low
 `PrayerWording.time` repeats the short-time formatter in `TimeZoneService.convert`; one shared function could make the formatter for a zone (reuse note from PR #6's review).
 **Trigger:** at the coordinator's call; fits with CB-6 or CB-11.
@@ -52,13 +44,17 @@ Since task 5, `swift build` warns "found 2 file(s) which are unhandled" for `Chr
 `local(...)` in `PrayerTimesTests.swift` is the third copy of a zone-calendar builder in the tests (with `RefreshScheduleTests.calendar(_:)` and `TestSupport.hourAndMinute`); one `TestSupport` helper could serve all three (reuse note from PR #6's review).
 **Trigger:** at the coordinator's call; with the next task that touches those tests.
 
-### OQ-3 — Should Sunrise count as the "next prayer"?  · open question
-Task 5 follows Adhan's `nextPrayer`, which counts Sunrise, so before sunrise a card reads "Sunrise in 1 h" and the panel "Sunrise 7:30 AM". Sunrise is not a prayer but marks the end of Fajr's time, and the spec lists it among the six. If only the five prayers should count, the next after Fajr becomes Dhuhr: a one-line change in `PrayerTimesService.outlook`.
-**Owner decision:** Fasi.
+### CB-15 — Prayer method defaults by country  · severity: low
+Prayer method defaults by country: each location uses its country's usual method unless the person picks one or IT sets PrayerMethod. Decided by Fasi on 6 December 2026 (OQ-1). Not built in task 6.
+**Trigger:** CB-6 merged.
 
-### OQ-1 — Should the prayer method default by country?  · open question
-For example Umm al-Qura for Saudi cities. This does not change what gets built: one global setting now (Muslim World League by default), per location later. If the answer is yes, a later task adds a per-location method and a country-to-method table.
-**Owner decision:** Fasi.
+### CB-16 — The Xcode project asks for location, calendars and user-selected files  · severity: low
+`Chronobar.xcodeproj/project.pbxproj` still sets `ENABLE_RESOURCE_ACCESS_LOCATION = YES`, `ENABLE_RESOURCE_ACCESS_CALENDARS = YES` and `ENABLE_USER_SELECTED_FILES = readonly`. The app built by `scripts/build-app.sh` (the build of record) has only the sandbox entitlement, so the release is unaffected, but an Xcode build would ask for more than Chronobar uses, against `docs/privacy.md`. Task 6 could change only `MARKETING_VERSION` in the project; `docs/privacy.md` names this item. Fix: set the three to `NO` / remove them, and check an Xcode build's entitlements with `codesign -d --entitlements -`.
+**Trigger:** at the coordinator's call; before anyone ships an Xcode build.
+
+### OQ-4 — Can a launch argument override a value a profile forces?  · open question
+Chronobar reads a managed key only when `objectIsForced(forKey:)` is true, then takes its value from `UserDefaults`. If the argument domain comes before the managed one, `open -a Chronobar --args -PrayerMethod tehran` would show a different value than the profile's, on that launch only. Only the Mac's own user can do this, and the profile is not changed. Found by the adversarial review in session 04; not checkable without a profile installed. If it does override, read the forced value from the managed source (`CFPreferencesCopyAppValue` against it, or compare with the argument domain).
+**Owner decision:** whoever has a Mac with a configuration profile; Fasi decides whether it matters.
 
 ### OQ-2 — Is Chronobar for Zeroe staff only, or also for clients?  · open question
 This does not change what gets built in this pilot. If clients are in, the release checklist, privacy statement and managed-settings story need a wider audience.
@@ -68,11 +64,23 @@ This does not change what gets built in this pilot. If clients are in, the relea
 
 ## Resolved (carried for the resolution trail)
 
+### CB-6 — Ready for companies (F6) — RESOLVED (once PR #PR_NUMBER merges)
+Built in session 04 and opened as PR #PR_NUMBER, "feat(enterprise): managed settings, privacy and release docs". Managed settings by configuration profile (`ManagedLocations`, `BaseLocation`, `PrayerLayerEnabled`, `PrayerMethod`, `AsrMethod`; locked in the app; the person's own values come back when the profile goes) with `docs/managed-settings.mobileconfig`; `docs/privacy.md`; `docs/release-checklist.md`; README (temporary `xattr` workaround, updates, managed settings, privacy, accessibility, roadmap: VAR-1, VAR-2, VAR-3); version 2.0.0; accessibility labels checked and filled; the PRD's F4 line (VAR-4) and F6 line; Check for Updates… (opens the releases page, no network); only the five prayers as next (OQ-3). Resolved here means the pull request is open and checked; it counts as merged only when PR #PR_NUMBER is. Left open: CB-9 (seen live), CB-15 (method by country), CB-16 (Xcode project settings), OQ-4 (launch argument). Scoreboard: Current once PR #PR_NUMBER merges.
+
+### CB-12 — Silence SwiftPM's "unhandled files" warning for the vendored Adhan — RESOLVED (once PR #PR_NUMBER merges)
+`Vendor/Adhan/LICENSE` and `Vendor/Adhan/VENDOR.md` added to the Chronobar target's `exclude` in `Package.swift` in session 04; `swift build` reports no unhandled files.
+
+### OQ-3 — Should Sunrise count as the "next prayer"? — RESOLVED (Fasi, 6 December 2026; built once PR #PR_NUMBER merges)
+Fasi's decision: only the five prayers count. Built in session 04: `PrayerTimesService.outlook` skips Sunrise, so between Fajr and sunrise the next is Dhuhr; tested at that point, just before Fajr and at the sunrise minute; the prayer screenshots regenerated. Nothing was added to the PRD for it.
+
+### OQ-1 — Should the prayer method default by country? — RESOLVED (Fasi, 6 December 2026)
+Fasi's decision: yes. Each location's method defaults by its country unless the person picks one or IT sets `PrayerMethod`. To be built as CB-15; the PRD's first open question in section 7 says decided, CB-15.
+
 ### CB-1 — Build, test and screenshot from the command line (F1, with baseline tests for F7) — RESOLVED (merged 6 December 2026)
 Merged as PR #1, "build: add a command-line build, tests and screenshots", merge commit `bdb4beb` (`bdb4bebf39c92ae0fb3807f3bf03d9218dcf8918`). Adds `scripts/test.sh`, `scripts/build-app.sh`, `scripts/snapshots.sh`, the Swift package and the baseline tests. Resolved means merged; it is not in a release (scoreboard: Current).
 
-### CB-5 — Prayer times layer (F5) — RESOLVED (once PR #6 merges)
-Built in session 03 and opened as PR #6, "feat(prayer): add a prayer times layer per location". Adhan vendored at `2afede7` (MIT) under `Chronobar/Vendor/Adhan/`; "Show prayer times" (off), twelve methods (Muslim World League default), Standard or Hanafi Asr, saved across restarts; today's six times, the next marked and the time left on each window card; the next prayer in each panel row; "Add a city to see prayer times" for a bare zone; times worked out once per place per day, no new timer; three Adhan reference cases match to the minute; screenshots; super-designer Build and Ship gate. Resolved here means the pull request is open and checked; it counts as merged only when PR #6 is. Left open: CB-9 (seen live), CB-12 (SwiftPM warning), OQ-3 (Sunrise as next). Scoreboard: Current once PR #6 merges.
+### CB-5 — Prayer times layer (F5) — RESOLVED (merged 6 December 2026)
+Merged as PR #6, merge commit `a650dfd` (seen on `main` in session 04). Built in session 03 and opened as PR #6, "feat(prayer): add a prayer times layer per location". Adhan vendored at `2afede7` (MIT) under `Chronobar/Vendor/Adhan/`; "Show prayer times" (off), twelve methods (Muslim World League default), Standard or Hanafi Asr, saved across restarts; today's six times, the next marked and the time left on each window card; the next prayer in each panel row; "Add a city to see prayer times" for a bare zone; times worked out once per place per day, no new timer; three Adhan reference cases match to the minute; screenshots; super-designer Build and Ship gate. Left open: CB-9 (seen live), CB-12 (SwiftPM warning; resolved in session 04), OQ-3 (Sunrise as next; resolved in session 04). Scoreboard: Current (merged, not in a release).
 
 ### CB-4 — Daylight-saving view (F4) — RESOLVED (merged 6 December 2026)
 Merged as PR #5, merge commit `2e29ab2` (seen on `main` in session 03). Built in session 02 (the session spanned a handoff) and opened as PR #5, "feat(dst): show daylight-saving changes and shifting gaps". A no-UI service (`DaylightSavingService`) on Foundation's `TimeZone`, the shared `OffsetWording`, the card text ("DST on until", "DST starts", "No daylight saving"), a "Coming changes" section for the next 12 months, a 7-day marker in the panel, Delete guarded while a name is edited, the `../x` zone-search test, Coming changes screenshots, and the design review (Review mode). Left open: CB-9 (live keyboard and window check), CB-11 (small cleanups), VAR-4 (the PRD's test wording). Scoreboard: Current (merged, not in a release).
