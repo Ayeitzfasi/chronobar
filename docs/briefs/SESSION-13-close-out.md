@@ -4,7 +4,7 @@
 
 **Disposition:** **DONE**, with the gaps below. The Chronobar window now says when the saved places could not be read, offers the kept data as text, and can be dismissed. CB-21 is resolved once the pull request merges. One part of the spec changed by the coordinator's decision at the start: "Copy to Clipboard" in place of "Save a Copy…". The coordinator merges the pull request (it changes no rules file or workflow).
 
-**PR:** to be filled in after `gh pr create`.
+**PR:** #16 — "feat(window): say when the saved places could not be read (CB-21)"
 **Effort:** not measured. This worker cannot see token totals or active time (no `/cost` or status line). By commit times the session ran on 7 December 2026.
 
 ## What was built — the arc

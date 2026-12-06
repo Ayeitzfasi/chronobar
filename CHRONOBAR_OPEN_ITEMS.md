@@ -48,7 +48,7 @@ Decided by the coordinator, 6 December 2026 (Zeroe decision 32): no code change 
 
 ## Resolved (carried for the resolution trail)
 
-### CB-21 — A notice in the window when the saved list could not be read — RESOLVED (session 13, once its pull request merges)
+### CB-21 — A notice in the window when the saved list could not be read — RESOLVED (session 13, once PR #16 merges)
 Built in session 13. When a copy of an unreadable save is kept (CB-20), the Chronobar window shows a notice above the list, not a modal and not in the panel: "Your saved places could not be read", that Chronobar started with the default places, that the old data is kept on this Mac and was not changed, and, with two copies, that there are two. "Copy to Clipboard" puts the kept data on the pasteboard as text (the stored bytes unchanged when they are valid UTF-8, else base64, each copy under a label line naming it "first copy" or "latest copy"); it replaces the spec's "Save a Copy…", because a save panel needs the user-selected-file entitlement and the sandbox keeps none (the coordinator's decision 32, asked in session 13). "Dismiss" saves a fingerprint (each copy's name and SHA-256) under `chronobar.savedZones.unreadable.dismissed` and hides the notice until a new, different copy is kept. No path writes a kept copy (`UnreadableSaveNoticeTests`). Left open: the real window was not driven (CB-9); `docs/privacy.md` does not list the new `.dismissed` key (outside this session's files).
 
 ### CB-22 — Undo on remove: review notes from PR #10 — RESOLVED (merged 7 December 2026, India time, PR #15, `d93453b`)
