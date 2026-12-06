@@ -23,6 +23,6 @@ The release steps match the rule that only a person releases, through a pull req
 ## Done criteria
 - `git diff origin/main --stat`: only the files above.
 - `git grep -n -- '--no-verify'` shows no instruction to use it for `prod`.
-- `git grep -n -E 'f276b66|task_[0-9a-f]{6,}|/Users/|/private/tmp'` finds nothing.
+- The spec's `git grep` for the session 09 orca-setup hash, orchestration task IDs and local home or temporary-folder paths finds nothing (the pattern is not repeated here, so this file does not match it).
 - `scripts/test.sh` still passes; the checks workflow runs on the pull request and its result is reported.
 - Reuse review, build-check, review with the security checklist, QA against these criteria, `/ledger close`, then the pull request "docs: release through a pull request into prod".
