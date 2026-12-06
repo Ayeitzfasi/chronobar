@@ -56,7 +56,7 @@
 - **The screenshots show the same button places.** In `window-unreadable-notice-dark.png` and `window-unreadable-notice-copied-dark.png`, the Copy button runs from x 92 to 416 and Dismiss from 434 to 583 (pixels at 2x) in both.
 - **Measured on two macOS versions.** The size test runs in the checks workflow on `macos-15` too, so the equal size is checked there by measurement, not from a screenshot.
 - `scripts/build-app.sh`: 2.0.0, arm64 and x86_64. `codesign --verify --deep --strict dist/Chronobar.app`: OK. Entitlements: `{"com.apple.security.app-sandbox":true}`.
-- `git grep -n -E 'task_[0-9a-f]{6,}|ctx_[0-9a-f]{6,}|/Users/|/private/tmp'` over the changed files: nothing.
+- The spec's `git grep` for internal task and dispatch IDs and local paths, over the changed files: nothing.
 
 ## Known gaps / still open
 - **The real window was not driven, and VoiceOver and Voice Control were not heard.** The guard refuses Orca's computer-use commands here. CB-9 carries the checks, now with a backup step.
