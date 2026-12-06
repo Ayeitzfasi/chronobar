@@ -64,13 +64,13 @@ This does not change what gets built in this pilot. If clients are in, the relea
 
 ## Resolved (carried for the resolution trail)
 
-### CB-6 — Ready for companies (F6) — RESOLVED (once PR #PR_NUMBER merges)
-Built in session 04 and opened as PR #PR_NUMBER, "feat(enterprise): managed settings, privacy and release docs". Managed settings by configuration profile (`ManagedLocations`, `BaseLocation`, `PrayerLayerEnabled`, `PrayerMethod`, `AsrMethod`; locked in the app; the person's own values come back when the profile goes) with `docs/managed-settings.mobileconfig`; `docs/privacy.md`; `docs/release-checklist.md`; README (temporary `xattr` workaround, updates, managed settings, privacy, accessibility, roadmap: VAR-1, VAR-2, VAR-3); version 2.0.0; accessibility labels checked and filled; the PRD's F4 line (VAR-4) and F6 line; Check for Updates… (opens the releases page, no network); only the five prayers as next (OQ-3). Resolved here means the pull request is open and checked; it counts as merged only when PR #PR_NUMBER is. Left open: CB-9 (seen live), CB-15 (method by country), CB-16 (Xcode project settings), OQ-4 (launch argument). Scoreboard: Current once PR #PR_NUMBER merges.
+### CB-6 — Ready for companies (F6) — RESOLVED (once PR #7 merges)
+Built in session 04 and opened as PR #7, "feat(enterprise): managed settings, privacy and release docs". Managed settings by configuration profile (`ManagedLocations`, `BaseLocation`, `PrayerLayerEnabled`, `PrayerMethod`, `AsrMethod`; locked in the app; the person's own values come back when the profile goes) with `docs/managed-settings.mobileconfig`; `docs/privacy.md`; `docs/release-checklist.md`; README (temporary `xattr` workaround, updates, managed settings, privacy, accessibility, roadmap: VAR-1, VAR-2, VAR-3); version 2.0.0; accessibility labels checked and filled; the PRD's F4 line (VAR-4) and F6 line; Check for Updates… (opens the releases page, no network); only the five prayers as next (OQ-3). Resolved here means the pull request is open and checked; it counts as merged only when PR #7 is. Left open: CB-9 (seen live), CB-15 (method by country), CB-16 (Xcode project settings), OQ-4 (launch argument). Scoreboard: Current once PR #7 merges.
 
-### CB-12 — Silence SwiftPM's "unhandled files" warning for the vendored Adhan — RESOLVED (once PR #PR_NUMBER merges)
+### CB-12 — Silence SwiftPM's "unhandled files" warning for the vendored Adhan — RESOLVED (once PR #7 merges)
 `Vendor/Adhan/LICENSE` and `Vendor/Adhan/VENDOR.md` added to the Chronobar target's `exclude` in `Package.swift` in session 04; `swift build` reports no unhandled files.
 
-### OQ-3 — Should Sunrise count as the "next prayer"? — RESOLVED (Fasi, 6 December 2026; built once PR #PR_NUMBER merges)
+### OQ-3 — Should Sunrise count as the "next prayer"? — RESOLVED (Fasi, 6 December 2026; built once PR #7 merges)
 Fasi's decision: only the five prayers count. Built in session 04: `PrayerTimesService.outlook` skips Sunrise, so between Fajr and sunrise the next is Dhuhr; tested at that point, just before Fajr and at the sunrise minute; the prayer screenshots regenerated. Nothing was added to the PRD for it.
 
 ### OQ-1 — Should the prayer method default by country? — RESOLVED (Fasi, 6 December 2026)

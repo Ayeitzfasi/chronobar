@@ -2,9 +2,9 @@
 
 **Type:** outcome · **Date:** 2026-12-06 · **Brief:** [`BRIEF-session-04-ready-for-companies.md`](./BRIEF-session-04-ready-for-companies.md)
 
-**Disposition:** **DONE**, with the gaps below. Managed settings, the privacy statement, the release checklist, the README, version 2.0.0, the accessibility check, the PRD corrections, the SwiftPM warning, the five-prayer rule (OQ-3) and Check for Updates are built and tested, and the pull request is open. Nothing is merged, so the scoreboard says "Current once PR #PR_NUMBER merges".
+**Disposition:** **DONE**, with the gaps below. Managed settings, the privacy statement, the release checklist, the README, version 2.0.0, the accessibility check, the PRD corrections, the SwiftPM warning, the five-prayer rule (OQ-3) and Check for Updates are built and tested, and the pull request is open. Nothing is merged, so the scoreboard says "Current once PR #7 merges".
 
-**PR:** #PR_NUMBER — "feat(enterprise): managed settings, privacy and release docs"
+**PR:** #7 — "feat(enterprise): managed settings, privacy and release docs"
 **Effort:** about 32 minutes of wall-clock time from the session transcript's timestamps (13:18 to 13:51 UTC, before the close-out and the pull request), across one context handoff. Token totals are not visible to this worker (no `/cost` or status line); the one figure shown was the adversarial review subagent's, 123,168 tokens.
 
 ## What was built — the arc
