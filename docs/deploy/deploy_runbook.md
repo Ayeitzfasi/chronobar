@@ -20,9 +20,9 @@ Chronobar is a desktop app. There is no server and no database. The `prod` branc
 Person-only. A worker stops at the open pull request.
 
 1. Merge the work into `main` (the coordinator merges worker pull requests; Fasi merges rules-file pull requests).
-2. Release by following `docs/release-checklist.md`, step by step. It merges `main` into `prod` through a pull request, builds and tests from `prod`, then signs, notarises and publishes. Its steps are not copied here.
+2. Release by following `docs/release-checklist.md`, step by step.
 
-**Pre-deploy checks:** tests green; `codesign --verify --deep --strict dist/Chronobar.app` passes; version is 2.0.0 everywhere; the README's `xattr` workaround is kept only until the app is notarised.
+**Pre-deploy checks:** the checks in `docs/release-checklist.md` step 3, "Build and test from `prod`".
 
 ## Access live state
 
