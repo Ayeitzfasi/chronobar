@@ -32,10 +32,16 @@ case "$host_arch" in
 esac
 
 # --- 1. Release builds -------------------------------------------------------------------------
+# Prints the path of the built binary. Returns non-zero if the build failed. This is explicit because
+# `set -e` does not apply inside $( ), so without it a failed build would fall through to the echo
+# and an old binary from an earlier build could be packaged.
 build_arch() {
   local arch="$1"
-  swift build -c release --triple "$arch-apple-macosx13.0" --scratch-path ".build/release-$arch" >&2
-  echo ".build/release-$arch/$arch-apple-macosx/release/$APP_NAME"
+  local binary=".build/release-$arch/$arch-apple-macosx/release/$APP_NAME"
+  rm -f "$binary"
+  swift build -c release --triple "$arch-apple-macosx13.0" --scratch-path ".build/release-$arch" >&2 || return 1
+  [ -x "$binary" ] || return 1
+  echo "$binary"
 }
 
 echo "==> Building for $host_arch"
