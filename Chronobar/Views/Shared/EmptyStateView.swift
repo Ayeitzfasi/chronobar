@@ -8,7 +8,7 @@ struct EmptyStateView: View {
                 .foregroundStyle(.secondary)
             Text("No time zones added")
                 .font(.headline)
-            Text("Open Settings to add time zones")
+            Text("Open Chronobar to add locations")
                 .font(.caption)
                 .foregroundStyle(.secondary)
         }

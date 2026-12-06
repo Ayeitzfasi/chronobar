@@ -6,7 +6,7 @@ struct MenuBarContentView: View {
     var body: some View {
         // The times move on at each whole minute, and only while this view is on screen: a
         // TimelineView stops updating when its view is hidden, so a closed panel costs nothing.
-        TimelineView(MinuteTimelineSchedule(isLive: appState.isUsingNow)) { _ in
+        TimelineView(appState.timelineSchedule) { _ in
             panel
         }
         .frame(width: 300)

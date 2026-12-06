@@ -14,8 +14,8 @@ class AppState: ObservableObject {
 
     private let persistence: PersistenceService
     private let now: () -> Date
-    private var settingsWindow: NSWindow?
-    private var settingsWindowCloseObserver: NSObjectProtocol?
+    private let settingsWindow = SingleWindow()
+    private let mainWindow = SingleWindow()
     /// The one timer, set for the base zone's next daylight-saving change.
     private var titleTimer: Timer?
     private var titleTimerZoneIdentifier: String?
@@ -49,9 +49,6 @@ class AppState: ObservableObject {
     deinit {
         titleTimer?.invalidate()
         systemObservers.forEach { $0.center.removeObserver($0.token) }
-        if let settingsWindowCloseObserver {
-            NotificationCenter.default.removeObserver(settingsWindowCloseObserver)
-        }
     }
 
     // MARK: - Menu bar title
@@ -121,42 +118,44 @@ class AppState: ObservableObject {
         isUsingNow = true
     }
 
+    /// Opens the settings window (Launch at Login), or brings the open one forward.
+    /// Closing it frees it: see `SingleWindow`.
     func openSettings() {
-        if let window = settingsWindow, window.isVisible {
-            window.makeKeyAndOrderFront(nil)
-            NSApp.activate(ignoringOtherApps: true)
-            return
-        }
-        let view = SettingsView().environmentObject(self)
-        let window = NSWindow(
-            contentRect: NSRect(x: 0, y: 0, width: 380, height: 460),
-            styleMask: [.titled, .closable, .miniaturizable],
-            backing: .buffered,
-            defer: false
-        )
-        window.title = "Chronobar Settings"
-        window.contentView = NSHostingView(rootView: view)
-        window.isReleasedWhenClosed = false
-        window.center()
-        window.makeKeyAndOrderFront(nil)
-        NSApp.activate(ignoringOtherApps: true)
-        settingsWindow = window
-
-        // Closing the window releases it and its views. Kept alive, they hold the settings screen's
-        // memory for as long as the app runs, and they hold this AppState (a retain cycle).
-        settingsWindowCloseObserver = NotificationCenter.default.addObserver(
-            forName: NSWindow.willCloseNotification, object: window, queue: .main
-        ) { [weak self] _ in
-            self?.settingsWindowDidClose()
+        settingsWindow.show {
+            makeWindow(title: "Chronobar Settings", size: NSSize(width: 360, height: 110),
+                       styleMask: [.titled, .closable, .miniaturizable],
+                       content: SettingsView())
         }
     }
 
-    private func settingsWindowDidClose() {
-        if let settingsWindowCloseObserver {
-            NotificationCenter.default.removeObserver(settingsWindowCloseObserver)
+    /// Opens the Chronobar window, or brings the one that exists forward (never a second).
+    /// Closing it frees it and does not quit the app: see `SingleWindow`.
+    func openMainWindow() {
+        mainWindow.show {
+            let window = makeWindow(title: "Chronobar", size: NSSize(width: 560, height: 680),
+                                    styleMask: [.titled, .closable, .miniaturizable, .resizable],
+                                    content: WorldClockWindowView().environmentObject(self))
+            window.contentMinSize = NSSize(width: 460, height: 420)
+            return window
         }
-        settingsWindowCloseObserver = nil
-        settingsWindow = nil
+    }
+
+    /// A centred window around a SwiftUI view. It is not released on close: `SingleWindow` lets go of it.
+    private func makeWindow<Content: View>(title: String, size: NSSize, styleMask: NSWindow.StyleMask,
+                                           content: Content) -> NSWindow {
+        let window = NSWindow(contentRect: NSRect(origin: .zero, size: size), styleMask: styleMask,
+                              backing: .buffered, defer: false)
+        window.title = title
+        window.contentView = NSHostingView(rootView: content)
+        window.isReleasedWhenClosed = false
+        window.center()
+        return window
+    }
+
+    /// The minute timeline for views that show the time: it ticks while the time shown is live and
+    /// stops when a time has been picked, so "Now" (`resetToNow`) starts it again.
+    var timelineSchedule: MinuteTimelineSchedule {
+        MinuteTimelineSchedule(isLive: isUsingNow)
     }
 
     func saveZones() {
@@ -165,18 +164,30 @@ class AppState: ObservableObject {
 
     // MARK: - Zone Management
 
-    func addZone(identifier: String, label: String? = nil) {
-        let resolvedLabel = label ?? identifier.components(separatedBy: "/").last?
-            .replacingOccurrences(of: "_", with: " ") ?? identifier
+    /// The name a bare IANA zone is given when no label is: "America/New_York" becomes "New York".
+    static func defaultLabel(for identifier: String) -> String {
+        identifier.components(separatedBy: "/").last?.replacingOccurrences(of: "_", with: " ") ?? identifier
+    }
+
+    /// Adds a location. A city from the list brings its country and coordinates; a bare IANA zone name has none.
+    func addZone(identifier: String, label: String? = nil,
+                 country: String? = nil, latitude: Double? = nil, longitude: Double? = nil) {
+        let resolvedLabel = label ?? Self.defaultLabel(for: identifier)
         // Allow multiple entries for same identifier with different city labels (e.g. Mumbai + Hyderabad both = Asia/Kolkata)
         guard !savedZones.contains(where: { $0.identifier == identifier && $0.label == resolvedLabel }) else { return }
         let nextOrder = (savedZones.map(\.sortOrder).max() ?? -1) + 1
-        savedZones.append(SavedTimeZone(label: resolvedLabel, identifier: identifier, sortOrder: nextOrder))
+        savedZones.append(SavedTimeZone(label: resolvedLabel, identifier: identifier, sortOrder: nextOrder,
+                                        country: country, latitude: latitude, longitude: longitude))
         saveZones()
     }
 
+    /// The saved locations in the order they are shown. `removeZones` and `moveZones` count positions in this order.
+    var orderedZones: [SavedTimeZone] {
+        savedZones.sorted { $0.sortOrder < $1.sortOrder }
+    }
+
     func removeZones(at offsets: IndexSet) {
-        let sorted = savedZones.sorted { $0.sortOrder < $1.sortOrder }
+        let sorted = orderedZones
         let ids = offsets.map { sorted[$0].id }
         savedZones.removeAll { ids.contains($0.id) }
         reindexZones()
@@ -184,7 +195,7 @@ class AppState: ObservableObject {
     }
 
     func moveZones(from source: IndexSet, to destination: Int) {
-        var sorted = savedZones.sorted { $0.sortOrder < $1.sortOrder }
+        var sorted = orderedZones
         sorted.move(fromOffsets: source, toOffset: destination)
         for (i, zone) in sorted.enumerated() {
             if let idx = savedZones.firstIndex(where: { $0.id == zone.id }) {
@@ -208,8 +219,7 @@ class AppState: ObservableObject {
     }
 
     private func reindexZones() {
-        let sorted = savedZones.sorted { $0.sortOrder < $1.sortOrder }
-        for (i, zone) in sorted.enumerated() {
+        for (i, zone) in orderedZones.enumerated() {
             if let idx = savedZones.firstIndex(where: { $0.id == zone.id }) {
                 savedZones[idx].sortOrder = i
             }

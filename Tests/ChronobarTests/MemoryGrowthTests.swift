@@ -54,6 +54,45 @@ struct MemoryGrowthTests {
         TestSupport.runMainLoop(for: 0.2)
     }
 
+    @Test("the Chronobar window opens once however often it is asked for, and closing it frees it and its views", .enabled(if: memoryProbeEnabled))
+    func mainWindowIsOneAndFreedOnClose() {
+        _ = NSApplication.shared
+        NSApplication.shared.setActivationPolicy(.accessory)
+        let state = AppState(persistence: PersistenceService(store: TestSupport.InMemoryStore()))
+        func chronobarWindows() -> [NSWindow] { NSApp.windows.filter { $0.title == "Chronobar" } }
+
+        final class Weak { weak var window: NSWindow?; weak var content: NSView? }
+        let weakRefs = Weak()
+        autoreleasepool {
+            state.openMainWindow()
+            state.openMainWindow()
+            state.openMainWindow()
+            #expect(chronobarWindows().count == 1, "three asks, one window")
+            let window = chronobarWindows().first
+            #expect(window?.isVisible == true)
+            weakRefs.window = window
+            weakRefs.content = window?.contentView
+
+            // Hidden, as a minimised window is not visible either: asking again brings it back, with no second.
+            window?.orderOut(nil)
+            state.openMainWindow()
+            #expect(chronobarWindows().count == 1)
+            #expect(chronobarWindows().first === window)
+            #expect(window?.isVisible == true)
+
+            window?.close()
+        }
+        TestSupport.runMainLoop(for: 0.5)
+        #expect(chronobarWindows().isEmpty, "closing the window leaves no Chronobar window, and the app is still running")
+        #expect(weakRefs.window == nil, "the window is released once it is closed")
+        #expect(weakRefs.content == nil, "so is its SwiftUI content")
+
+        state.openMainWindow()
+        #expect(chronobarWindows().count == 1 && chronobarWindows().first?.isVisible == true, "opening again makes a fresh one")
+        chronobarWindows().first?.close()
+        TestSupport.runMainLoop(for: 0.2)
+    }
+
     @Test("1,250 redraws of the panel, after 250 to settle, add under 8 MB", .enabled(if: memoryProbeEnabled))
     func redrawsDoNotGrow() {
         _ = NSApplication.shared

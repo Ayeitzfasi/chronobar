@@ -4,6 +4,28 @@ import AppKit
 struct QuickActionsView: View {
     @EnvironmentObject var appState: AppState
     var body: some View {
+        VStack(spacing: 8) {
+            openWindowButton
+            quickActions
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 10)
+    }
+
+    /// Opens the Chronobar window, where locations are added and managed.
+    private var openWindowButton: some View {
+        Button {
+            appState.openMainWindow()
+        } label: {
+            Label("Open Chronobar", systemImage: "macwindow")
+                .frame(maxWidth: .infinity)
+        }
+        .controlSize(.large)
+        .accessibilityLabel("Open Chronobar")
+        .help("Open the Chronobar window")
+    }
+
+    private var quickActions: some View {
         HStack {
             actionButton(icon: "doc.on.doc", label: "Copy") {
                 copyAllTimes()
@@ -26,8 +48,6 @@ struct QuickActionsView: View {
             }
             .frame(maxWidth: .infinity)
         }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 10)
     }
 
     @ViewBuilder

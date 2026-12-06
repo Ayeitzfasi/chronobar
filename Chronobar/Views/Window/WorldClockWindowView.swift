@@ -1,0 +1,242 @@
+import SwiftUI
+
+/// The Chronobar window: every saved location as a card, with the controls to add, rename, reorder,
+/// remove and choose the base. It changes the saved locations only through AppState, so the menu bar
+/// panel shows each change at once and each one is saved.
+///
+/// Keyboard: Tab moves between the controls; in the list the arrow keys move the selection, Return
+/// renames it and Delete removes it; Option-Command with the up or down arrow moves it; Command-N adds.
+struct WorldClockWindowView: View {
+    @EnvironmentObject var appState: AppState
+
+    @State private var selection: UUID?
+    @State private var renamingID: UUID?
+    @State private var isAdding = false
+
+    /// `selection` is for screenshots and tests; the window opens with nothing selected.
+    init(selection: UUID? = nil) {
+        _selection = State(initialValue: selection)
+    }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            header
+            Divider()
+            // The times move on at each whole minute (and only while this window is on screen), on the same
+            // minute timeline as the panel, and stop while a time is picked.
+            TimelineView(appState.timelineSchedule) { _ in
+                locations
+            }
+            Divider()
+            actionBar
+        }
+        .frame(minWidth: 460, minHeight: 420)
+        .sheet(isPresented: $isAdding) {
+            AddLocationView { selection = $0 }
+                .environmentObject(appState)
+        }
+    }
+
+    // MARK: - Header
+
+    private var header: some View {
+        HStack(alignment: .center, spacing: 12) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text("World Clock")
+                    .font(.title2.weight(.semibold))
+                HStack(spacing: 5) {
+                    Image(systemName: appState.isUsingNow ? "circle.fill" : "clock.badge.exclamationmark")
+                        .font(.caption2)
+                        .foregroundStyle(appState.isUsingNow ? Color.green : Color.orange)
+                        .accessibilityHidden(true)
+                    Text(appState.isUsingNow ? "Live" : "Showing a time you picked")
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                }
+                .accessibilityElement(children: .combine)
+            }
+
+            Spacer()
+
+            if !appState.isUsingNow {
+                Button {
+                    appState.resetToNow()
+                } label: {
+                    Label("Now", systemImage: "clock.arrow.circlepath")
+                }
+                .accessibilityLabel("Back to live time")
+                .help("Back to live time")
+            }
+
+            Button {
+                isAdding = true
+            } label: {
+                Label("Add Location", systemImage: "plus")
+            }
+            .keyboardShortcut("n")
+            .accessibilityLabel("Add a location")
+            .help("Add a location (\u{2318}N)")
+        }
+        .padding(.horizontal, 20)
+        .padding(.vertical, 16)
+    }
+
+    // MARK: - Locations
+
+    @ViewBuilder
+    private var locations: some View {
+        let rows = appState.conversionResults
+        if rows.isEmpty {
+            emptyState
+        } else {
+            List(selection: $selection) {
+                ForEach(rows) { result in
+                    LocationRowView(
+                        result: result,
+                        isBase: result.id == appState.baseZone?.id,
+                        isRenaming: renamingID == result.id,
+                        onRename: { rename(result.zone, to: $0) },
+                        onCancelRename: { renamingID = nil }
+                    )
+                    .tag(result.id)
+                    // Separators start at the card's left edge, whatever the facts line holds.
+                    .alignmentGuide(.listRowSeparatorLeading) { _ in 0 }
+                    .contextMenu { actions(for: result.zone) }
+                    .accessibilityAction(named: "Set as base") { appState.setBaseZone(result.zone) }
+                    .accessibilityAction(named: "Rename") { renamingID = result.id }
+                    .accessibilityAction(named: "Move up") { move(result.id, by: -1) }
+                    .accessibilityAction(named: "Move down") { move(result.id, by: 1) }
+                    .accessibilityAction(named: "Remove") { remove(result.id) }
+                }
+                .onMove { appState.moveZones(from: $0, to: $1) }
+            }
+            .listStyle(.inset)
+            .accessibilityLabel("Locations")
+            .onDeleteCommand { if let selection { remove(selection) } }
+        }
+    }
+
+    private var emptyState: some View {
+        VStack(spacing: 10) {
+            Image(systemName: "globe.europe.africa")
+                .font(.system(size: 40))
+                .foregroundStyle(.secondary)
+                .accessibilityHidden(true)
+            Text("No locations yet")
+                .font(.title3.weight(.semibold))
+            Text("Add the places you work with to see the time in each.")
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+            Button("Add Location") { isAdding = true }
+                .buttonStyle(.borderedProminent)
+                .padding(.top, 4)
+                .accessibilityLabel("Add a location")
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    // MARK: - Actions on the selected location
+
+    private var actionBar: some View {
+        HStack(spacing: 4) {
+            actionButtons
+            Spacer()
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 8)
+    }
+
+    @ViewBuilder
+    private var actionButtons: some View {
+        let selected = selectedZone
+        barButton("Set as Base", systemImage: "star", spoken: "Set the selected location as base",
+                  help: "Make the selected location the base") {
+            if let selected { appState.setBaseZone(selected) }
+        }
+        .disabled(selected == nil || selected?.id == appState.baseZone?.id)
+
+        barButton("Rename", systemImage: "pencil", spoken: "Rename the selected location",
+                  help: "Rename the selected location (Return)") {
+            renamingID = selected?.id
+        }
+        .keyboardShortcut(.defaultAction)
+        .disabled(selected == nil)
+
+        barButton("Move Up", systemImage: "arrow.up", spoken: "Move the selected location up",
+                  help: "Move the selected location up (\u{2325}\u{2318}\u{2191})") {
+            if let selected { move(selected.id, by: -1) }
+        }
+        .keyboardShortcut(.upArrow, modifiers: [.option, .command])
+        .disabled(selected == nil)
+
+        barButton("Move Down", systemImage: "arrow.down", spoken: "Move the selected location down",
+                  help: "Move the selected location down (\u{2325}\u{2318}\u{2193})") {
+            if let selected { move(selected.id, by: 1) }
+        }
+        .keyboardShortcut(.downArrow, modifiers: [.option, .command])
+        .disabled(selected == nil)
+
+        barButton("Remove", systemImage: "trash", spoken: "Remove the selected location",
+                  help: "Remove the selected location (Delete)") {
+            if let selected { remove(selected.id) }
+        }
+        .disabled(selected == nil)
+    }
+
+    /// An icon button for the bar. Its hit area is 40 by 32, larger than its 16-point symbol.
+    private func barButton(_ title: String, systemImage: String, spoken: String, help: String,
+                           action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Label(title, systemImage: systemImage)
+                .labelStyle(.iconOnly)
+                .frame(width: 40, height: 32)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.borderless)
+        .accessibilityLabel(spoken)
+        .help(help)
+    }
+
+    /// The same actions as the bar, for a right-click on a card.
+    @ViewBuilder
+    private func actions(for zone: SavedTimeZone) -> some View {
+        Button("Set as Base") { appState.setBaseZone(zone) }
+            .disabled(zone.id == appState.baseZone?.id)
+        Button("Rename") { renamingID = zone.id }
+        Button("Move Up") { move(zone.id, by: -1) }
+        Button("Move Down") { move(zone.id, by: 1) }
+        Divider()
+        Button("Remove") { remove(zone.id) }
+    }
+
+    // MARK: - Changes, all through AppState
+
+    private var selectedZone: SavedTimeZone? {
+        guard let selection else { return nil }
+        return appState.savedZones.first { $0.id == selection }
+    }
+
+    private func rename(_ zone: SavedTimeZone, to name: String) {
+        appState.updateLabel(zone, label: name.trimmingCharacters(in: .whitespaces))
+        renamingID = nil
+    }
+
+    /// One place up (-1) or down (+1). SwiftUI's move takes the index to insert before, so a move down is two on.
+    private func move(_ id: UUID, by step: Int) {
+        let zones = appState.orderedZones
+        guard let index = zones.firstIndex(where: { $0.id == id }) else { return }
+        let target = index + step
+        guard zones.indices.contains(target) else { return }
+        appState.moveZones(from: IndexSet(integer: index), to: step < 0 ? target : target + 1)
+    }
+
+    /// Removes the location and selects its neighbour, so the keyboard carries on from where it was.
+    private func remove(_ id: UUID) {
+        let zones = appState.orderedZones
+        guard let index = zones.firstIndex(where: { $0.id == id }) else { return }
+        appState.removeZones(at: IndexSet(integer: index))
+        let remaining = appState.orderedZones
+        selection = remaining.isEmpty ? nil : remaining[min(index, remaining.count - 1)].id
+        if renamingID == id { renamingID = nil }
+    }
+}
