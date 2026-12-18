@@ -4,7 +4,7 @@ A native macOS menu bar app for comparing time zones and converting meeting time
 
 ![macOS 13.5+](https://img.shields.io/badge/macOS-13.5%2B-blue) ![Swift](https://img.shields.io/badge/Swift-5.9-orange)
 
-**Version 2.0.0.** This README describes Chronobar 2.0.0 as built from `main`. The newest published release is still 1.0.0 (14 April 2026), which has the menu bar panel only; 2.0.0 is published once the [release checklist](docs/release-checklist.md) has been run.
+**Version 2.0.0.** This README describes Chronobar 2.0.0, the [latest release](https://github.com/Ayeitzfasi/chronobar/releases/latest) (18 December 2026). It is signed ad hoc and not yet notarised, so the install steps below still clear the quarantine flag.
 
 ## Where are we? (project tracking)
 
@@ -80,7 +80,7 @@ Chronobar does not update itself, because it makes no network connections. To se
 - Persists your zones across restarts
 - Ready for companies: an IT team can preset locations, the base location and the prayer settings with a configuration profile, and they show locked. See [Managed settings](#managed-settings-for-it)
 - Private: no network connections, no analytics, no location services. See [Privacy](#privacy)
-- Light on resources: version 2.0.0 (built from `main`, not the 1.0.0 release) idles at about 0.1% CPU and 14 MB with the panel closed (measured with `scripts/measure.sh` on 6 Dec 2026)
+- Light on resources: version 2.0.0 idles at about 0.1% CPU and 14 MB with the panel closed (measured with `scripts/measure.sh` on 6 Dec 2026)
 
 ## Prayer times
 
@@ -151,19 +151,20 @@ Run these from the repository root. They work with only the Command Line Tools i
 
 ## Roadmap
 
-The plan for 2.0 is the [PRD](docs/2026-12-06-prd-chronobar-2.md); the honest, node-by-node state is the [scoreboard](docs/CHRONOBAR_BUILD_STATUS.md). Ticked items are built on `main`; they reach people when 2.0.0 is released.
+The plan for 2.0 is the [PRD](docs/2026-12-06-prd-chronobar-2.md); the honest, node-by-node state is the [scoreboard](docs/CHRONOBAR_BUILD_STATUS.md). Items under "Next" are not in a release yet.
 
-Chronobar 1.0 (released):
+Chronobar 1.0 (released 14 April 2026):
 - [x] Menu bar panel with live time zone rows, time scrubber, inline time editing, day badges, zone management, Launch at Login
 
-Chronobar 2.0.0 (built, not yet released):
+Chronobar 2.0.0 (released 18 December 2026):
 - [x] Build, test and screenshot from the command line
 - [x] Light on resources
 - [x] Chronobar window: all places at a glance, 190+ cities, managed with mouse or keyboard
 - [x] Daylight-saving view and Coming changes
 - [x] Prayer times layer
+- [x] Prayer method defaults by each location's country (CB-15)
 - [x] Ready for companies: managed settings, privacy statement, release checklist, Check for Updates…
-- [ ] Signed with a Developer ID, notarised and published as a release (Fasi; see the [release checklist](docs/release-checklist.md))
+- [x] Published as a release ([v2.0.0](https://github.com/Ayeitzfasi/chronobar/releases/tag/v2.0.0)), signed ad hoc
 
 Next:
-- [ ] Prayer method defaults by each location's country (CB-15)
+- [ ] Signed with a Developer ID and notarised, so the `xattr` step can go (Fasi; needs the Apple Developer Program; see the [release checklist](docs/release-checklist.md))
