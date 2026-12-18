@@ -20,6 +20,9 @@ class AppState: ObservableObject {
     /// What the organisation's configuration profile sets, read once at launch. Its values are already in
     /// `savedZones` and `prayerSettings`; the views read this to show what is locked.
     let managed: ManagedSettings
+    /// The Chronobar window's notice that a saved list could not be read and is kept (CB-21), or nil when no
+    /// copy is kept or the person dismissed these copies. Read at launch, when `loadZones` keeps any new copy.
+    @Published private(set) var unreadableSaveNotice: UnreadableSaveNotice?
 
     private let persistence: PersistenceService
     private let prayerCache = PrayerTimesCache()
@@ -75,6 +78,9 @@ class AppState: ObservableObject {
         // Never over a save that could not be read (CB-20): the defaults shown are saved only when the person
         // changes the list, and by then `loadZones` has copied the unreadable data to its own key.
         if load != .unreadable, savedZones != loaded { persistence.saveZones(savedZones) }
+        // After `loadZones`, so a copy it has just kept is in the notice.
+        unreadableSaveNotice = UnreadableSaveNotice.current(copies: persistence.keptUnreadableSaves(),
+                                                            dismissedFingerprint: persistence.dismissedUnreadableNotice())
         refreshMenuBarTitle()
         observeSystemChanges()
     }
@@ -185,6 +191,16 @@ class AppState: ObservableObject {
         if prayerSettings.method != old.method || prayerSettings.madhab != old.madhab {
             prayerCache.removeAll()
         }
+    }
+
+    // MARK: - A saved list that could not be read (CB-21)
+
+    /// Hides the notice until a new, different unreadable save is kept, and remembers that across launches.
+    /// The kept copies stay as they are: only the dismissal's own key is written.
+    func dismissUnreadableSaveNotice() {
+        guard let notice = unreadableSaveNotice else { return }
+        persistence.saveDismissedUnreadableNotice(notice.fingerprint)
+        unreadableSaveNotice = nil
     }
 
     func resetToNow() {
@@ -323,6 +339,11 @@ class AppState: ObservableObject {
         let storedIndex: Int
     }
 
+    /// The ids of the locations an undo has just put back, sent once per undo that puts any back. The window
+    /// selects what came back, so the next Delete takes it and not its neighbour (CB-22). Command-Z and the
+    /// window's Undo control both undo through the window's undo manager, so both end here.
+    let zonesRestored = PassthroughSubject<[UUID], Never>()
+
     /// The undo action's name, which the Edit menu shows as "Undo Remove London".
     static func removeActionName(for removed: [RemovedLocation]) -> String {
         removed.count == 1 ? "Remove \(removed[0].zone.label)" : "Remove \(removed.count) Locations"
@@ -365,6 +386,7 @@ class AppState: ObservableObject {
             state.removeZones(at: IndexSet(positions), undoManager: undoManager)
         }
         undoManager?.setActionName(Self.removeActionName(for: returning))
+        zonesRestored.send(returning.map(\.zone.id))
     }
 
     /// Moves locations, as SwiftUI's `onMove` asks, unless `canMove` refuses it.

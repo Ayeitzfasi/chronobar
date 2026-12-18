@@ -145,17 +145,52 @@ struct SnapshotTests {
     @Test("render the window just after a remove, with the Undo control in the action bar", .enabled(if: snapshotsEnabled))
     func renderUndo() throws {
         for scheme in [ColorScheme.light, .dark] {
-            let state = makeState(zones: Self.sampleLocations())
-            // London removed, as the window removes it, and its neighbour (Toronto) selected.
-            let london = state.orderedZones[2]
-            state.removeZones(at: IndexSet(integer: 2))
-            let offer = WorldClockWindowView.UndoOffer(zone: london, listAfterRemove: state.savedZones, actionName: "Remove London")
-            try write(
-                WorldClockWindowView(selection: state.orderedZones[2].id, undoOffer: offer)
-                    .environmentObject(state)
-                    .frame(width: 560, height: 680),
-                name: "window-undo", scheme: scheme
-            )
+            try write(windowAfterRemovingLondon(refused: false).frame(width: 560, height: 680),
+                      name: "window-undo", scheme: scheme)
+        }
+    }
+
+    @Test("render the window after an Undo click that undid nothing, at the smallest window width", .enabled(if: snapshotsEnabled))
+    func renderUndoRefused() throws {
+        for scheme in [ColorScheme.light, .dark] {
+            // The message wraps most at the narrowest window, so it is drawn there.
+            try write(windowAfterRemovingLondon(refused: true).frame(width: 460, height: 680),
+                      name: "window-undo-refused", scheme: scheme)
+        }
+    }
+
+    /// The window just after London is removed, as the window removes it, with its neighbour (Toronto) selected
+    /// and the Undo control's offer: as it stands, or `refused`, as after an Undo click that undid nothing.
+    private func windowAfterRemovingLondon(refused: Bool) -> some View {
+        let state = makeState(zones: Self.sampleLocations())
+        let london = state.orderedZones[2]
+        state.removeZones(at: IndexSet(integer: 2))
+        let offer = WorldClockWindowView.UndoOffer(zone: london, listAfterRemove: state.savedZones, actionName: "Remove London")
+        return WorldClockWindowView(selection: state.orderedZones[2].id,
+                                    undoOffer: WorldClockWindowView.offerAfterUndoClick(offer, canUndo: !refused))
+            .environmentObject(state)
+    }
+
+    @Test("render the window after a launch that could not read the saved places, with one kept copy and with two", .enabled(if: snapshotsEnabled))
+    func renderUnreadableSaveNotice() throws {
+        for scheme in [ColorScheme.light, .dark] {
+            // One launch that could not read the save: the default places, and the notice for one copy.
+            let store = TestSupport.InMemoryStore()
+            let one = AppStateTests.failedLaunch(store, saved: AppStateTests.unreadable).state
+            try write(WorldClockWindowView().environmentObject(one).frame(width: 560, height: 680),
+                      name: "window-unreadable-notice", scheme: scheme)
+            // The notice alone after Copy to Clipboard, at the window's width: only the icon changes, so the Copy
+            // button and Dismiss keep the places they have in the screenshot above.
+            let notice = try #require(one.unreadableSaveNotice)
+            try write(UnreadableSaveNoticeView(notice: notice, didCopy: true) {}.frame(width: 560),
+                      name: "window-unreadable-notice-copied", scheme: scheme)
+            // A later launch with a different save that could not be read either: two copies.
+            let two = AppStateTests.failedLaunch(store, saved: AppStateTests.otherUnreadable).state
+            try write(WorldClockWindowView().environmentObject(two).frame(width: 560, height: 680),
+                      name: "window-unreadable-notice-two", scheme: scheme)
+            // The longer message at the smallest window width, where it wraps most.
+            try write(WorldClockWindowView().environmentObject(two).frame(width: 460, height: 680),
+                      name: "window-unreadable-notice-two-narrow", scheme: scheme)
         }
     }
 
